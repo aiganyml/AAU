@@ -1,0 +1,10 @@
+{
+  "description": "This web app helps graduate students evaluate AI-generated claims by prioritizing verification based on evidence strength, enhancing research accuracy.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
