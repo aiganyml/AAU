@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "AAU Trust Checker-A",
+  "version": "1.3.0",
+  "description": "Evidence Map: automatic preliminary source matching with on-device AI when supported; not scientific verification.",
+  "permissions": [
+    "sidePanel",
+    "tabs",
+    "scripting",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://chatgpt.com/*",
+    "https://api.openalex.org/*"
+  ],
+  "action": {
+    "default_title": "Open AAU Trust Checker-A"
+  },
+  "side_panel": {
+    "default_path": "index.html"
+  },
+  "background": {
+    "service_worker": "background.js"
+  }
+}
