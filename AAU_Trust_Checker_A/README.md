@@ -6,7 +6,7 @@ A standalone Chrome Manifest V3 side-panel extension for an HCI project. This fo
 - Reads the latest answer from an open ChatGPT conversation when the user clicks **Analyze latest ChatGPT answer**.
 - Extracts candidate factual claims; searches up to six automatically through the OpenAlex API.
 - Retrieves metadata and abstracts; attempts preliminary claim–abstract comparison using Chrome's on-device LanguageModel API when available.
-- Falls back to *topic matching only* when on-device AI is unavailable. Topic matching does **not** establish scientific support or contradiction.
+- Falls back to *topic matching only* when on-device AI is unavailable. **Topic matches are shown in neutral grey as `Topic match only · not assessed`, never green or yellow.** Topic similarity does **not** establish scientific support or contradiction.
 - Shows **Source found** (green), **Limited evidence** (yellow), and **Possible contradiction** (red, model-based only) with explanations.
 - Saves search results and preliminary assessments per ChatGPT conversation in Chrome local storage.
 - Includes a distinctly labeled **Preview 3 colors (demo)** with simulated—not real—research findings.
@@ -22,10 +22,11 @@ A standalone Chrome Manifest V3 side-panel extension for an HCI project. This fo
 5. To test: ask ChatGPT to cite a journal article with a DOI. Some ChatGPT citation UI elements are not ordinary links and may not be detected.
 
 ## Important limitations
-- This is an HCI prototype, **not a scientific fact-checker**. Even green means *a potentially relevant publication was found*, not independently verified.
+- This is an HCI prototype, **not a scientific fact-checker**. Green means only *preliminary on-device AI alignment*, not independently verified support. Grey means *not assessed*, even if relevant papers were found.
 - OpenAlex retrieves scientific publications; it does **not** judge factual correctness.
 - On-device AI depends on Chrome version, model availability, OS, language, and computer requirements. Its judgments remain preliminary and can be incorrect.
-- When on-device AI is absent, no automatic red contradiction judgments are made.
+- When on-device AI is absent, keyword overlap cannot assess support or contradiction: the result remains **grey, not assessed**. Existing saved topic-only results also display grey.
+- During usability studies, check on-device AI availability on each laptop in advance; report whether participants used AI assessment or topic-only fallback so conditions are comparable.
 - The demo is explicitly illustrative and is not based on actual study results.
 - Only claim texts and citation IDs from the latest answer (not the entire conversation) are sent to OpenAlex upon user action.
 - The extension reads from `chatgpt.com` and requests `api.openalex.org` only. Clicking an original paper link opens that site in a browser tab.
