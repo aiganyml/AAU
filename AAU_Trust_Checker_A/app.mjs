@@ -1,9 +1,11 @@
 import { extractClaims, normalizeWork, hashClaim, assessmentKey, storageKeyForChat } from './logic.mjs';
 import { assessSources, heuristicAssessment, localModelMode, statusDisplay } from './evidence-engine.mjs';
+import { extractCitations, verifyCitationMetadata, citationLabel } from './citation-checker.mjs';
 
 const root = document.querySelector('#root');
 const state = {
-  answer: null, claims: [], chatKey: null, cache: { sources: {}, evaluations: {} },
+  answer: null, claims: [], chatKey: null, answerKey: null, citationEntries: [],
+  cache: { sources: {}, evaluations: {}, citationChecks: {} },
   busy: false, progress: '', message: '', errors: {}, aiMode: 'topic-only', demo: false
 };
 function el(tag, className = '', text = null) {
@@ -88,10 +90,11 @@ function render() {
   if(!state.demo&&!state.answer) list.append(el('p','evidence-empty','No answer loaded. Click Analyze latest ChatGPT answer to start automatic search and preliminary matching.'));
   else if(!visibleClaims().length) list.append(el('p','evidence-empty','No candidate claims detected; short or complex answers may be missed by this prototype.'));
   visibleClaims().forEach((claim,i)=>list.append(buildClaimCard(claim,i)));
+  if(!state.demo && state.answer) list.append(buildCitationSection());
   body.append(list);
   body.append(el('p','evidence-footer',state.demo
     ?'ⓘ DEMO ONLY: colors are illustrative. These are not real publications or verified findings.'
-    :'ⓘ Automatic preliminary triage only. Green = source found, not verified. Yellow = limited. Red = possible contradiction from an explicit abstract excerpt. Review full papers before relying on results.'));
+    :'ⓘ Preliminary research triage only. A publication record or DOI match is not proof that the source supports a claim. Review full papers before relying on results.'));
   root.replaceChildren(panel);
 }
 function buildClaimCard(claim,index){
@@ -125,6 +128,46 @@ function buildSourceCard(claim,source,position){
   }
   card.append(icon,body);return card;
 }
+
+function buildCitationSection() {
+  const section=el('section','citation-section');
+  const title=el('h2','citations-heading','Citations provided by ChatGPT');
+  section.append(title);
+  section.append(el('p','citation-help','DOI, PubMed and OpenAlex identifiers are checked against publication records. This does not verify what the paper says.'));
+  if(!state.citationEntries.length) {
+    section.append(el('p','evidence-empty','No clickable external links or DOI identifiers were detected in this answer.'));
+    return section;
+  }
+  for(const citation of state.citationEntries) {
+    const entry=el('article','citation-card');
+    const id=state.answerKey+':'+hashClaim(citation.id);
+    const outcome=state.cache.citationChecks[id] || null;
+    const label=citationLabel(outcome);
+    entry.append(badge(outcome?label.label:'Awaiting lookup',outcome?label.tone:'neutral'));
+    const link=el('a','citation-link',citation.label || citation.url);
+    link.href=citation.url;link.target='_blank';link.rel='noopener noreferrer';
+    entry.append(link);
+    entry.append(el('small','citation-meta',citation.doi?'DOI: '+citation.doi:citation.pmid?'PubMed ID: '+citation.pmid:citation.openalexId?'OpenAlex ID: '+citation.openalexId:'External web page'));
+    if(outcome) {
+      entry.append(el('p','citation-explanation',outcome.explanation));
+      if(outcome.record) {
+        const record=outcome.record;
+        const details=el('div','citation-metadata');
+        details.append(el('strong','',record.title));
+        details.append(el('small','',(record.authors || 'Authors not listed')+' · '+record.venue+' · '+(record.year ?? 'Year unknown')));
+        if(record.url) {
+          const original=el('a','citation-record-link','Open publication record');
+          original.href=record.url;original.target='_blank';original.rel='noopener noreferrer';
+          details.append(original);
+        }
+        entry.append(details);
+      }
+    }
+    section.append(entry);
+  }
+  return section;
+}
+
 async function latestSnapshot(){
   if(typeof chrome==='undefined'||!chrome.scripting?.executeScript)throw new Error('Open this in Google Chrome as an installed extension.');
   let [tab]=await chrome.tabs.query({active:true,lastFocusedWindow:true});
@@ -134,17 +177,24 @@ async function latestSnapshot(){
     const messages=[...document.querySelectorAll('[data-markdown-text-style="assistant-message"], [data-message-author-role="assistant"]')];
     for(let i=messages.length-1;i>=0;i--){const element=messages[i];
       const md=element.querySelector('[data-markdown-text-style="assistant-message"]')||element;
-      const answer=md.innerText?.trim();if(answer)return answer;}
+      const answer=md.innerText?.trim();if(answer) {
+        const links=[...md.querySelectorAll('a[href]')].map(anchor=>({
+          href:anchor.href,
+          label:(anchor.textContent||anchor.title||'').trim().slice(0,180)
+        })).slice(0,30);
+        return {answer,links};
+      }}
     return null;
   }});
-  return result?.result?{answer:result.result.trim(),url:tab.url}:null;
+  return result?.result?.answer?{answer:result.result.answer.trim(),links:result.result.links||[],url:tab.url}:null;
 }
 async function loadCache(key){
   const data=await chrome.storage.local.get(key),raw=data[key];
-  if(!raw||typeof raw!=='object'||Array.isArray(raw))return {sources:{},evaluations:{}};
+  if(!raw||typeof raw!=='object'||Array.isArray(raw))return {sources:{},evaluations:{},citationChecks:{}};
   return {
     sources:raw.sources&&typeof raw.sources==='object'&&!Array.isArray(raw.sources)?raw.sources:{},
-    evaluations:raw.evaluations&&typeof raw.evaluations==='object'&&!Array.isArray(raw.evaluations)?raw.evaluations:{}
+    evaluations:raw.evaluations&&typeof raw.evaluations==='object'&&!Array.isArray(raw.evaluations)?raw.evaluations:{},
+    citationChecks:raw.citationChecks&&typeof raw.citationChecks==='object'&&!Array.isArray(raw.citationChecks)?raw.citationChecks:{}
   };
 }
 async function persistCache(){if(state.chatKey)await chrome.storage.local.set({[state.chatKey]:state.cache});}
@@ -182,17 +232,30 @@ async function analyzeAnswer(){
     const snapshot=await latestSnapshot();
     if(!snapshot){state.message='Open a ChatGPT conversation with a completed answer first.';return;}
     const key=storageKeyForChat(snapshot.url),changed=state.chatKey!==key||state.answer!==snapshot.answer;
-    state.chatKey=key;state.answer=snapshot.answer;state.claims=extractClaims(snapshot.answer);
+    state.chatKey=key;state.answer=snapshot.answer;state.answerKey=hashClaim(snapshot.answer);
+    state.claims=extractClaims(snapshot.answer);
+    state.citationEntries=extractCitations(snapshot.answer,snapshot.links);
     if(changed){state.cache=await loadCache(key);state.errors={};}
-    if(!state.claims.length){state.message='No candidate factual claims detected.';return;}
-    const support=await localModelMode();state.aiMode=support.mode;state.message=support.reason;
+    if(!state.claims.length && !state.citationEntries.length){state.message='No claims or citation identifiers detected.';return;}
+    const support=state.claims.length ? await localModelMode() : {mode:'topic-only',reason:'Citation metadata lookup only.'};
+    state.aiMode=support.mode;state.message=support.reason;
     // One user click initiates at most six research queries, using claim text only.
     const work=state.claims.slice(0,6);
     for(let i=0;i<work.length;i++){
       state.progress=`Searching and checking claim ${i+1} of ${work.length}…`;
       render();await analyzeOneClaim(work[i],support.mode,key);
     }
-    state.message+=` Analyzed ${work.length} claim(s) automatically. Search any remaining claims individually.`;
+    // Check identifiers from ChatGPT's own citations, not unrelated articles retrieved by search.
+    for(let i=0;i<state.citationEntries.length;i++){
+      const citation=state.citationEntries[i];
+      state.progress='Checking citation '+(i+1)+' of '+state.citationEntries.length+'…';
+      render();
+      const result=await verifyCitationMetadata(citation);
+      if(state.chatKey!==key || state.answerKey!==hashClaim(snapshot.answer))return;
+      state.cache.citationChecks[state.answerKey+':'+hashClaim(citation.id)]=result;
+      await persistCache();
+    }
+    state.message+=' Analyzed '+work.length+' claim(s) and inspected '+state.citationEntries.length+' citation(s).';
   }catch(error){state.message=error?.message||'Could not analyze ChatGPT. Check site permissions.';}
   finally{state.busy=false;state.progress='';render();}
 }
