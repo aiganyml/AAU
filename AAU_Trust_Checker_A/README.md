@@ -1,4 +1,4 @@
-# AAU Trust Checker A — Evidence Map v1.3
+# AAU Trust Checker A — Evidence Map v1.4
 
 A standalone Chrome Manifest V3 side-panel extension for an HCI project. This folder can be installed directly in Chrome with **Load unpacked**; no npm build is required.
 
@@ -10,11 +10,16 @@ A standalone Chrome Manifest V3 side-panel extension for an HCI project. This fo
 - Shows **Source found** (green), **Limited evidence** (yellow), and **Possible contradiction** (red, model-based only) with explanations.
 - Saves search results and preliminary assessments per ChatGPT conversation in Chrome local storage.
 - Includes a distinctly labeled **Preview 3 colors (demo)** with simulated—not real—research findings.
+- **New in v1.4:** extracts external links and DOI strings from the latest ChatGPT answer, independently of the OpenAlex source search.
+- Looks up DOI, PubMed ID or OpenAlex work ID in the OpenAlex publication catalog, shows title, venue, authors, year, and a red **Retracted publication** warning when OpenAlex flags a retraction.
+- External links without recognizable scholarly IDs are explicitly labeled **Link not verified** (no unsafe arbitrary website fetch); an unindexed DOI is inconclusive, not proof of fabrication.
 
 ## Install
 1. Chrome → `chrome://extensions` → enable **Developer mode**.
 2. Select **Load unpacked** and choose this `AAU_Trust_Checker_A` folder (the one containing `manifest.json`).
-3. Open a completed answer on `chatgpt.com`, open the extension side panel, and click **Analyze latest ChatGPT answer**.
+3. Open a completed answer on `chatgpt.com`, preferably one that includes a DOI or linked scientific paper. Open the extension side panel and click **Analyze latest ChatGPT answer**.
+4. Scroll below the claims to **Citations provided by ChatGPT**. A DOI lookup confirms publication metadata only—not that the cited study supports a claim.
+5. To test: ask ChatGPT to cite a journal article with a DOI. Some ChatGPT citation UI elements are not ordinary links and may not be detected.
 
 ## Important limitations
 - This is an HCI prototype, **not a scientific fact-checker**. Even green means *a potentially relevant publication was found*, not independently verified.
@@ -22,7 +27,9 @@ A standalone Chrome Manifest V3 side-panel extension for an HCI project. This fo
 - On-device AI depends on Chrome version, model availability, OS, language, and computer requirements. Its judgments remain preliminary and can be incorrect.
 - When on-device AI is absent, no automatic red contradiction judgments are made.
 - The demo is explicitly illustrative and is not based on actual study results.
-- Only claim texts—not the entire ChatGPT conversation—are sent to OpenAlex upon user action.
-- The extension accesses `chatgpt.com` and `api.openalex.org` only.
+- Only claim texts and citation IDs from the latest answer (not the entire conversation) are sent to OpenAlex upon user action.
+- The extension reads from `chatgpt.com` and requests `api.openalex.org` only. Clicking an original paper link opens that site in a browser tab.
+- Finding a DOI record does **not** prove that the author/title/year shown by ChatGPT is accurate unless those exact details are compared; this prototype displays catalog metadata alongside ChatGPT's original link.
+- A source not indexed by OpenAlex may still be valid. Some plain-text references and citations rendered in a non-link browser widget may not be captured.
 
 Original React/Figma project is preserved at the repository root; this standalone extension is located in a separate folder.
