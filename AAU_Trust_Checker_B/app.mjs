@@ -49,21 +49,6 @@ function claimStatus(claim) {
   const sources = sourceList(claim);
   return evidenceStatus(sources, (sources || []).map(s => evaluation(claim, s)));
 }
-// Evidence totals use exactly Concept A's counting, so A and B show the same numbers.
-function summaryStats() {
-  const claims = visibleClaims();
-  let found=0, limited=0, contradicts=0, topicOnly=0;
-  claims.forEach(claim => {
-    const sources = sourceList(claim);
-    if (!sources?.length) return;
-    const status = claimStatus(claim);
-    if (status.tone==='success') found++;
-    if (status.tone==='warning') limited++;
-    if (status.tone==='danger') contradicts++;
-    if (status.key==='topic-only') topicOnly++;
-  });
-  return { total:claims.length, found, limited, contradicts, topicOnly };
-}
 function ranking() {
   return rankClaims({
     claims: visibleClaims(), question: state.demo ? '' : state.question,
@@ -86,20 +71,17 @@ function render() {
   demo.addEventListener('click',()=>{state.demo=!state.demo;if(state.demo)clearHighlights();state.message=state.demo?'DEMO MODE: all three examples and evaluations are simulated, not scientific findings.':'';render();});actions.append(demo);
   body.append(actions);
 
-  const ranked=ranking(), counts=tierCounts(ranked), stats=summaryStats();
+  const ranked=ranking(), counts=tierCounts(ranked);
   const intro=el('div','evidence-intro');intro.append(el('h1','','Verification Priority'));
   intro.append(el('p','',state.demo?'Illustrative examples only — NOT real scientific verification.'
     :state.answer?'Claims are ranked by where to check first. Start at the top.'
     :'Shows which claims in a ChatGPT answer to check first.'));
   if(state.answer||state.demo){
-    const evidence=el('div','evidence-summary');
-    evidence.append(badge(`${stats.found} source found`,'success'),badge(`${stats.limited} limited`,'warning'),badge(`${stats.contradicts} possible contradiction`,'danger'));
-    if(stats.topicOnly)evidence.append(badge(`${stats.topicOnly} topic match only`,'neutral'));
-    intro.append(el('small','summary-caption','Evidence (same as Evidence Map)'),evidence);
+    // D28: only the priority summary; each card still shows its Concept A evidence label.
     const priority=el('div','evidence-summary priority-summary');
     priority.append(badge(`${counts['check-first']} check first`,'danger'),badge(`${counts.consider} consider`,'warning'),badge(`${counts['source-found']} source found`,'success'));
     if(counts.pending)priority.append(badge(`${counts.pending} not checked yet`,'neutral'));
-    intro.append(el('small','summary-caption','Where to check'),priority);
+    intro.append(priority);
     const how=el('button','how-ranked',`How is this ranked? ${state.showHow?'▴':'▾'}`);how.type='button';
     how.setAttribute('aria-expanded',String(state.showHow));
     how.addEventListener('click',()=>{state.showHow=!state.showHow;render();});intro.append(how);

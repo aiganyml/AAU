@@ -118,6 +118,9 @@ Found in Anika's second real test: in a normal-height Chrome window, the header 
 **D27. README includes a full "How to test Concept B" guide.** (2026-11-12)
 Requested by Anika so teammates can test without asking: prerequisites (Chrome, checking the built-in AI, optional Node.js), loading and reloading the extension, a 9-step demo test with expected results, key behaviours to check (cause vs association, no-AI grey labels, same evidence as A), automated tests, and a troubleshooting table based on what happened in the first real tests.
 
+**D28. Removed the "Evidence (same as Evidence Map)" summary row.** (2026-11-12)
+Anika's call after the real test: it duplicated Concept A's information, and showing "source found" in two rows with different counts was confusing (Q6). The panel now shows one summary row: Check first / Consider checking / Source found. Consistency with A is kept on each card, which still shows its A evidence label ("Evidence: Mixed / limited evidence", etc.). Replaces the two-row summary in D17. Resolves Q6.
+
 ## Open questions
 
 - ~~**Q1.**~~ Resolved by D12.
@@ -140,7 +143,7 @@ Dry run on the Example 2 sleep answer, using real abstracts from the Rasch & Bor
 3. "Sleep also plays an important role in immune function and emotional regulation." Source found, score 0.17.
 A's shared claim extraction keeps "immune function and emotional regulation" as one sentence, so it is one claim. That is consistent with A and was not changed.
 
-- **Q6.** "Source found" appears twice with different counts. In the test, Evidence row says "2 source found" (same as A) but Where-to-check row says "1 source found", because the grades claim has a source but was moved to "Check first" (D11). This is honest, but it may confuse users the same way the professor described. Options: keep both rows; or show only the priority row; or rename the bottom tier (would reverse D12).
+- ~~**Q6.**~~ Resolved by D28. "Source found" appeared twice with different counts. In the test, Evidence row says "2 source found" (same as A) but Where-to-check row says "1 source found", because the grades claim has a source but was moved to "Check first" (D11). This is honest, but it may confuse users the same way the professor described. Options: keep both rows; or show only the priority row; or rename the bottom tier (would reverse D12).
 
 **Checkpoint 2 (2026-11-12): side panel.** Rendered in a test browser with a simulated ChatGPT answer (Example 2, sleep) and simulated OpenAlex results built from the real papers. No errors. Result: claim 2 (grades) Check first with the cause-vs-association flag; claim 1 (memory) Consider checking, A evidence "Mixed / limited"; claim 3 (immune and emotion) Source found, hidden until "Show 1 claim with sources found". Evidence totals match A (2 source found, 1 limited, 0 contradiction). 19/19 tests pass.
 

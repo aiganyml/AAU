@@ -45,7 +45,7 @@ If the on-device AI is unavailable, papers are matched by keywords only. Keyword
 2. Click the blue shield → the **Verification Priority** side panel opens → click **Check this answer**.
    - **Expected:** "Searching and checking claim 1 of N…" for a few seconds per claim.
 3. Read the panel.
-   - **Expected:** two summary rows. "Evidence (same as Evidence Map)" uses Concept A's counting; "Where to check" counts Check first / Consider checking / Source found.
+   - **Expected:** one summary row counting Check first / Consider checking / Source found. Each card also shows its evidence label ("Evidence: …"), the same label Concept A would show.
    - A status line such as "On-device AI is ready. Checked the 8 claims most relevant to your question (of 14 found)…".
    - Red **Check first** cards are open at the top, yellow **Consider checking** cards below, green **Source found** claims behind "Show N claims with sources found", and any unchecked claims behind "Show N claims not checked yet".
 4. Look at the ChatGPT answer.
@@ -63,7 +63,7 @@ If the on-device AI is unavailable, papers are matched by keywords only. Keyword
 ### 4. Things worth checking
 - **A claim that says something *causes* something** (e.g. "sleep improves grades") while the paper only shows the two are *associated* should be **Check first**, with the reason "The claim states a cause, but the sources describe an association."
 - **Without Chrome's AI** (any computer where the panel shows the orange "built-in AI is not available" box): nothing turns green; papers say "Topic match only · not assessed".
-- **Same evidence as Concept A:** with both extensions installed, the "Evidence (same as Evidence Map)" row in B should match A's summary for the same answer, as long as both checked the same claims.
+- **Same evidence as Concept A:** with both extensions installed, each B card's "Evidence: …" label should match A's label for the same claim (when Chrome's AI ran in both).
 
 ### 5. Automated tests
 From this folder:
