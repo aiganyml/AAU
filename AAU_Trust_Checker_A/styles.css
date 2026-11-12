@@ -79,3 +79,6 @@ button:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid
 .citation-metadata strong { font-size:10px; line-height:15px; font-weight:600; }
 .citation-metadata small { font-size:9px; color:#617086; line-height:14px; }
 .citation-record-link { font-size:9px; color:#2864cd; text-decoration:underline; }
+
+/* Topic-only similarity is NOT evidence support: always show a neutral grey badge. */
+.evidence-summary .status-neutral { color:#59687b!important; background:#edf0f4!important; }
