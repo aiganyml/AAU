@@ -60,3 +60,49 @@ export function hashClaim(text) {
 }
 export function assessmentKey(claim, sourceId) { return `${hashClaim(claim)}:${sourceId}`; }
 export function storageKeyForChat(url) { return `aau-evidence-map-a:${new URL(url).pathname}`; }
+
+// Shared between A and B (DECISIONS.md D24): claims from the answer's structure.
+// blocks = text of each paragraph, list item and table row in the ChatGPT
+// answer, with headings and source chips already left out by the page reader.
+const TRAILING_CHIP = /([.!?])\s+[A-Z][\w .,&()'’-]{0,40}?(?:\s*\+\d+)?\s*$/;
+export function extractClaimsFromBlocks(blocks, limit = 10) {
+  const out = [];
+  for (const raw of blocks || []) {
+    let text = String(raw || '').replace(/\s+/g, ' ').trim();
+    // Remove leftover source-chip text after the last sentence ("… recovery. NHLBI, NIH +1").
+    for (let i = 0; i < 2; i++) text = text.replace(TRAILING_CHIP, '$1').trim();
+    const sentences = text.split(/(?<=[.!?])\s+(?=[A-Z“"‘(])/u)
+      .map(t => t.trim())
+      .filter(t => isCandidateClaim(t) && !/^\d{1,2}[.)]\s/.test(t));
+    for (const sentence of sentences) if (!out.includes(sentence)) out.push(sentence);
+    if (out.length >= limit) break;
+  }
+  return out.slice(0, limit);
+}
+
+// Same importance formula as Concept B's priority.mjs (D5).
+// Used here only to select which claims get researched first; A does not rank the UI.
+const QUESTION_STOP = new Set(('a an and are as at be been being but by can could did do does for from had has have how if in into is it its may might more most of on or our should so than that the their them then there these they this those to too was were what when where which while who why will with would you your about also both each other some such very just only much many make makes made help helps get gets').split(' '));
+function questionWords(text) {
+  return (String(text || '').toLowerCase().match(/[a-z][a-z'-]{2,}/g) || [])
+    .map(w => w.replace(/'s$/, '').replace(/(ies)$/, 'y').replace(/(ing|ed|es|s)$/, ''))
+    .filter(w => w.length > 2 && !QUESTION_STOP.has(w));
+}
+export function importanceScore(claim, question) {
+  const q = [...new Set(questionWords(question))];
+  const c = new Set(questionWords(claim));
+  let score = 0.5;
+  let overlap = 0;
+  if (q.length) {
+    overlap = q.filter(w => c.has(w)).length / q.length;
+    score += 0.4 * overlap;
+  }
+  const hasNumber = /\d/.test(claim);
+  if (hasNumber) score += 0.1;
+  return { score: Math.min(1, +score.toFixed(3)), overlap: +overlap.toFixed(3), hasNumber };
+}
+// Deterministic shared selection order: same as Concept B's first eight.
+export function selectClaimsForSearch(claims, question, limit = 8) {
+  return claims.map((claim,i)=>({claim,i,score:importanceScore(claim,question).score}))
+    .sort((a,b)=>b.score-a.score||a.i-b.i).slice(0,limit).map(x=>x.claim);
+}
