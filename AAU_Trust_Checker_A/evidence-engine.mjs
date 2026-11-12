@@ -22,17 +22,17 @@ export function heuristicAssessment(claim, source) {
   const hits = claimWords.filter(word => paperWords.has(word));
   const inTitle = claimWords.filter(word => titleWords.has(word));
   if (!source.abstract || !source.abstract.trim()) return {
-    status: 'limited', method: 'topic-only', reason: 'No abstract is available; the claim cannot be assessed from a title.'
+    status: 'topic-only', method: 'topic-only', reason: 'No abstract is available. This source has not been assessed for support or contradiction.'
   };
-  // Topic match is NOT evidence of truth; this class only means a source was found.
+  // Topic match is NOT evidence of truth; never mark it as a green evidence result.
   if (claimWords.length > 0 && (hits.length / claimWords.length >= 0.45 || inTitle.length >= 2)) {
     return {
-      status: 'found', method: 'topic-only',
+      status: 'topic-only', method: 'topic-only',
       reason: `Automatic topic match (${hits.length}/${claimWords.length} key concepts). Support or contradiction has NOT been evaluated.`
     };
   }
   return {
-    status: 'limited', method: 'topic-only',
+    status: 'topic-only', method: 'topic-only',
     reason: `Only ${hits.length} of ${claimWords.length} key concepts appear in the article text. Evidence is unclear.`
   };
 }
@@ -122,7 +122,11 @@ export async function assessSources(claim, sources, modelMode) {
 }
 
 export function statusDisplay(evaluation) {
-  if (!evaluation) return { label: 'Source found · not evaluated', tone: 'neutral' };
+  if (!evaluation) return { label: 'Not assessed', tone: 'neutral' };
+  // Also handles older stored results labelled 'found' by the keyword fallback.
+  if (evaluation.method === 'topic-only' || evaluation.status === 'topic-only') {
+    return { label: 'Topic match only · not assessed', tone: 'neutral' };
+  }
   if (evaluation.status === 'contradicts') return { label: 'Possible contradiction', tone: 'danger' };
   if (evaluation.status === 'limited') return { label: 'Limited evidence', tone: 'warning' };
   return { label: 'Source found', tone: 'success' };
