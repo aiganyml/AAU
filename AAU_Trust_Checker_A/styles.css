@@ -65,3 +65,17 @@ button:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid
 .source-preview .assessment-result { display:block; color:#2864cd!important; font-size:9px!important; font-weight:600; padding-top:5px; }
 .source-preview .evaluation-explanation { display:block; font-size:9px; line-height:14px; }
 .source-preview .evidence-quote { display:block; padding:5px 7px; border-left:2px solid #cbd7e7; background:white; }
+
+/* v1.4 — citation metadata checks, visually consistent with Evidence Map. */
+.citation-section { display:flex; flex-direction:column; gap:9px; padding-top:14px; margin-top:6px; border-top:1px solid #e1e8f0; }
+.citations-heading { margin:0; font-size:12px; font-weight:600; color:#17263c; }
+.citation-help { margin:0 0 3px; font-size:9px; line-height:14px; color:#617086; }
+.citation-card { display:flex; flex-direction:column; align-items:flex-start; gap:5px; border:1px solid #dee5ee; border-radius:9px; background:#f7f9fc; padding:10px; min-width:0; }
+.citation-card .citation-link { font-size:11px; font-weight:500; line-height:16px; color:#2864cd; overflow-wrap:anywhere; text-decoration:none; }
+.citation-card .citation-link:hover { text-decoration:underline; }
+.citation-meta { font-size:9px; line-height:13px; color:#617086; overflow-wrap:anywhere; }
+.citation-explanation { margin:3px 0; color:#41546c; font-size:10px; line-height:15px; }
+.citation-metadata { display:flex; flex-direction:column; gap:4px; padding:8px; border-left:2px solid #cdd9ea; background:#fff; border-radius:3px; max-width:100%; }
+.citation-metadata strong { font-size:10px; line-height:15px; font-weight:600; }
+.citation-metadata small { font-size:9px; color:#617086; line-height:14px; }
+.citation-record-link { font-size:9px; color:#2864cd; text-decoration:underline; }
