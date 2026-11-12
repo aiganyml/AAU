@@ -78,7 +78,7 @@ function normalizedWork(work) {
   };
 }
 function lookupPath(citation) {
-  if (citation.doi) return 'doi:' + encodeURIComponent(citation.doi);
+  if (citation.doi) return 'doi:' + encodeURI(citation.doi);
   if (citation.openalexId) return citation.openalexId;
   if (citation.pmid) return 'pmid:' + citation.pmid;
   return null;
