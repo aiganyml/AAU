@@ -1,15 +1,32 @@
 // Reusable dependency-free text helpers for Evidence Map.
 export function extractClaims(answer) {
-  const lines = answer.split(/\n+/).map(line => line.trim()).filter(Boolean);
-  const firstListIndex = lines.findIndex(line => /^(?:[-*•]\s*|\d+[.)]\s+)/.test(line));
-  const content = firstListIndex > 0 && lines[firstListIndex - 1]?.endsWith(':')
-    ? lines.slice(firstListIndex)
-    : lines;
-  const candidates = content
-    .flatMap(line => line.split(/(?<=[.!?])\s+/))
-    .map(text => text.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').trim())
-    .filter(text => text.length >= 25 && !/[?:]$/.test(text));
-  return [...new Set(candidates)].slice(0, 10);
+  const lines = String(answer || '').split(/\n+/).map(line => line.trim()).filter(Boolean);
+  const bulletLine = /^(?:[-*•]\s+|\d{1,2}[.)]\s+)/;
+  // When the answer uses a list of factual points, the list items are the
+  // claims. Do not split an introductory paragraph or "et al." into cards.
+  const listItems = lines
+    .filter(line => bulletLine.test(line))
+    .map(line => line.replace(bulletLine, '').trim())
+    .filter(isCandidateClaim);
+  if (listItems.length >= 2) return [...new Set(listItems)].slice(0, 10);
+
+  // For prose answers, separate sentences conservatively. A period followed
+  // by a lower-case word ("et al. used") is not a sentence boundary.
+  // DOI strings and URLs contain punctuation but no whitespace boundaries.
+  const sentences = lines
+    .filter(line => !/^(?:#{1,6}\s*)?(?:references|sources|bibliography)\s*:?\s*$/i.test(line))
+    .flatMap(line => line.split(/(?<=[.!?])\s+(?=[A-Z“"‘(])/u))
+    .map(line => line.replace(bulletLine, '').trim())
+    .filter(isCandidateClaim);
+  return [...new Set(sentences)].slice(0, 10);
+}
+
+function isCandidateClaim(text) {
+  if (text.length < 25 || /[?:]$/.test(text)) return false;
+  // Bibliographic identifiers are sources, not factual claims.
+  if (/^(?:DOI\s*:?\s*)?10\.\d{4,9}\/\S+[.!?]?$/i.test(text)) return false;
+  if (/^https?:\/\/\S+$/i.test(text)) return false;
+  return true;
 }
 
 export function reconstructAbstract(index) {
