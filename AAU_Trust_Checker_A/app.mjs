@@ -45,13 +45,16 @@ function claimStatus(claim) {
   if (!sources.length) return { label:'No sources found', tone:'neutral' };
   const statuses = sources.map(s => statusDisplay(evaluation(claim, s)));
   if (statuses.some(s => s.tone === 'danger')) return { label:'Possible contradiction', tone:'danger' };
+  if (statuses.every(s => s.tone === 'neutral')) return { label:'Topic match only · not assessed', tone:'neutral' };
+  if (statuses.some(s => s.tone === 'neutral')) return { label:'Partially assessed', tone:'neutral' };
   if (statuses.every(s => s.tone === 'warning')) return { label:'Limited evidence', tone:'warning' };
   if (statuses.some(s => s.tone === 'warning')) return { label:'Mixed / limited evidence', tone:'warning' };
-  return { label:'Source found', tone:'success' };
+  if (statuses.every(s => s.tone === 'success')) return { label:'Preliminary support found', tone:'success' };
+  return { label:'Not assessed', tone:'neutral' };
 }
 function summaryStats() {
   const claims = visibleClaims();
-  let found=0, limited=0, contradicts=0;
+  let found=0, limited=0, contradicts=0, topicOnly=0;
   claims.forEach(claim => {
     const sources = sourceList(claim);
     if (!sources?.length) return;
@@ -59,8 +62,9 @@ function summaryStats() {
     if (tone==='success') found++;
     if (tone==='warning') limited++;
     if (tone==='danger') contradicts++;
+    if (tone==='neutral') topicOnly++;
   });
-  return { total:claims.length, found, limited, contradicts };
+  return { total:claims.length, found, limited, contradicts, topicOnly };
 }
 function render() {
   const panel=el('aside','trust-panel'), body=el('section','evidence-panel'); panel.append(body);
@@ -81,7 +85,8 @@ function render() {
     :state.answer?'Research matched to claims. All assessments are preliminary, not fact checks.'
     :'Open a ChatGPT answer and click Analyze. Claims are sent to OpenAlex for search.'));
   const stats=summaryStats(),summary=el('div','evidence-summary');
-  summary.append(badge(`${stats.found} source found`,'success'),badge(`${stats.limited} limited`,'warning'),badge(`${stats.contradicts} possible contradiction`,'danger'));
+  summary.append(badge(`${stats.found} preliminary support`,'success'),badge(`${stats.limited} limited`,'warning'),badge(`${stats.contradicts} possible contradiction`,'danger'));
+  if (stats.topicOnly) summary.append(badge(`${stats.topicOnly} not assessed`,'neutral'));
   intro.append(summary);body.append(intro);
   if(state.progress){const progress=el('p','evidence-message',state.progress);progress.setAttribute('role','status');body.append(progress);}
   if(state.message){const msg=el('p','evidence-message',state.message);msg.setAttribute('role','status');body.append(msg);}
@@ -94,7 +99,7 @@ function render() {
   body.append(list);
   body.append(el('p','evidence-footer',state.demo
     ?'ⓘ DEMO ONLY: colors are illustrative. These are not real publications or verified findings.'
-    :'ⓘ Preliminary research triage only. A publication record or DOI match is not proof that the source supports a claim. Review full papers before relying on results.'));
+    :'ⓘ Preliminary research triage only. Grey = topic match, not assessed. Green/yellow/red are preliminary AI assessments, not verified scientific conclusions. A DOI match does not prove support.'));
   root.replaceChildren(panel);
 }
 function buildClaimCard(claim,index){
