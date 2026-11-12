@@ -1,8 +1,23 @@
 import { useEffect, useRef, useState } from "react";
+import {
+  answerQuestion,
+  verifyCitations,
+  type CitationCheck,
+  type LiveAnswer,
+} from "./liveCheck";
 
 type Priority = "high" | "medium" | "low" | "demo";
 type ClaimId = 1 | 2 | 3 | 4 | 5;
-type Example = 1 | 2;
+/** 1 and 2 are the scripted examples; 3 is the participant's own live conversation. */
+type Example = 1 | 2 | 3;
+type PresetExample = 1 | 2;
+type LiveStatus = "idle" | "loading" | "done" | "error";
+type Turn = {
+  id: number;
+  question: string;
+  status: "loading" | "done" | "error";
+  answer: LiveAnswer | null;
+};
 type Concept = "A" | "B";
 type PanelView = "home" | "interface";
 
@@ -352,11 +367,15 @@ function Claim({
 function BrowserChrome({
   example,
   panelOpen,
+  showOnboarding,
   onOpenPanel,
+  onDismissOnboarding,
 }: {
   example: Example;
   panelOpen: boolean;
+  showOnboarding: boolean;
   onOpenPanel: () => void;
+  onDismissOnboarding: () => void;
 }) {
   return (
     <div className="browser-chrome">
@@ -371,7 +390,9 @@ function BrowserChrome({
           <span>
             {example === 1
               ? "Benefits of regular exercise"
-              : "Sleep and academic performance"}
+              : example === 2
+                ? "Sleep and academic performance"
+                : "New chat"}
           </span>
           <Icon name="close" size={14} />
         </div>
@@ -390,18 +411,40 @@ function BrowserChrome({
           <span>
             {example === 1
               ? "chatgpt.com/c/68a21d4e-exercise-benefits"
-              : "chatgpt.com/c/academic-sleep"}
+              : example === 2
+                ? "chatgpt.com/c/academic-sleep"
+                : "chatgpt.com/c/new-chat"}
           </span>
         </div>
-        <button
-          aria-label={panelOpen ? "AAU Trust Checker is open" : "Open AAU Trust Checker"}
-          className={`extension-button ${panelOpen ? "open" : ""}`}
-          onClick={onOpenPanel}
-          type="button"
-        >
-          <img alt="" height="21" src="/assets/cc754.svg" width="21" />
-          {panelOpen && <span className="extension-dot" />}
-        </button>
+        <div className="extension-anchor">
+          <button
+            aria-label={panelOpen ? "AAU Trust Checker is open" : "Open AAU Trust Checker"}
+            className={`extension-button ${panelOpen ? "open" : ""} ${showOnboarding ? "attention" : ""}`}
+            onClick={onOpenPanel}
+            title="AAU Trust Checker: verify this AI answer"
+            type="button"
+          >
+            <img alt="" height="21" src="/assets/cc754.svg" width="21" />
+            {panelOpen && <span className="extension-dot" />}
+          </button>
+          {showOnboarding && (
+            <div className="onboarding-callout" role="dialog" aria-label="How to start">
+              <strong>Can you trust this AI answer?</strong>
+              <p>
+                Click the <b>AAU Trust Checker</b> icon above to check the claims
+                in this response and see the evidence behind them.
+              </p>
+              <div className="onboarding-actions">
+                <button className="onboarding-primary" onClick={onOpenPanel} type="button">
+                  Check this answer
+                </button>
+                <button className="onboarding-dismiss" onClick={onDismissOnboarding} type="button">
+                  Not now
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
         <div className="browser-avatar">AU</div>
         <span className="browser-menu">⋮</span>
       </div>
@@ -409,7 +452,15 @@ function BrowserChrome({
   );
 }
 
-function ChatSidebar({ example }: { example: Example }) {
+function ChatSidebar({
+  example,
+  customTitle,
+  onSelectExample,
+}: {
+  example: Example;
+  customTitle: string | null;
+  onSelectExample: (value: Example) => void;
+}) {
   return (
     <aside className="chat-sidebar">
       <div className="chat-brand"><Icon name="spark" size={20} /></div>
@@ -423,10 +474,27 @@ function ChatSidebar({ example }: { example: Example }) {
         <kbd>⌘ K</kbd>
       </button>
       <div className="history-label">Today</div>
-      <button className={`history-item ${example === 1 ? "selected" : ""}`} type="button">
+      {customTitle && (
+        <button
+          className={`history-item ${example === 3 ? "selected" : ""}`}
+          onClick={() => onSelectExample(3)}
+          type="button"
+        >
+          {customTitle}
+        </button>
+      )}
+      <button
+        className={`history-item ${example === 1 ? "selected" : ""}`}
+        onClick={() => onSelectExample(1)}
+        type="button"
+      >
         Benefits of regular exercise
       </button>
-      <button className={`history-item ${example === 2 ? "selected" : ""}`} type="button">
+      <button
+        className={`history-item ${example === 2 ? "selected" : ""}`}
+        onClick={() => onSelectExample(2)}
+        type="button"
+      >
         Sleep and academic performance
       </button>
       <button className="history-item" type="button">
@@ -446,22 +514,219 @@ function ChatSidebar({ example }: { example: Example }) {
   );
 }
 
+function Composer({
+  onSubmit,
+  busy,
+}: {
+  onSubmit: (text: string) => void;
+  busy: boolean;
+}) {
+  const [draft, setDraft] = useState("");
+  const submit = () => {
+    const text = draft.trim();
+    if (!text || busy) return;
+    onSubmit(text);
+    setDraft("");
+  };
+  return (
+    <form
+      className="composer"
+      onSubmit={(event) => {
+        event.preventDefault();
+        submit();
+      }}
+    >
+      <textarea
+        aria-label="Ask a question"
+        onChange={(event) => setDraft(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && !event.shiftKey) {
+            event.preventDefault();
+            submit();
+          }
+        }}
+        placeholder="Ask anything"
+        rows={1}
+        value={draft}
+      />
+      <div className="composer-controls">
+        <b>＋</b>
+        <small>☷&nbsp; Research mode · answers cite published papers</small>
+        <button aria-label="Send" disabled={!draft.trim() || busy} type="submit">
+          <Icon name="send" size={14} />
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function LiveAnswerView({
+  answer,
+  highlight,
+  priorityOf,
+  activeClaim,
+  onClaimSelect,
+}: {
+  answer: LiveAnswer;
+  highlight: boolean;
+  priorityOf: (id: ClaimId) => Priority;
+  activeClaim: ClaimId | null;
+  onClaimSelect: (id: ClaimId) => void;
+}) {
+  return (
+    <>
+      {highlight && activeClaim === null && answer.points.length > 0 && (
+        <div className="claim-hint" role="note">
+          <Icon name="spark" size={14} />
+          <span>
+            Colored text marks a statement backed by a cited paper. <b>Click it</b> to
+            see how reliable that paper is.
+          </span>
+        </div>
+      )}
+      <p>{answer.intro}</p>
+      {answer.points.length > 0 && (
+        <ul className="live-points">
+          {answer.points.map((point) => (
+            <li key={point.ref}>
+              <strong>{point.label}:</strong>{" "}
+              {highlight ? (
+                <Claim
+                  active={activeClaim === point.ref}
+                  id={point.ref}
+                  onSelect={onClaimSelect}
+                  priority={priorityOf(point.ref)}
+                  ready
+                >
+                  {point.text}
+                </Claim>
+              ) : (
+                <>
+                  {point.text}
+                  <sup className="cite-ref">{point.ref}</sup>
+                </>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {answer.closing && <p>{answer.closing}</p>}
+      {answer.references.length > 0 && (
+        <div className="reference-list">
+          <div className="reference-heading">References</div>
+          <ol>
+            {answer.references.map((ref) => (
+              <li key={ref.n}>
+                <span className="ref-num">[{ref.n}]</span>
+                <span>
+                  {ref.authors} ({ref.year}).{" "}
+                  <a href={ref.url} rel="noreferrer" target="_blank">{ref.title}</a>.{" "}
+                  <em>{ref.venue}</em>.{ref.doi ? ` doi:${ref.doi}` : ""}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+    </>
+  );
+}
+
+function LiveConversation({
+  turns,
+  checks,
+  verificationActive,
+  activeClaim,
+  onClaimSelect,
+}: {
+  turns: Turn[];
+  checks: CitationCheck[] | null;
+  verificationActive: boolean;
+  activeClaim: ClaimId | null;
+  onClaimSelect: (id: ClaimId) => void;
+}) {
+  const endRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [turns]);
+  const latestId = turns[turns.length - 1]?.id;
+  const priorityOf = (id: ClaimId): Priority =>
+    checks?.find((check) => check.id === id)?.priority ?? "low";
+
+  return (
+    <>
+      {turns.map((turn, index) => (
+        <div className="live-turn" key={turn.id}>
+          <div className={`user-message ${index > 0 ? "follow-up" : ""}`}>{turn.question}</div>
+          <div className="assistant-message">
+            <div className="answer">
+              {turn.status === "loading" ? (
+                <div className="typing-indicator" aria-live="polite">
+                  <span /><span /><span />
+                  <em>Searching published research…</em>
+                </div>
+              ) : turn.status === "error" || !turn.answer ? (
+                <p>
+                  Sorry, I couldn't reach the research databases. Check your
+                  internet connection and try again.
+                </p>
+              ) : (
+                <LiveAnswerView
+                  activeClaim={activeClaim}
+                  answer={turn.answer}
+                  highlight={verificationActive && checks !== null && turn.id === latestId}
+                  onClaimSelect={onClaimSelect}
+                  priorityOf={priorityOf}
+                />
+              )}
+              {turn.status !== "loading" && (
+                <div className="answer-actions">
+                  <button aria-label="Copy answer" type="button">□</button>
+                  <button aria-label="Good answer" type="button">↑</button>
+                  <button aria-label="Poor answer" type="button">↓</button>
+                  <button aria-label="Read aloud" type="button">⌕</button>
+                  <button aria-label="Regenerate" type="button">↻</button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      ))}
+      <div ref={endRef} />
+    </>
+  );
+}
+
 function ChatArea({
   example,
   verificationActive,
   ready,
   activeClaim,
   onClaimSelect,
+  turns,
+  checks,
+  onSubmitText,
+  onSelectExample,
 }: {
   example: Example;
   verificationActive: boolean;
   ready: boolean;
   activeClaim: ClaimId | null;
   onClaimSelect: (id: ClaimId) => void;
+  turns: Turn[];
+  checks: CitationCheck[] | null;
+  onSubmitText: (text: string) => void;
+  onSelectExample: (value: Example) => void;
 }) {
+  const customTitle = turns[0]
+    ? turns[0].question.length > 34
+      ? `${turns[0].question.slice(0, 34)}…`
+      : turns[0].question
+    : null;
+  const busy = turns.some((turn) => turn.status === "loading");
   return (
     <section className="chat-shell">
-      <ChatSidebar example={example} />
+      <ChatSidebar customTitle={customTitle} example={example} onSelectExample={onSelectExample} />
       <main className="conversation">
         <div className="conversation-topbar">
           <span>ChatGPT</span>
@@ -469,13 +734,34 @@ function ChatArea({
           <span className="conversation-actions">⇧&nbsp; Share&nbsp;&nbsp;&nbsp; •••</span>
         </div>
         <div className="messages">
+          {example === 3 ? (
+            <LiveConversation
+              activeClaim={activeClaim}
+              checks={checks}
+              onClaimSelect={onClaimSelect}
+              turns={turns}
+              verificationActive={verificationActive}
+            />
+          ) : (
+          <>
           <div className="user-message">
             {example === 1
               ? "What are the benefits of regular exercise?"
-              : "How does sleep affect health and academic performance?"}
+              : example === 2
+                ? "How does sleep affect health and academic performance?"
+                : "Can you check whether this is backed by research?"}
           </div>
           <div className="assistant-message">
             <div className="answer">
+              {verificationActive && ready && activeClaim === null && (
+                <div className="claim-hint" role="note">
+                  <Icon name="spark" size={14} />
+                  <span>
+                    Colored text marks a claim. <b>Click any highlighted claim</b> to
+                    jump to its evidence in the panel.
+                  </span>
+                </div>
+              )}
               {example === 1 ? (
                 <div className="exercise-answer">
                   <p>Regular exercise benefits both your physical and mental health. Here are some of the main benefits:</p>
@@ -595,12 +881,11 @@ function ChatArea({
               </div>
             </div>
           </div>
+          </>
+          )}
         </div>
         <div className="composer-wrap">
-          <div className="composer">
-            <span>Ask anything</span>
-            <div className="composer-controls"><b>＋</b><small>☷&nbsp; Tools</small><span>♩</span><button aria-label="Voice mode" type="button">▮</button></div>
-          </div>
+          <Composer busy={busy} onSubmit={onSubmitText} />
           <div className="composer-note">ChatGPT can make mistakes. Check important info.</div>
         </div>
       </main>
@@ -776,11 +1061,13 @@ function ClaimCard({
   );
 }
 
-function ProvenanceBadge({ type }: { type: "database" | "ai" }) {
+type ProvenanceType = "database" | "ai" | "match";
+
+function ProvenanceBadge({ type }: { type: ProvenanceType }) {
   return (
     <span className={`provenance-badge ${type}`}>
-      <Icon name={type === "database" ? "database" : "spark"} size={12} />
-      {type === "database" ? "Database check" : "AI estimate"}
+      <Icon name={type === "database" ? "database" : type === "match" ? "search" : "spark"} size={12} />
+      {type === "database" ? "Database check" : type === "match" ? "Keyword match" : "AI estimate"}
     </span>
   );
 }
@@ -788,7 +1075,7 @@ function ProvenanceBadge({ type }: { type: "database" | "ai" }) {
 function ProvenanceRows({
   rows,
 }: {
-  rows: Array<{ type: "database" | "ai"; text: string }>;
+  rows: Array<{ type: ProvenanceType; text: string }>;
 }) {
   return (
     <div className="provenance-rows">
@@ -1034,7 +1321,268 @@ function ResultsPanel({
   );
 }
 
-const evidenceSources: Record<Example, ScientificSource[]> = {
+const LIVE_LIMITATION =
+  "These checks confirm the citation is real and in good standing. They do not prove the paper's findings are correct or apply to you.";
+
+const PRIORITY_ORDER: Record<Priority, number> = { high: 0, medium: 1, low: 2, demo: 3 };
+
+function liveStatusLabel(priority: Priority) {
+  return priority === "high" ? "Check first" : priority === "medium" ? "Consider checking" : "Lower priority";
+}
+
+function checkRows(check: CitationCheck) {
+  return check.checks.map((row) => ({
+    type: row.type,
+    text: `${row.ok === true ? "✓" : row.ok === false ? "✗" : "?"} ${row.text}`,
+  }));
+}
+
+function LiveCitationBox({ check }: { check: CitationCheck }) {
+  const ref = check.reference;
+  const snippet = ref.abstract.length > 300 ? `${ref.abstract.slice(0, 297)}…` : ref.abstract;
+  return (
+    <>
+      <div className="cited-statement">
+        <span>Cited in the answer for</span>
+        <p>“{check.statement}”</p>
+      </div>
+      <div className="source-box">
+        <div className="source-heading">
+          <strong>{ref.title}</strong>
+          <span className="incomplete-tag">{check.status}</span>
+        </div>
+        <span className="journal">
+          {ref.authors} · {ref.venue} · {ref.year}
+        </span>
+        <p>{snippet}</p>
+        <p className="source-limitation">
+          <strong>Limitation:</strong> {LIVE_LIMITATION}
+        </p>
+        <a className="original-source-link inline" href={ref.url} rel="noreferrer" target="_blank">
+          View original source <Icon name="external" size={13} />
+        </a>
+      </div>
+    </>
+  );
+}
+
+function LiveLoading({ status }: { status: LiveStatus }) {
+  if (status === "error") {
+    return (
+      <div className="live-message">
+        <strong>Could not check the citations.</strong>
+        <p>Crossref and OpenAlex did not respond. Check your internet connection and ask again.</p>
+      </div>
+    );
+  }
+  return (
+    <div className="panel-loading">
+      <div className="checking-label">
+        <span className="spinner" />
+        Checking the cited papers in Crossref and OpenAlex…
+      </div>
+      <div className="skeleton skeleton-summary" />
+      {[1, 2, 3].map((item) => (
+        <div className="skeleton-card" key={item}>
+          <div className="skeleton line short" />
+          <div className="skeleton line" />
+          <div className="skeleton line medium-line" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function NoCitationsMessage() {
+  return (
+    <div className="live-message">
+      <strong>No cited papers to check.</strong>
+      <p>
+        The latest answer does not cite any papers. Ask a research question in
+        the chat, for example “Does caffeine improve exam performance?”
+      </p>
+    </div>
+  );
+}
+
+/** Concept B (Verification Priority) for the cited papers in a live answer. */
+function LiveResultsPanel({
+  checks,
+  activeClaim,
+  onCardSelect,
+  cardRefs,
+}: {
+  checks: CitationCheck[];
+  activeClaim: ClaimId | null;
+  onCardSelect: (id: ClaimId) => void;
+  cardRefs: React.MutableRefObject<Partial<Record<ClaimId, HTMLDivElement | null>>>;
+}) {
+  const [showRanking, setShowRanking] = useState(false);
+  const sorted = [...checks].sort((a, b) => PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority]);
+  const [expanded, setExpanded] = useState<Partial<Record<ClaimId, boolean>>>(() =>
+    sorted[0] ? { [sorted[0].id]: true } : {},
+  );
+
+  useEffect(() => {
+    if (activeClaim !== null) {
+      setExpanded((value) => ({ ...value, [activeClaim]: true }));
+    }
+  }, [activeClaim]);
+
+  if (checks.length === 0) return <NoCitationsMessage />;
+
+  const count = (p: Priority) => checks.filter((c) => c.priority === p).length;
+
+  return (
+    <>
+      <div className="summary">
+        <div className="summary-row">
+          <strong>{checks.length} cited {checks.length === 1 ? "paper" : "papers"}</strong>
+          {count("high") > 0 && <StatusChip priority="high" small>{count("high")} check first</StatusChip>}
+          {count("medium") > 0 && <StatusChip priority="medium" small>{count("medium")} consider</StatusChip>}
+          {count("low") > 0 && <StatusChip priority="low" small>{count("low")} lower priority</StatusChip>}
+        </div>
+        <button
+          aria-expanded={showRanking}
+          className="text-link"
+          onClick={() => setShowRanking((value) => !value)}
+          type="button"
+        >
+          How is this ranked?
+          <Icon name="chevron" size={15} />
+        </button>
+        {showRanking && (
+          <div className="ranking-note">
+            Only the papers cited in the answer are checked. Each DOI is looked
+            up in Crossref to confirm the paper exists and that its title and
+            year match. Retraction notices come from Retraction Watch (via
+            Crossref) and OpenAlex. OpenAlex also gives the venue type and
+            citation count. <b>Check first</b>: the citation could not be
+            confirmed, its details differ, or it was retracted. <b>Consider
+            checking</b>: not peer-reviewed, rarely cited, older than 15 years,
+            or only partly about your question.
+          </div>
+        )}
+      </div>
+      <div className="cards">
+        {sorted.map((check) => (
+          <ClaimCard
+            active={activeClaim === check.id}
+            cardRef={(node) => { cardRefs.current[check.id] = node; }}
+            expanded={Boolean(expanded[check.id])}
+            id={check.id}
+            key={check.id}
+            onSelect={() => onCardSelect(check.id)}
+            onToggle={() => setExpanded((value) => ({ ...value, [check.id]: !value[check.id] }))}
+            onViewSource={() => window.open(check.reference.url, "_blank", "noreferrer")}
+            priority={check.priority}
+            statusLabel={liveStatusLabel(check.priority)}
+            title={check.reference.title}
+          >
+            <ProvenanceRows rows={checkRows(check)} />
+            {check.reasons.length > 0 && (
+              <div className="reason-tags">
+                {check.reasons.map((reason) => <span key={reason}>{reason}</span>)}
+              </div>
+            )}
+            <LiveCitationBox check={check} />
+          </ClaimCard>
+        ))}
+      </div>
+      <footer className="panel-footer">
+        <p>Checks run live against Crossref, Retraction Watch and OpenAlex. Labels help you decide where to look.</p>
+      </footer>
+    </>
+  );
+}
+
+/** Concept A (Evidence Map) for the cited papers in a live answer. */
+function LiveEvidenceMapPanel({
+  checks,
+  status,
+  onBack,
+}: {
+  checks: CitationCheck[] | null;
+  status: LiveStatus;
+  onBack: () => void;
+}) {
+  const verified = checks?.filter((c) => c.priority !== "high").length ?? 0;
+  const problems = checks?.filter((c) => c.priority === "high").length ?? 0;
+  return (
+    <div className="evidence-panel">
+      <ExtensionBrand />
+      <div className="evidence-intro">
+        <button className="evidence-back" onClick={onBack} type="button">‹ Back to samples</button>
+        <h1>Evidence Map</h1>
+        {status === "done" && checks && checks.length > 0 && (
+          <>
+            <p>
+              The answer cites {checks.length} {checks.length === 1 ? "paper" : "papers"}. We
+              checked each one in Crossref and OpenAlex. Open any source to read it yourself.
+            </p>
+            <div className="evidence-summary">
+              <span>{verified} citations verified</span>
+              {problems > 0 && <span>{problems} with problems</span>}
+            </div>
+          </>
+        )}
+      </div>
+      {status !== "done" || !checks ? (
+        <LiveLoading status={status} />
+      ) : checks.length === 0 ? (
+        <NoCitationsMessage />
+      ) : (
+        <>
+          <h2 className="claims-heading">Cited statements and sources</h2>
+          <div className="evidence-list">
+            {checks.map((check) => {
+              const ref = check.reference;
+              const badge =
+                check.priority === "high"
+                  ? { cls: "none", text: "Problem found ⚠" }
+                  : check.priority === "medium"
+                    ? { cls: "limited", text: "Verified · concerns" }
+                    : { cls: "", text: "Citation verified ✓" };
+              return (
+                <article className="evidence-card" key={check.id}>
+                  <div className="evidence-claim-row">
+                    <span className="claim-number">{check.id}</span>
+                    <div>
+                      <strong>Cited statement</strong>
+                      <p>{check.statement}</p>
+                    </div>
+                    <span className={`evidence-badge ${badge.cls}`}>{badge.text}</span>
+                  </div>
+                  <a className="source-preview" href={ref.url} rel="noreferrer" target="_blank">
+                    <span className="document-icon">▤</span>
+                    <span>
+                      <strong>Source {check.id}: <u>{ref.title}</u></strong>
+                      <small>{ref.authors} · {ref.venue} · {ref.year}</small>
+                    </span>
+                    <b>↗</b>
+                  </a>
+                  <div className="evidence-card-footer">
+                    {check.checks.map((row) => (
+                      <span className={`check-line ${row.ok === false ? "bad" : row.ok === null ? "unknown" : "good"}`} key={row.text}>
+                        {row.ok === true ? "✓" : row.ok === false ? "✗" : "?"} {row.text}
+                      </span>
+                    ))}
+                    <span><strong>Limitation:</strong> {LIVE_LIMITATION}</span>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </>
+      )}
+      <p className="evidence-footer">
+        ⓘ&nbsp;&nbsp; Badges show whether each cited paper is real, matches its citation, and has not been retracted. Always read the source before relying on it.
+      </p>
+    </div>
+  );
+}
+
+const evidenceSources: Record<PresetExample, ScientificSource[]> = {
   1: [1, 2, 3, 4, 5].map((id) => exerciseSources[id as ClaimId]),
   2: [3, 4, 1, 5, 2].map((id) => sleepSources[id as ClaimId]),
 };
@@ -1331,16 +1879,19 @@ function SelectionCard({
   label,
   description,
   onClick,
+  disabled = false,
 }: {
   checked: boolean;
   label: string;
   description: string;
   onClick: () => void;
+  disabled?: boolean;
 }) {
   return (
     <button
       aria-pressed={checked}
       className={`selection-card ${checked ? "selected" : ""}`}
+      disabled={disabled}
       onClick={onClick}
       type="button"
     >
@@ -1353,17 +1904,47 @@ function SelectionCard({
   );
 }
 
+const CONCEPT_STORAGE_KEY = "aau-assigned-concept";
+
+/**
+ * Decides which concept this participant sees (between-subjects design).
+ * 1. URL parameter wins: ?concept=A or ?concept=B (use these links in the study).
+ * 2. Otherwise reuse the concept assigned earlier in this browser.
+ * 3. Otherwise assign A or B at random and remember it.
+ */
+function resolveConcept(): Concept {
+  const fromUrl = new URLSearchParams(window.location.search)
+    .get("concept")
+    ?.toUpperCase();
+  if (fromUrl === "A" || fromUrl === "B") {
+    return fromUrl;
+  }
+  try {
+    const stored = window.localStorage.getItem(CONCEPT_STORAGE_KEY);
+    if (stored === "A" || stored === "B") {
+      return stored;
+    }
+  } catch {
+    // Storage unavailable (e.g. private mode): fall through to random.
+  }
+  const assigned: Concept = Math.random() < 0.5 ? "A" : "B";
+  try {
+    window.localStorage.setItem(CONCEPT_STORAGE_KEY, assigned);
+  } catch {
+    // Ignore; assignment still holds for this page load.
+  }
+  return assigned;
+}
+
 function HomePanel({
   example,
-  concept,
+  customPreview,
   onExampleChange,
-  onConceptChange,
   onContinue,
 }: {
   example: Example;
-  concept: Concept;
+  customPreview: string | null;
   onExampleChange: (value: Example) => void;
-  onConceptChange: (value: Concept) => void;
   onContinue: () => void;
 }) {
   return (
@@ -1371,7 +1952,10 @@ function HomePanel({
       <ExtensionBrand />
       <div className="home-intro">
         <h1>Verify AI-Generated Information</h1>
-        <p>Choose a sample AI response to explore its reliability and supporting evidence.</p>
+        <p>
+          Choose a sample AI response, or ask your own question in the chat, to
+          check the reliability of the papers it cites.
+        </p>
       </div>
       <fieldset>
         <legend>Select a Sample</legend>
@@ -1387,27 +1971,28 @@ function HomePanel({
           label="Example 2"
           onClick={() => onExampleChange(2)}
         />
-      </fieldset>
-      <fieldset>
-        <legend>Choose a Verification Interface</legend>
         <SelectionCard
-          checked={concept === "A"}
-          description="Explore claims and supporting sources."
-          label="Concept A — Evidence Map"
-          onClick={() => onConceptChange("A")}
-        />
-        <SelectionCard
-          checked={concept === "B"}
-          description="Identify which claims need checking first."
-          label="Concept B — Verification Priority"
-          onClick={() => onConceptChange("B")}
+          checked={example === 3}
+          description={
+            customPreview
+              ? customPreview.length > 70
+                ? `${customPreview.slice(0, 70)}…`
+                : customPreview
+              : "Ask a question in the chat to enable this option."
+          }
+          disabled={!customPreview}
+          label="Your conversation (live)"
+          onClick={() => onExampleChange(3)}
         />
       </fieldset>
       <div className="home-actions">
         <button className="continue-button" onClick={onContinue} type="button">
           Continue
         </button>
-        <p>ⓘ&nbsp;&nbsp;This prototype uses predefined examples and does not perform live fact-checking.</p>
+        <p>
+          ⓘ&nbsp;&nbsp;Examples 1 and 2 use predefined sources. In your own
+          conversation, cited papers are checked live in Crossref and OpenAlex.
+        </p>
       </div>
     </div>
   );
@@ -1417,7 +2002,7 @@ function EvidenceMapPanel({
   example,
   onBack,
 }: {
-  example: Example;
+  example: PresetExample;
   onBack: () => void;
 }) {
   const [activeSource, setActiveSource] = useState<number | null>(null);
@@ -1460,7 +2045,7 @@ function EvidenceMapPanel({
     <div className="evidence-panel">
       <ExtensionBrand />
       <div className="evidence-intro">
-        <button className="evidence-back" onClick={onBack} type="button">‹ Back to options</button>
+        <button className="evidence-back" onClick={onBack} type="button">‹ Back to samples</button>
         <h1>Evidence Map</h1>
         <p>We found 5 claims in this response. Open any source to read the evidence yourself.</p>
         <div className="evidence-summary">
@@ -1519,14 +2104,21 @@ function TrustPanel({
   onBackHome,
   onContinue,
   onExampleChange,
-  onConceptChange,
   ready,
   activeClaim,
   onCardSelect,
   cardRefs,
   expanded,
   setExpanded,
+  customPreview,
+  checks,
+  checkStatus,
+  submissionId,
 }: {
+  customPreview: string | null;
+  checks: CitationCheck[] | null;
+  checkStatus: LiveStatus;
+  submissionId: number;
   example: Example;
   concept: Concept;
   view: PanelView;
@@ -1534,7 +2126,6 @@ function TrustPanel({
   onBackHome: () => void;
   onContinue: () => void;
   onExampleChange: (value: Example) => void;
-  onConceptChange: (value: Concept) => void;
   ready: boolean;
   activeClaim: ClaimId | null;
   onCardSelect: (id: ClaimId) => void;
@@ -1553,14 +2144,22 @@ function TrustPanel({
       </div>
       {view === "home" ? (
         <HomePanel
-          concept={concept}
+          customPreview={customPreview}
           example={example}
-          onConceptChange={onConceptChange}
           onContinue={onContinue}
           onExampleChange={onExampleChange}
         />
       ) : concept === "A" ? (
-        <EvidenceMapPanel example={example} onBack={onBackHome} />
+        example === 3 ? (
+          <LiveEvidenceMapPanel
+            checks={checks}
+            key={submissionId}
+            onBack={onBackHome}
+            status={checkStatus}
+          />
+        ) : (
+          <EvidenceMapPanel example={example} onBack={onBackHome} />
+        )
       ) : (
         <>
           <div className="panel-header">
@@ -1581,11 +2180,23 @@ function TrustPanel({
               }}
               type="button"
             >
-              Back to options
+              Back to samples
             </button>
           </div>
           <div className="panel-scroll">
-          {!ready ? (
+          {example === 3 ? (
+            checkStatus === "done" && checks ? (
+              <LiveResultsPanel
+                activeClaim={activeClaim}
+                cardRefs={cardRefs}
+                checks={checks}
+                key={submissionId}
+                onCardSelect={onCardSelect}
+              />
+            ) : (
+              <LiveLoading status={checkStatus} />
+            )
+          ) : !ready ? (
           <LoadingPanel />
         ) : example === 1 ? (
           <ExerciseResultsPanel
@@ -1614,8 +2225,9 @@ function TrustPanel({
 
 export default function App() {
   const [panelOpen, setPanelOpen] = useState(false);
+  const [onboardingDismissed, setOnboardingDismissed] = useState(false);
   const [example, setExample] = useState<Example>(1);
-  const [concept, setConcept] = useState<Concept>("A");
+  const [concept] = useState<Concept>(resolveConcept);
   const [view, setView] = useState<PanelView>("home");
   const [ready, setReady] = useState(false);
   const [activeClaim, setActiveClaim] = useState<ClaimId | null>(null);
@@ -1624,6 +2236,64 @@ export default function App() {
     2: false,
   });
   const cardRefs = useRef<Partial<Record<ClaimId, HTMLDivElement | null>>>({});
+
+  // Live conversation (example 3): answers cite real papers; the extension
+  // verifies the cited papers of the latest answer.
+  const [turns, setTurns] = useState<Turn[]>([]);
+  const [checks, setChecks] = useState<CitationCheck[] | null>(null);
+  const [checkStatus, setCheckStatus] = useState<LiveStatus>("idle");
+  const [submissionId, setSubmissionId] = useState(0);
+  const nextTurnId = useRef(1);
+  const liveAbort = useRef<AbortController | null>(null);
+
+  useEffect(() => () => liveAbort.current?.abort(), []);
+
+  const submitQuestion = (question: string) => {
+    liveAbort.current?.abort();
+    const controller = new AbortController();
+    liveAbort.current = controller;
+    const id = nextTurnId.current++;
+
+    setTurns((value) => [...value, { id, question, status: "loading", answer: null }]);
+    setChecks(null);
+    setCheckStatus("loading");
+    setSubmissionId((value) => value + 1);
+    setExample(3);
+    setActiveClaim(null);
+    if (panelOpen) setView("interface");
+
+    answerQuestion(question, controller.signal)
+      .then((answer) => {
+        if (controller.signal.aborted) return;
+        setTurns((value) =>
+          value.map((turn) => (turn.id === id ? { ...turn, status: "done", answer } : turn)),
+        );
+        // Point the participant to the extension again for the new answer.
+        setOnboardingDismissed(false);
+        return verifyCitations(answer, controller.signal).then((result) => {
+          if (controller.signal.aborted) return;
+          setChecks(result);
+          setCheckStatus("done");
+        });
+      })
+      .catch(() => {
+        if (controller.signal.aborted) return;
+        setTurns((value) =>
+          value.map((turn) =>
+            turn.id === id && turn.status === "loading" ? { ...turn, status: "error" } : turn,
+          ),
+        );
+        setCheckStatus("error");
+      });
+  };
+
+  const selectExample = (value: Example) => {
+    if (value === 3 && turns.length === 0) return;
+    setExample(value);
+    setActiveClaim(null);
+  };
+
+  const effectiveReady = example === 3 ? checkStatus === "done" : ready;
 
   useEffect(() => {
     if (!(panelOpen && view === "interface" && concept === "B")) {
@@ -1649,14 +2319,23 @@ export default function App() {
       <BrowserChrome
         example={example}
         panelOpen={panelOpen}
-        onOpenPanel={() => setPanelOpen(true)}
+        showOnboarding={!panelOpen && !onboardingDismissed}
+        onOpenPanel={() => {
+          setPanelOpen(true);
+          setOnboardingDismissed(true);
+        }}
+        onDismissOnboarding={() => setOnboardingDismissed(true)}
       />
       <div className="browser-content">
         <ChatArea
           activeClaim={activeClaim}
+          checks={checks}
           example={example}
           onClaimSelect={selectFromChat}
-          ready={ready}
+          onSelectExample={selectExample}
+          onSubmitText={submitQuestion}
+          turns={turns}
+          ready={effectiveReady}
           verificationActive={panelOpen && view === "interface" && concept === "B"}
         />
         {panelOpen && <TrustPanel
@@ -1668,14 +2347,14 @@ export default function App() {
           onBackHome={() => setView("home")}
           onCardSelect={setActiveClaim}
           onClose={() => setPanelOpen(false)}
-          onConceptChange={setConcept}
           onContinue={() => setView("interface")}
-          onExampleChange={(value) => {
-            setExample(value);
-            setActiveClaim(null);
-          }}
-          ready={ready}
+          checkStatus={checkStatus}
+          checks={checks}
+          customPreview={turns[turns.length - 1]?.question ?? null}
+          onExampleChange={selectExample}
+          ready={effectiveReady}
           setExpanded={setExpanded}
+          submissionId={submissionId}
           view={view}
         />}
       </div>
