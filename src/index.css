@@ -337,3 +337,20 @@ button:focus-visible { outline: 2px solid #3461c7; outline-offset: 2px; }
 .demo-evidence-placeholder { margin-bottom: 10px; padding: 10px 11px; border: 1px dashed #aebbd0; border-radius: 7px; background: #f7f9fc; }
 .demo-evidence-placeholder strong { color: #385b91; font-size: 9px; text-transform: uppercase; letter-spacing: .04em; }
 .demo-evidence-placeholder p { margin: 5px 0 0; color: #596675; font-size: 9px; line-height: 1.5; }
+
+/* First-run hint that points at the extension icon. */
+.extension-anchor { position: relative; display: grid; place-items: center; }
+.extension-button.attention { background: #dce9ff; border-color: #bcd1f4; animation: extension-ring 1.8s ease-out infinite; }
+.extension-hint { position: absolute; top: calc(100% + 12px); right: -8px; z-index: 50; width: 252px; padding: 14px 16px 14px; border-radius: 12px; background: #2864cd; color: #fff; box-shadow: 0 10px 28px rgb(23 38 60 / 28%); animation: extension-hint-in .25s ease-out; }
+.extension-hint::before { content: ""; position: absolute; top: -6px; right: 17px; width: 12px; height: 12px; background: #2864cd; transform: rotate(45deg); border-radius: 2px; }
+.extension-hint strong { display: block; padding-right: 22px; font-size: 13px; line-height: 18px; font-weight: 600; }
+.extension-hint p { margin: 5px 0 12px; color: #e3ecfb; font-size: 11px; line-height: 17px; }
+.extension-hint-action { height: 30px; padding: 0 14px; border: 0; border-radius: 8px; background: #fff; color: #2864cd; font-size: 11px; font-weight: 600; cursor: pointer; }
+.extension-hint-close { position: absolute; top: 9px; right: 9px; width: 22px; height: 22px; display: grid; place-items: center; border: 0; border-radius: 6px; background: transparent; color: #d5e2f8; cursor: pointer; }
+.extension-hint-close:hover { background: rgb(255 255 255 / 16%); color: #fff; }
+.extension-hint button:focus-visible { outline-color: #fff; }
+@keyframes extension-ring { 0% { box-shadow: 0 0 0 0 rgb(40 100 205 / 45%); } 70%, 100% { box-shadow: 0 0 0 9px rgb(40 100 205 / 0%); } }
+@keyframes extension-hint-in { from { opacity: 0; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) {
+  .extension-button.attention, .extension-hint { animation: none; }
+}

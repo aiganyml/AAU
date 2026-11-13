@@ -1,0 +1,138 @@
+// Concept B — Verification Priority.
+// Ranks claims by WHERE to check first. It never computes evidence itself:
+// it only re-presents the evidence results produced by the shared engine
+// (logic.mjs, evidence-engine.mjs, citation-checker.mjs), so Concept A and
+// Concept B always agree on the evidence. See DECISIONS.md D3–D8.
+import { statusDisplay } from './evidence-engine.mjs';
+
+export const TIERS = {
+  'check-first': { label: 'Check first', tone: 'danger', order: 0 },
+  'consider': { label: 'Consider checking', tone: 'warning', order: 1 },
+  'source-found': { label: 'Source found', tone: 'success', order: 2 },
+  'pending': { label: 'Not checked yet', tone: 'neutral', order: 3 },
+};
+
+// Same rules as Concept A's claimStatus() in AAU_Trust_Checker_A/app.mjs (D4),
+// plus one extra case for keyword-only matches (D20).
+export function evidenceStatus(sources, evaluations) {
+  if (!sources) return { key: 'not-searched', label: 'Not searched', tone: 'neutral' };
+  if (!sources.length) return { key: 'none', label: 'No sources found', tone: 'neutral' };
+  const tones = evaluations.map(e => statusDisplay(e).tone);
+  if (tones.some(t => t === 'danger')) return { key: 'contradiction', label: 'Possible contradiction', tone: 'danger' };
+  if (tones.every(t => t === 'warning')) return { key: 'limited', label: 'Limited evidence', tone: 'warning' };
+  if (tones.some(t => t === 'warning')) return { key: 'mixed', label: 'Mixed / limited evidence', tone: 'warning' };
+  // D20: green only when Chrome's on-device AI judged at least one summary as supporting.
+  if (!tones.some(t => t === 'success')) return { key: 'topic-only', label: 'Topic match only', tone: 'neutral' };
+  return { key: 'found', label: 'Source found', tone: 'success' };
+}
+
+const STOP = new Set(('a an and are as at be been being but by can could did do does for from had has have how if in into is it its may might more most of on or our should so than that the their them then there these they this those to too was were what when where which while who why will with would you your about also both each other some such very just only much many make makes made help helps get gets').split(' '));
+
+function words(text) {
+  return (String(text || '').toLowerCase().match(/[a-z][a-z'-]{2,}/g) || [])
+    .map(w => w.replace(/'s$/, '').replace(/(ies)$/, 'y').replace(/(ing|ed|es|s)$/, ''))
+    .filter(w => w.length > 2 && !STOP.has(w));
+}
+
+// Importance to the user's question: 0.5 to 1.0 (D5).
+export function importanceScore(claim, question) {
+  const q = [...new Set(words(question))];
+  const c = new Set(words(claim));
+  let score = 0.5;
+  let overlap = 0;
+  if (q.length) {
+    overlap = q.filter(w => c.has(w)).length / q.length;
+    score += 0.4 * overlap;
+  }
+  const hasNumber = /\d/.test(claim);
+  if (hasNumber) score += 0.1;
+  return { score: Math.min(1, +score.toFixed(3)), overlap: +overlap.toFixed(3), hasNumber };
+}
+
+const CAUSAL = /\b(improv\w*|caus\w*|prevent\w*|reduc\w*|increas\w*|boost\w*|strengthen\w*|lower\w*|rais\w*|protect\w*|cur(e|es|ed|ing)|lead(s)? to|result(s)? in|enhanc\w*|build(s)?)\b/i;
+const ABSOLUTE = /\b(always|never|all|every|everyone|guarantee\w*|proven|definitely|certainly|completely)\b/i;
+const ASSOCIATION = /\b(associat\w*|correlat\w*|linked|link between|cross-sectional|observational|relationship between)\b/i;
+const EXPERIMENT = /\b(randomi[sz]ed|controlled trial|rct|intervention|experiment\w*|meta-analys\w*|causal)\b/i;
+
+// Weakness of the evidence: 0 to 1 (D5). Returns the score and the reasons.
+export function weaknessScore(claim, sources, evaluations, status) {
+  const base = { contradiction: 1, none: 0.8, limited: 0.7, 'topic-only': 0.6, mixed: 0.45, found: 0.15 }[status.key];
+  if (base === undefined) return null; // not searched yet
+  let score = base;
+  const estimates = [];
+  let causalGap = false;
+  if (status.key === 'topic-only') {
+    estimates.push('Matched by keywords only. Chrome’s on-device AI did not compare the claim with the summaries, so support or contradiction was not assessed.');
+  }
+  const abstracts = (sources || []).map(s => s.abstract || '').filter(Boolean);
+  if (CAUSAL.test(claim) && abstracts.length
+      && abstracts.every(a => ASSOCIATION.test(a) && !EXPERIMENT.test(a))) {
+    score += 0.25;
+    causalGap = true;
+    estimates.push('The claim states a cause, but the sources describe an association.');
+  }
+  if (ABSOLUTE.test(claim)) {
+    score += 0.1;
+    estimates.push('The claim uses absolute wording (for example "always" or "all").');
+  }
+  return { score: Math.min(1, +score.toFixed(3)), estimates, causalGap };
+}
+
+function tierFor(score, status, causalGap) {
+  // D11: a cause-vs-association gap always goes to Check first.
+  if (status.key === 'contradiction' || causalGap || score >= 0.5) return 'check-first';
+  if (score >= 0.25 || status.key !== 'found') return 'consider'; // D7 floor rule
+  return 'source-found';
+}
+
+// Database-check signals: catalog facts only (D8).
+function databaseSignals(sources) {
+  if (!sources) return [];
+  if (!sources.length) return ['No matching publications found in OpenAlex.'];
+  const withAbstract = sources.filter(s => s.abstract).length;
+  return [`${sources.length} publication${sources.length === 1 ? '' : 's'} found in OpenAlex; ${withAbstract} with an abstract.`];
+}
+
+// Main entry point. getSources(claim) -> array|undefined; getEvaluation(claim, source) -> object|null.
+export function rankClaims({ claims, question, getSources, getEvaluation, aiRan = false }) {
+  const ranked = claims.map((claim, index) => {
+    const sources = getSources(claim);
+    const evaluations = (sources || []).map(s => getEvaluation(claim, s));
+    const status = evidenceStatus(sources, evaluations);
+    const importance = importanceScore(claim, question);
+    const weakness = weaknessScore(claim, sources, evaluations, status);
+    if (!weakness) {
+      return { claim, index, tier: 'pending', score: null, status, importance, weakness: null, signals: { database: [], estimate: [] } };
+    }
+    const score = +(importance.score * weakness.score).toFixed(3);
+    const estimate = [...weakness.estimates];
+    for (const e of evaluations) {
+      if (e?.method === 'on-device-ai' && e.reason) estimate.push(e.reason);
+    }
+    return {
+      claim, index, score, status, importance, weakness,
+      tier: tierFor(score, status, weakness.causalGap),
+      estimateLabel: aiRan ? 'AI estimate' : 'Automatic estimate',
+      signals: { database: databaseSignals(sources), estimate: [...new Set(estimate)] },
+    };
+  });
+  return ranked.sort((a, b) =>
+    TIERS[a.tier].order - TIERS[b.tier].order || (b.score ?? -1) - (a.score ?? -1) || a.index - b.index);
+}
+
+export function tierCounts(ranked) {
+  const counts = { 'check-first': 0, consider: 0, 'source-found': 0, pending: 0 };
+  for (const r of ranked) counts[r.tier]++;
+  return counts;
+}
+
+// Answer-level warnings from ChatGPT's own citations (D9).
+export function citationWarnings(checks) {
+  const results = Object.values(checks || {});
+  const retracted = results.filter(r => r?.status === 'retracted').length;
+  const unverified = results.filter(r => r && ['unchecked', 'not_indexed'].includes(r.status)).length;
+  const out = [];
+  if (retracted) out.push({ tone: 'danger', text: `${retracted} cited publication${retracted === 1 ? ' is' : 's are'} flagged as retracted.` });
+  if (unverified) out.push({ tone: 'warning', text: `${unverified} citation${unverified === 1 ? '' : 's'} could not be matched to a publication record.` });
+  return out;
+}

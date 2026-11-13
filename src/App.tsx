@@ -353,10 +353,16 @@ function BrowserChrome({
   example,
   panelOpen,
   onOpenPanel,
+  hintOpen,
+  neverOpened,
+  onDismissHint,
 }: {
   example: Example;
   panelOpen: boolean;
   onOpenPanel: () => void;
+  hintOpen: boolean;
+  neverOpened: boolean;
+  onDismissHint: () => void;
 }) {
   return (
     <div className="browser-chrome">
@@ -393,15 +399,39 @@ function BrowserChrome({
               : "chatgpt.com/c/academic-sleep"}
           </span>
         </div>
-        <button
-          aria-label={panelOpen ? "AAU Trust Checker is open" : "Open AAU Trust Checker"}
-          className={`extension-button ${panelOpen ? "open" : ""}`}
-          onClick={onOpenPanel}
-          type="button"
-        >
-          <img alt="" height="21" src="/assets/cc754.svg" width="21" />
-          {panelOpen && <span className="extension-dot" />}
-        </button>
+        <div className="extension-anchor">
+          <button
+            aria-describedby={hintOpen ? "extension-hint" : undefined}
+            aria-label={panelOpen ? "AAU Trust Checker is open" : "Open AAU Trust Checker"}
+            className={`extension-button ${panelOpen ? "open" : ""} ${neverOpened ? "attention" : ""}`}
+            onClick={onOpenPanel}
+            title={panelOpen ? "AAU Trust Checker" : "Verify this answer with AAU Trust Checker"}
+            type="button"
+          >
+            <img alt="" height="21" src="/assets/cc754.svg" width="21" />
+            {panelOpen && <span className="extension-dot" />}
+          </button>
+          {hintOpen && (
+            <div className="extension-hint" id="extension-hint" role="status">
+              <button
+                aria-label="Dismiss tip"
+                className="extension-hint-close"
+                onClick={onDismissHint}
+                type="button"
+              >
+                <Icon name="close" size={14} />
+              </button>
+              <strong>Verify this AI answer</strong>
+              <p>
+                Click the AAU Trust Checker icon to check the claims in this
+                response against scientific sources.
+              </p>
+              <button className="extension-hint-action" onClick={onOpenPanel} type="button">
+                Verify now
+              </button>
+            </div>
+          )}
+        </div>
         <div className="browser-avatar">AU</div>
         <span className="browser-menu">⋮</span>
       </div>
@@ -1614,6 +1644,8 @@ function TrustPanel({
 
 export default function App() {
   const [panelOpen, setPanelOpen] = useState(false);
+  const [neverOpened, setNeverOpened] = useState(true);
+  const [hintOpen, setHintOpen] = useState(true);
   const [example, setExample] = useState<Example>(1);
   const [concept, setConcept] = useState<Concept>("A");
   const [view, setView] = useState<PanelView>("home");
@@ -1649,7 +1681,14 @@ export default function App() {
       <BrowserChrome
         example={example}
         panelOpen={panelOpen}
-        onOpenPanel={() => setPanelOpen(true)}
+        hintOpen={hintOpen && !panelOpen}
+        neverOpened={neverOpened}
+        onDismissHint={() => setHintOpen(false)}
+        onOpenPanel={() => {
+          setPanelOpen(true);
+          setNeverOpened(false);
+          setHintOpen(false);
+        }}
       />
       <div className="browser-content">
         <ChatArea

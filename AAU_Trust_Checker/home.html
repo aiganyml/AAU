@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>AAU Trust Checker</title>
+    <link rel="stylesheet" href="home.css">
+  </head>
+  <body>
+    <main class="home" id="home">
+      <div class="brand">
+        <div class="shield"><img src="assets/cc754.svg" alt="" width="21" height="21"></div>
+        <span>AAU Trust Checker</span>
+      </div>
+      <div class="intro">
+        <h1>Verify AI-Generated Information</h1>
+        <p>Choose how you want to check the latest ChatGPT answer in this tab.</p>
+      </div>
+      <h2>Choose a Verification Interface</h2>
+      <div class="options">
+        <button class="option" type="button" data-concept="a">
+          <span class="option-text">
+            <strong>Concept A — Evidence Map</strong>
+            <span>Explore claims and supporting sources.</span>
+            <small>Lists each claim in the answer next to the research papers found for it, so you can open any source and read the evidence yourself. Also checks the citations ChatGPT gave.</small>
+          </span>
+          <span class="arrow" aria-hidden="true">›</span>
+        </button>
+        <button class="option" type="button" data-concept="b">
+          <span class="option-text">
+            <strong>Concept B — Verification Priority</strong>
+            <span>Identify which claims need checking first.</span>
+            <small>Ranks the claims by how important they are to your question and how weak their evidence is, and highlights each claim inside the ChatGPT answer.</small>
+          </span>
+          <span class="arrow" aria-hidden="true">›</span>
+        </button>
+      </div>
+      <p class="note">ⓘ&nbsp; Both options look up research papers for the same answer. Results are preliminary and are not a scientific fact-check.</p>
+    </main>
+    <section class="concept" id="concept" hidden>
+      <div class="concept-bar">
+        <button class="back" id="back" type="button">‹ Back to options</button>
+        <span id="concept-name"></span>
+      </div>
+      <iframe id="concept-frame" title="Verification interface"></iframe>
+    </section>
+    <script type="module" src="home.js"></script>
+  </body>
+</html>
