@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "AAU Trust Checker-A",
-  "version": "1.3.0",
-  "description": "Evidence Map: automatic preliminary source matching with on-device AI when supported; not scientific verification.",
+  "version": "1.4.0",
+  "description": "Evidence Map: research lookup and preliminary matching plus citation DOI/retraction checks. Not scientific verification.",
   "permissions": [
     "sidePanel",
     "tabs",
