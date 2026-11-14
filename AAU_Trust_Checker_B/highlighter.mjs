@@ -1,0 +1,144 @@
+// Concept B — highlights inside the ChatGPT answer.
+// These functions are injected into the chatgpt.com tab with
+// chrome.scripting.executeScript, so each one must be completely
+// self-contained (no imports, no outside variables).
+
+// items: [{ claim, number, tier, label }]. Returns how many claims were highlighted.
+export function pageHighlight(items) {
+  const STYLE_ID = 'aau-b-style';
+  if (!document.getElementById(STYLE_ID)) {
+    const style = document.createElement('style');
+    style.id = STYLE_ID;
+    style.textContent = `
+      .aau-b-mark { border-radius: 3px; padding: 1px 0; cursor: pointer; box-decoration-break: clone; -webkit-box-decoration-break: clone; transition: outline-color .2s; outline: 2px solid transparent; }
+      .aau-b-mark[data-tier="check-first"] { background: #fde2e1; box-shadow: inset 0 -2px #d64541; }
+      .aau-b-mark[data-tier="consider"] { background: #fff0cf; box-shadow: inset 0 -2px #e0a21b; }
+      .aau-b-mark[data-tier="source-found"] { background: #e7f5ec; box-shadow: inset 0 -2px #3aa36a; }
+      .aau-b-mark[data-tier="pending"] { background: #edf0f4; }
+      .aau-b-mark:hover { filter: brightness(.96); }
+      .aau-b-mark.aau-b-flash { outline-color: #2864cd; }
+      .aau-b-num { font-size: .68em; font-weight: 700; margin-left: 2px; padding: 0 4px; border-radius: 8px; color: #fff; vertical-align: super; line-height: 1; cursor: pointer; }
+      .aau-b-num[data-tier="check-first"] { background: #d64541; }
+      .aau-b-num[data-tier="consider"] { background: #b77d00; }
+      .aau-b-num[data-tier="source-found"] { background: #2e8b57; }
+      .aau-b-num[data-tier="pending"] { background: #8a94a6; }
+      @media (prefers-color-scheme: dark) {
+        .aau-b-mark[data-tier="check-first"] { background: rgba(214,69,65,.28); }
+        .aau-b-mark[data-tier="consider"] { background: rgba(224,162,27,.25); }
+        .aau-b-mark[data-tier="source-found"] { background: rgba(58,163,106,.25); }
+        .aau-b-mark[data-tier="pending"] { background: rgba(138,148,166,.25); }
+      }`;
+    document.head.append(style);
+  }
+  // Remove earlier highlights first.
+  document.querySelectorAll('.aau-b-num').forEach(n => n.remove());
+  document.querySelectorAll('.aau-b-mark').forEach(m => {
+    const parent = m.parentNode; m.replaceWith(...m.childNodes); parent?.normalize();
+  });
+
+  const messages = [...document.querySelectorAll('[data-markdown-text-style="assistant-message"], [data-message-author-role="assistant"]')];
+  let root = null;
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const md = messages[i].querySelector('[data-markdown-text-style="assistant-message"]') || messages[i];
+    if (md.innerText?.trim()) { root = md; break; }
+  }
+  if (!root) return 0;
+
+  const norm = ch => /\s/.test(ch) ? ' ' : ch.replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/[–—]/g, '-').toLowerCase();
+  const normalize = text => {
+    let out = '';
+    for (const ch of String(text)) { const c = norm(ch); if (c === ' ' && (out === '' || out.endsWith(' '))) continue; out += c; }
+    return out.trim();
+  };
+  // Build one normalized string of the answer, remembering where each character came from.
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let text = ''; const map = [];
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const value = node.nodeValue;
+    for (let i = 0; i < value.length; i++) {
+      const c = norm(value[i]);
+      if (c === ' ' && (text === '' || text.endsWith(' '))) continue;
+      text += c; map.push({ node, offset: i });
+    }
+    if (!text.endsWith(' ') && node.parentElement && !getComputedStyle(node.parentElement).display.startsWith('inline')) { text += ' '; map.push(null); }
+  }
+
+  // 1) Find every claim first, before changing the page.
+  const used = [];
+  const matches = [];
+  for (const item of items) {
+    const target = normalize(item.claim);
+    if (target.length < 10) continue;
+    let begin = text.indexOf(target);
+    const length = target.length;
+    if (begin < 0) begin = text.indexOf(target.slice(0, Math.min(40, target.length))); // match the claim's beginning
+    if (begin < 0 || used.some(([a, b]) => begin < b && begin + length > a)) continue;
+    used.push([begin, begin + length]);
+    matches.push({ item, begin, end: Math.min(begin + length, map.length) });
+  }
+  // 2) Turn them into pieces of individual text nodes.
+  const order = new Map(); let k = 0;
+  for (const m of map) if (m && !order.has(m.node)) order.set(m.node, k++);
+  const byNode = new Map();
+  const lastNodeOf = new Map();
+  for (const match of matches) {
+    const pieces = new Map();
+    for (let i = match.begin; i < match.end; i++) {
+      const m = map[i]; if (!m) continue;
+      const piece = pieces.get(m.node) || { from: m.offset, to: m.offset + 1 };
+      piece.from = Math.min(piece.from, m.offset); piece.to = Math.max(piece.to, m.offset + 1);
+      pieces.set(m.node, piece);
+    }
+    let lastNode = null;
+    for (const [node, piece] of pieces) {
+      if (!byNode.has(node)) byNode.set(node, []);
+      byNode.get(node).push({ ...piece, item: match.item });
+      if (!lastNode || order.get(node) > order.get(lastNode)) lastNode = node;
+    }
+    if (lastNode) lastNodeOf.set(match.item, lastNode);
+  }
+  // 3) Wrap each piece, working from the end of each text node so offsets stay valid.
+  const lastMark = new Map();
+  for (const [node, pieces] of byNode) {
+    pieces.sort((a, b) => b.from - a.from);
+    for (const { from, to, item } of pieces) {
+      if (to < node.nodeValue.length) node.splitText(to);
+      const middle = from > 0 ? node.splitText(from) : node;
+      const mark = document.createElement('span');
+      mark.className = 'aau-b-mark'; mark.dataset.tier = item.tier; mark.dataset.aauBNumber = String(item.number);
+      mark.title = `${item.number} · ${item.label} — click to see why`;
+      middle.replaceWith(mark); mark.append(middle);
+      mark.addEventListener('click', () => chrome.runtime.sendMessage({ type: 'aau-b-open-claim', number: item.number }));
+      if (lastNodeOf.get(item) === node) lastMark.set(item, mark);
+    }
+  }
+  // 4) Add the small number badge after each claim.
+  let count = 0;
+  for (const [item, mark] of lastMark) {
+    const num = document.createElement('sup');
+    num.className = 'aau-b-num'; num.dataset.tier = item.tier; num.textContent = String(item.number);
+    num.title = `${item.label} — click to see why`;
+    num.addEventListener('click', () => chrome.runtime.sendMessage({ type: 'aau-b-open-claim', number: item.number }));
+    mark.after(num);
+    count++;
+  }
+  return count;
+}
+
+// Scroll the ChatGPT answer to one highlighted claim and flash it.
+export function pageScrollTo(number) {
+  const marks = [...document.querySelectorAll(`.aau-b-mark[data-aau-b-number="${number}"]`)];
+  if (!marks.length) return false;
+  marks[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+  marks.forEach(m => m.classList.add('aau-b-flash'));
+  setTimeout(() => marks.forEach(m => m.classList.remove('aau-b-flash')), 1600);
+  return true;
+}
+
+export function pageClear() {
+  document.querySelectorAll('.aau-b-num').forEach(n => n.remove());
+  document.querySelectorAll('.aau-b-mark').forEach(m => {
+    const parent = m.parentNode; m.replaceWith(...m.childNodes); parent?.normalize();
+  });
+  return true;
+}

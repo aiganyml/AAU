@@ -1,0 +1,402 @@
+import { extractClaims, extractClaimsFromBlocks, normalizeWork, hashClaim, assessmentKey, storageKeyForChat } from './logic.mjs';
+import { assessSources, heuristicAssessment, localModelMode, statusDisplay } from './evidence-engine.mjs';
+import { extractCitations, verifyCitationMetadata, citationLabel } from './citation-checker.mjs';
+import { rankClaims, tierCounts, evidenceStatus, citationWarnings, importanceScore, TIERS } from './priority.mjs';
+import { pageHighlight, pageScrollTo, pageClear } from './highlighter.mjs';
+
+const FEEDBACK_KEY = 'aau-trust-checker-b:label-feedback';
+
+const root = document.querySelector('#root');
+const state = {
+  answer: null, claims: [], chatKey: null, answerKey: null, citationEntries: [],
+  cache: { sources: {}, evaluations: {}, citationChecks: {} },
+  busy: false, progress: '', message: '', errors: {}, aiMode: 'topic-only', demo: false,
+  question: '', aiReason: '', tabId: null, highlighted: null, expanded: {}, showFound: false, showPending: false, showHow: false, flagged: {}
+};
+function el(tag, className = '', text = null) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== null) node.textContent = text;
+  return node;
+}
+function badge(label, tone) {
+  const node = el('span', `source-status-badge status-${tone}`, label);
+  node.setAttribute('aria-label', label);
+  return node;
+}
+const demoData = [
+  { claim: 'Regular exercise benefits cardiovascular health.', status: 'found', title: 'Illustrative matching abstract', reason: 'The example excerpt directly discusses cardiovascular benefits.' },
+  { claim: 'Regular exercise improves every physical and mental health outcome for everyone.', status: 'limited', title: 'Illustrative limited-population abstract', reason: 'The example excerpt covers only one specific outcome and population.' },
+  { claim: 'Regular exercise always increases resting blood pressure.', status: 'contradicts', title: 'Illustrative conflicting abstract', reason: 'The example excerpt explicitly describes the opposite direction of effect.' }
+];
+function visibleClaims() { return state.demo ? demoData.map(d => d.claim) : state.claims; }
+function sourceList(claim) {
+  if (state.demo) {
+    const demo = demoData.find(d => d.claim === claim);
+    return demo ? [{ id:`demo-${demo.status}`, title: demo.title, authors:'Illustrative only', venue:'Not an actual publication', year:null, url:'', abstract:demo.reason }] : [];
+  }
+  return state.cache.sources[hashClaim(claim)];
+}
+function evaluation(claim, source) {
+  if (state.demo) {
+    const demo = demoData.find(d => d.claim === claim);
+    return { status:demo?.status || 'limited', method:'demo', reason:demo?.reason || '' };
+  }
+  return state.cache.evaluations[assessmentKey(claim, source.id)] || null;
+}
+// Same rules as Concept A (tested in test/priority.test.mjs, decision D4).
+function claimStatus(claim) {
+  const sources = sourceList(claim);
+  return evidenceStatus(sources, (sources || []).map(s => evaluation(claim, s)));
+}
+function ranking() {
+  return rankClaims({
+    claims: visibleClaims(), question: state.demo ? '' : state.question,
+    getSources: sourceList, getEvaluation: evaluation,
+    aiRan: !state.demo && state.aiMode === 'ai',
+  });
+}
+function render() {
+  const panel=el('aside','trust-panel'), body=el('section','evidence-panel'); panel.append(body);
+  const brand=el('div','extension-brand'), shield=el('div','panel-shield'), icon=el('img');
+  icon.src='assets/cc754.svg';icon.alt='';icon.width=21;icon.height=21;
+  shield.append(icon);brand.append(shield,el('span','','AAU Trust Checker'));body.append(brand);
+
+  // Same action row, in the same place and style as Concept A (professor feedback).
+  const actions=el('div','action-row');
+  const run=el('button','evidence-back',state.busy?'Analyzing…':'Analyze latest ChatGPT answer');
+  run.type='button';run.disabled=state.busy;run.addEventListener('click',analyzeAnswer);actions.append(run);
+  const demo=el('button','evidence-back demo-link',state.demo?'Back to real results':'Preview 3 colors (demo)');
+  demo.type='button';demo.disabled=state.busy;
+  demo.addEventListener('click',()=>{state.demo=!state.demo;if(state.demo)clearHighlights();state.message=state.demo?'DEMO MODE: all three examples and evaluations are simulated, not scientific findings.':'';render();});actions.append(demo);
+  body.append(actions);
+
+  const ranked=ranking(), counts=tierCounts(ranked);
+  const intro=el('div','evidence-intro');intro.append(el('h1','','Verification Priority'));
+  intro.append(el('p','',state.demo?'Illustrative examples only — NOT real scientific verification.'
+    :state.answer?'Claims are ranked by where to check first. Start at the top.'
+    :'Shows which claims in a ChatGPT answer to check first.'));
+  if(state.answer||state.demo){
+    // D28: only the priority summary; each card still shows its Concept A evidence label.
+    const priority=el('div','evidence-summary priority-summary');
+    priority.append(badge(`${counts['check-first']} check first`,'danger'),badge(`${counts.consider} consider`,'warning'),badge(`${counts['source-found']} source found`,'success'));
+    if(counts.pending)priority.append(badge(`${counts.pending} not checked yet`,'neutral'));
+    intro.append(priority);
+    const how=el('button','how-ranked',`How is this ranked? ${state.showHow?'▴':'▾'}`);how.type='button';
+    how.setAttribute('aria-expanded',String(state.showHow));
+    how.addEventListener('click',()=>{state.showHow=!state.showHow;render();});intro.append(how);
+    if(state.showHow)intro.append(el('p','how-text','Priority = importance to your question × weakness of the evidence. A database check confirms facts from the OpenAlex publication catalog: which papers were found and whether a cited paper exists or was retracted. An estimate is an automatic judgment of whether a paper summary supports the claim. It is labelled "AI estimate" only when Chrome’s on-device AI ran. Priority shows where to check first; it is not the same as evidence strength.'));
+  }
+  body.append(intro);
+  if(state.progress){const progress=el('p','evidence-message checking',state.progress);progress.setAttribute('role','status');body.append(progress);}
+  if(!state.demo&&state.answer&&state.aiMode!=='ai'){
+    const warn=el('div','ai-warning');warn.setAttribute('role','alert');
+    warn.append(el('strong','','Chrome’s built-in AI is not available on this computer'));
+    if(state.aiReason)warn.append(el('small','',state.aiReason));
+    warn.append(el('p','','Papers were matched by keywords only, so the extension cannot tell whether a paper supports or contradicts a claim. Those papers are shown grey as “Topic match only”. Use a computer where Chrome’s built-in AI works for full results.'));
+    body.append(warn);
+  }
+  if(state.message.trim()){const msg=el('p','evidence-message',state.message.trim());msg.setAttribute('role','status');body.append(msg);}
+  if(!state.demo&&state.answer)for(const w of citationWarnings(currentCitationChecks())){
+    const p=el('p',`citation-warning status-${w.tone}`,w.text);p.setAttribute('role','alert');body.append(p);}
+
+  if(!state.demo&&state.highlighted)body.append(el('p','highlight-note',state.highlighted.count===state.highlighted.total
+    ?'Claims are highlighted in the ChatGPT answer. Click a highlight to jump to its card.'
+    :`${state.highlighted.count} of ${state.highlighted.total} claims are highlighted in the ChatGPT answer. Click a highlight to jump to its card.`));
+  const list=el('div','evidence-list');
+  if(!state.demo&&!state.answer){
+    const empty=el('div','empty-start');
+    empty.append(el('strong','','Check a ChatGPT answer'));
+    empty.append(el('p','','Open a conversation on chatgpt.com, wait for the answer to finish, then press the button below.'));
+    const start=el('button','start-button',state.busy?'Analyzing…':'Check this answer');start.type='button';start.disabled=state.busy;
+    start.addEventListener('click',analyzeAnswer);empty.append(start);
+    empty.append(el('small','','Only the claim sentences are sent to OpenAlex to search for research papers.'));
+    list.append(empty);
+  } else if(!ranked.length) list.append(el('p','evidence-empty','No candidate claims detected; short or complex answers may be missed by this prototype.'));
+  const top=ranked.filter(r=>r.tier==='check-first'||r.tier==='consider'), found=ranked.filter(r=>r.tier==='source-found'), pending=ranked.filter(r=>r.tier==='pending');
+  top.forEach(r=>list.append(buildPriorityCard(r)));
+  if(found.length){
+    const toggle=el('button','show-found',state.showFound?`Hide ${found.length} claim${found.length===1?'':'s'} with sources found`:`Show ${found.length} claim${found.length===1?'':'s'} with sources found`);
+    toggle.type='button';toggle.setAttribute('aria-expanded',String(state.showFound));
+    toggle.addEventListener('click',()=>{state.showFound=!state.showFound;render();});list.append(toggle);
+    if(state.showFound)found.forEach(r=>list.append(buildPriorityCard(r)));
+  }
+  if(pending.length){
+    const toggle=el('button','show-found',state.showPending?`Hide ${pending.length} claim${pending.length===1?'':'s'} not checked yet`:`Show ${pending.length} claim${pending.length===1?'':'s'} not checked yet`);
+    toggle.type='button';toggle.setAttribute('aria-expanded',String(state.showPending));
+    toggle.addEventListener('click',()=>{state.showPending=!state.showPending;render();});list.append(toggle);
+    if(state.showPending)pending.forEach(r=>list.append(buildPriorityCard(r)));
+  }
+  if(!state.demo && state.answer) list.append(buildCitationSection());
+  body.append(list);
+  const footer=el('div','evidence-footer');
+  footer.append(el('p','',state.demo?'ⓘ DEMO ONLY: colors are illustrative. These are not real publications or verified findings.'
+    :'ⓘ Labels help you decide where to look. Check the evidence before using a claim.'));
+  footer.append(el('p','','Priority reflects where to check first; it is not the same as evidence strength.'));
+  body.append(footer);
+  root.replaceChildren(panel);
+}
+function cardKey(r){return hashClaim(r.claim);}
+function isExpanded(r){const k=cardKey(r);return k in state.expanded?state.expanded[k]:r.tier==='check-first';}
+function buildPriorityCard(r){
+  const tier=TIERS[r.tier], number=r.index+1;
+  const card=el('article',`evidence-card priority-card tier-${r.tier}`);card.id=`claim-${number}`;
+  const head=el('button','priority-head');head.type='button';head.setAttribute('aria-expanded',String(isExpanded(r)));
+  head.addEventListener('click',()=>{state.expanded[cardKey(r)]=!isExpanded(r);render();});
+  const chip=badge(`${number} · ${tier.label}`,tier.tone);chip.classList.add('tier-chip');
+  head.append(chip,el('span','priority-claim',r.claim),el('span','chevron',isExpanded(r)?'▴':'▾'));
+  card.append(head);
+  const line=el('div','claim-status-line');
+  line.append(badge(`Evidence: ${r.status.label}`,r.status.tone));
+  if(!state.demo&&state.highlighted){const show=el('button','text-action show-in-answer','Show in answer ↗');show.type='button';
+    show.addEventListener('click',()=>scrollAnswerTo(number));line.append(show);}
+  card.append(line);
+  if(state.errors[r.claim]){const p=el('p','source-error',state.errors[r.claim]);p.setAttribute('role','alert');card.append(p);}
+  if(r.tier==='pending'){
+    if(!state.demo){const go=el('button','find-sources-button',state.busy?'Analyzing…':'Find & assess sources');go.type='button';go.disabled=state.busy;
+      go.addEventListener('click',()=>findAndAssess(r.claim));card.append(go);}
+    return card;
+  }
+  if(!isExpanded(r))return card;
+  const signals=el('div','signal-list');
+  for(const text of r.signals.database)signals.append(signalRow('Database check',text,'database'));
+  for(const text of r.signals.estimate)signals.append(signalRow(r.estimateLabel,text,'estimate'));
+  card.append(signals);
+  const sources=sourceList(r.claim)||[];
+  if(!sources.length)card.append(el('p','source-error','No publications found. This does not prove the claim is false.'));
+  sources.forEach((s,i)=>card.append(buildSourceCard(r.claim,s,i)));
+  const actions=el('div','card-actions');
+  const first=sources.find(s=>s.url);
+  if(first){const view=el('a','view-source','View source');view.href=first.url;view.target='_blank';view.rel='noopener noreferrer';actions.append(view);}
+  if(!state.demo){
+    const recheck=el('button','text-action',state.busy?'Rechecking…':'↻ Recheck');recheck.type='button';recheck.disabled=state.busy;
+    recheck.addEventListener('click',()=>findAndAssess(r.claim));actions.append(recheck);
+    const key=cardKey(r), sent=state.flagged[key];
+    const flag=el('button','text-action',sent?'✓ Thanks, noted':'⚑ This label looks wrong');flag.type='button';flag.disabled=!!sent;
+    flag.addEventListener('click',()=>flagLabel(r));actions.append(flag);
+  }
+  card.append(actions);
+  return card;
+}
+function signalRow(kind,text,type){
+  const row=el('div',`signal-row signal-${type}`);
+  row.append(el('span','signal-kind',kind),el('span','signal-text',text));return row;
+}
+function buildSourceCard(claim,source,position){
+  const card=el('div','source-preview'),icon=el('span','document-icon','▤');icon.setAttribute('aria-hidden','true');
+  const body=el('span');body.append(el('strong','',`Potentially relevant source ${position+1}`));
+  const evalResult=evaluation(claim,source),sd=statusDisplay(evalResult);body.append(badge(sd.label,sd.tone));
+  if(source.url){const link=el('a','',source.title);link.href=source.url;link.target='_blank';link.rel='noopener noreferrer';body.append(link);}
+  else body.append(el('span','source-title',source.title));
+  body.append(el('small','',`${source.authors||'Authors unavailable'} · ${source.venue} · ${source.year??'Year unknown'}`));
+  if(evalResult?.quote)body.append(el('small','evidence-quote',`Excerpt: “${evalResult.quote}”`));
+  else body.append(el('small','',source.abstract?`Abstract excerpt: ${source.abstract.slice(0,200)}${source.abstract.length>200?'…':''}`:'Abstract unavailable.'));
+  card.append(icon,body);return card;
+}
+function currentCitationChecks(){
+  const out={};
+  for(const c of state.citationEntries){const r=state.cache.citationChecks[state.answerKey+':'+hashClaim(c.id)];if(r)out[c.id]=r;}
+  return out;
+}
+// "This label looks wrong": saved locally for the user study, never sent anywhere.
+async function flagLabel(r){
+  const key=cardKey(r);state.flagged[key]=true;render();
+  try{
+    const data=await chrome.storage.local.get(FEEDBACK_KEY);
+    const list=Array.isArray(data[FEEDBACK_KEY])?data[FEEDBACK_KEY]:[];
+    list.push({time:new Date().toISOString(),chat:state.chatKey,claim:r.claim,tier:r.tier,evidence:r.status.label,score:r.score});
+    await chrome.storage.local.set({[FEEDBACK_KEY]:list.slice(-500)});
+  }catch{/* feedback is optional */}
+}
+
+// Highlights inside the ChatGPT answer (DECISIONS.md D22).
+async function applyHighlights(){
+  if(state.demo||!state.tabId||!chrome.scripting?.executeScript)return;
+  const items=ranking().map(r=>({claim:r.claim,number:r.index+1,tier:r.tier,label:TIERS[r.tier].label}));
+  try{
+    const [res]=await chrome.scripting.executeScript({target:{tabId:state.tabId},func:pageHighlight,args:[items]});
+    state.highlighted={count:res?.result||0,total:items.length};
+  }catch{state.highlighted=null;}
+  render();
+}
+async function clearHighlights(){
+  if(!state.tabId||!chrome.scripting?.executeScript)return;
+  try{await chrome.scripting.executeScript({target:{tabId:state.tabId},func:pageClear});}catch{/* tab closed */}
+  state.highlighted=null;
+}
+async function scrollAnswerTo(number){
+  if(!state.tabId)return;
+  try{await chrome.scripting.executeScript({target:{tabId:state.tabId},func:pageScrollTo,args:[number]});}catch{/* tab closed */}
+}
+function openClaimCard(number){
+  const r=ranking().find(x=>x.index+1===number);if(!r)return;
+  state.expanded[cardKey(r)]=true;if(r.tier==='source-found')state.showFound=true;render();
+  const card=document.getElementById(`claim-${number}`);
+  if(card){card.scrollIntoView({behavior:'smooth',block:'start'});card.classList.add('card-flash');setTimeout(()=>card.classList.remove('card-flash'),1600);}
+}
+if(typeof chrome!=='undefined'&&chrome.runtime?.onMessage){
+  chrome.runtime.onMessage.addListener(message=>{if(message?.type==='aau-b-open-claim')openClaimCard(Number(message.number));});
+}
+
+function buildCitationSection() {
+  const section=el('section','citation-section');
+  const title=el('h2','citations-heading','Citations provided by ChatGPT');
+  section.append(title);
+  section.append(el('p','citation-help','DOI, PubMed and OpenAlex identifiers are checked against publication records. This does not verify what the paper says.'));
+  if(!state.citationEntries.length) {
+    section.append(el('p','evidence-empty','No clickable external links or DOI identifiers were detected in this answer.'));
+    return section;
+  }
+  for(const citation of state.citationEntries) {
+    const entry=el('article','citation-card');
+    const id=state.answerKey+':'+hashClaim(citation.id);
+    const outcome=state.cache.citationChecks[id] || null;
+    const label=citationLabel(outcome);
+    entry.append(badge(outcome?label.label:'Awaiting lookup',outcome?label.tone:'neutral'));
+    const link=el('a','citation-link',citation.label || citation.url);
+    link.href=citation.url;link.target='_blank';link.rel='noopener noreferrer';
+    entry.append(link);
+    entry.append(el('small','citation-meta',citation.doi?'DOI: '+citation.doi:citation.pmid?'PubMed ID: '+citation.pmid:citation.openalexId?'OpenAlex ID: '+citation.openalexId:'External web page'));
+    if(outcome) {
+      entry.append(el('p','citation-explanation',outcome.explanation));
+      if(outcome.record) {
+        const record=outcome.record;
+        const details=el('div','citation-metadata');
+        details.append(el('strong','',record.title));
+        details.append(el('small','',(record.authors || 'Authors not listed')+' · '+record.venue+' · '+(record.year ?? 'Year unknown')));
+        if(record.url) {
+          const original=el('a','citation-record-link','Open publication record');
+          original.href=record.url;original.target='_blank';original.rel='noopener noreferrer';
+          details.append(original);
+        }
+        entry.append(details);
+      }
+    }
+    section.append(entry);
+  }
+  return section;
+}
+
+async function latestSnapshot(){
+  if(typeof chrome==='undefined'||!chrome.scripting?.executeScript)throw new Error('Open this in Google Chrome as an installed extension.');
+  let [tab]=await chrome.tabs.query({active:true,lastFocusedWindow:true});
+  if(!tab?.id||!tab.url)[tab]=await chrome.tabs.query({active:true,currentWindow:true});
+  if(!tab?.id||!tab.url||new URL(tab.url).origin!=='https://chatgpt.com')return null;
+  state.tabId=tab.id;
+  const [result]=await chrome.scripting.executeScript({target:{tabId:tab.id},func:()=>{
+    const messages=[...document.querySelectorAll('[data-markdown-text-style="assistant-message"], [data-message-author-role="assistant"]')];
+    for(let i=messages.length-1;i>=0;i--){const element=messages[i];
+      const md=element.querySelector('[data-markdown-text-style="assistant-message"]')||element;
+      const answer=md.innerText?.trim();if(answer) {
+        // Concept B (D24): read the answer's structure so headings and source chips are not claims.
+        const isChip=node=>node.matches('button,[role="button"],[data-testid*="citation"],[data-testid*="pill"],[class*="citation"],sup')
+          ||/^\s*[\w .,&()'’-]{1,40}\+\d+\s*$/.test(node.textContent||'');
+        const textOf=node=>{const copy=node.cloneNode(true);
+          copy.querySelectorAll('*').forEach(child=>{if(isChip(child))child.remove();});
+          copy.querySelectorAll('ul,ol').forEach(list=>list.remove());
+          return (copy.textContent||'').replace(/\s+/g,' ').trim();};
+        const blocks=[];
+        md.querySelectorAll('p,li,tr').forEach(node=>{
+          if(node.closest('h1,h2,h3,h4,h5,h6,thead'))return;
+          if(node.matches('p')&&node.closest('li,td,th'))return;
+          if(node.matches('tr')){
+            const cells=[...node.querySelectorAll('td')].map(textOf).filter(Boolean);
+            if(cells.length>=2)blocks.push(cells[0]+': '+cells.slice(1).join(' ')+(/[.!?]$/.test(cells[cells.length-1])?'':'.'));
+            return;
+          }
+          const text=textOf(node);if(text)blocks.push(text);
+        });
+        const links=[...md.querySelectorAll('a[href]')].map(anchor=>({
+          href:anchor.href,
+          label:(anchor.textContent||anchor.title||'').trim().slice(0,180)
+        })).slice(0,30);
+        // Concept B: also read the user's question that this answer replies to.
+        const turn=element.closest('[data-message-author-role]')||element;
+        const users=[...document.querySelectorAll('[data-message-author-role="user"]')]
+          .filter(u=>u.compareDocumentPosition(turn)&Node.DOCUMENT_POSITION_FOLLOWING);
+        const question=(users.length?users[users.length-1].innerText:'').trim().slice(0,1000);
+        return {answer,links,question,blocks};
+      }}
+    return null;
+  }});
+  return result?.result?.answer?{answer:result.result.answer.trim(),links:result.result.links||[],question:result.result.question||'',blocks:result.result.blocks||[],url:tab.url}:null;
+}
+async function loadCache(key){
+  const data=await chrome.storage.local.get(key),raw=data[key];
+  if(!raw||typeof raw!=='object'||Array.isArray(raw))return {sources:{},evaluations:{},citationChecks:{}};
+  return {
+    sources:raw.sources&&typeof raw.sources==='object'&&!Array.isArray(raw.sources)?raw.sources:{},
+    evaluations:raw.evaluations&&typeof raw.evaluations==='object'&&!Array.isArray(raw.evaluations)?raw.evaluations:{},
+    citationChecks:raw.citationChecks&&typeof raw.citationChecks==='object'&&!Array.isArray(raw.citationChecks)?raw.citationChecks:{}
+  };
+}
+async function persistCache(){if(state.chatKey)await chrome.storage.local.set({[state.chatKey]:state.cache});}
+async function fetchOpenAlex(claim){
+  const params=new URLSearchParams({search:claim.slice(0,200),per_page:'3',rerank:'true',filter:'has_abstract:true'});
+  const response=await fetch(`https://api.openalex.org/works?${params}`,{headers:{Accept:'application/json'}});
+  if(response.status===429)throw new Error('OpenAlex request limit reached. Retry later.');
+  if(!response.ok)throw new Error(`OpenAlex returned HTTP ${response.status}.`);
+  const data=await response.json();return (data.results||[]).map(normalizeWork).filter(Boolean);
+}
+async function analyzeOneClaim(claim,mode,chatKey){
+  delete state.errors[claim];render();
+  try{
+    const sources=await fetchOpenAlex(claim);
+    if(state.chatKey!==chatKey||!state.claims.includes(claim))return;
+    const results=await assessSources(claim,sources,mode);
+    if(state.chatKey!==chatKey||!state.claims.includes(claim))return;
+    state.cache.sources[hashClaim(claim)]=sources;
+    for(const source of sources)state.cache.evaluations[assessmentKey(claim,source.id)]=results[source.id]||heuristicAssessment(claim,source);
+    await persistCache();
+  }catch(error){state.errors[claim]=error?.message||'Search failed';}
+  render();
+}
+async function findAndAssess(claim){
+  if(state.busy||!state.chatKey)return;
+  state.busy=true;state.progress='Searching and assessing this claim…';render();
+  try{const support=await localModelMode();state.aiMode=support.mode;state.aiReason=support.reason;state.message=support.mode==='ai'?support.reason:'';
+    await analyzeOneClaim(claim,support.mode,state.chatKey);
+  }finally{state.busy=false;state.progress='';render();await applyHighlights();}
+}
+async function analyzeAnswer(){
+  if(state.busy)return;
+  state.busy=true;state.demo=false;state.message='';state.progress='Reading the latest answer…';render();
+  await clearHighlights();
+  try{
+    const snapshot=await latestSnapshot();
+    if(!snapshot){state.message='Open a ChatGPT conversation with a completed answer first.';return;}
+    const key=storageKeyForChat(snapshot.url),changed=state.chatKey!==key||state.answer!==snapshot.answer;
+    state.chatKey=key;state.answer=snapshot.answer;state.question=snapshot.question;state.answerKey=hashClaim(snapshot.answer);
+    // D24: use the answer's structure when available; fall back to Concept A's text splitter.
+    const structured=extractClaimsFromBlocks(snapshot.blocks,20);
+    state.claims=structured.length?structured:extractClaims(snapshot.answer);
+    state.citationEntries=extractCitations(snapshot.answer,snapshot.links);
+    if(changed){state.cache=await loadCache(key);state.errors={};}
+    if(!state.claims.length && !state.citationEntries.length){state.message='No claims or citation identifiers detected.';return;}
+    const support=state.claims.length ? await localModelMode() : {mode:'topic-only',reason:'Citation metadata lookup only.'};
+    state.aiMode=support.mode;state.aiReason=support.reason;state.message=support.mode==='ai'?support.reason:'';
+    // One user click initiates at most six research queries, using claim text only.
+    // D25: check the 8 claims most relevant to the question first (Concept A checks the first 6 in order).
+    const work=state.claims.map((claim,i)=>({claim,i,score:importanceScore(claim,state.question).score}))
+      .sort((a,b)=>b.score-a.score||a.i-b.i).slice(0,8).map(x=>x.claim);
+    for(let i=0;i<work.length;i++){
+      state.progress=`Searching and checking claim ${i+1} of ${work.length}…`;
+      render();await analyzeOneClaim(work[i],support.mode,key);
+    }
+    // Check identifiers from ChatGPT's own citations, not unrelated articles retrieved by search.
+    for(let i=0;i<state.citationEntries.length;i++){
+      const citation=state.citationEntries[i];
+      state.progress='Checking citation '+(i+1)+' of '+state.citationEntries.length+'…';
+      render();
+      const result=await verifyCitationMetadata(citation);
+      if(state.chatKey!==key || state.answerKey!==hashClaim(snapshot.answer))return;
+      state.cache.citationChecks[state.answerKey+':'+hashClaim(citation.id)]=result;
+      await persistCache();
+    }
+    state.message+=' Checked the '+work.length+' claim(s) most relevant to your question'+(state.claims.length>work.length?' (of '+state.claims.length+' found)':'')+' and inspected '+state.citationEntries.length+' citation(s).';
+  }catch(error){state.message=error?.message||'Could not analyze ChatGPT. Check site permissions.';}
+  finally{state.busy=false;state.progress='';render();await applyHighlights();}
+}
+// Opening the panel once means the user found the shield: hide the first-time hint (D23).
+try{chrome.storage?.local?.set({'aau-trust-checker-b:hint-done':true});}catch{/* not running as an extension */}
+render();
