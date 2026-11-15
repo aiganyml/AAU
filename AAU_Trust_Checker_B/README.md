@@ -8,7 +8,7 @@ Concept B uses the same evidence lookups as Concept A (Evidence Map). Only the p
 
 ## What it does
 - Reads the latest ChatGPT answer **and the question it answers** when you click **Check this answer** (or **Analyze latest ChatGPT answer**).
-- Reads the answer's paragraphs, list items and table rows (skipping headings and source chips), collects up to 20 claims, and automatically searches OpenAlex for the 8 most relevant to your question; the rest are one click away.
+- Reads the whole answer (skipping headings and source chips), drops non-claims such as advice, personal suggestions and examples, scores each claim's check-worthiness, and automatically searches OpenAlex for 8 claims chosen by check-worthiness × relevance across all parts of the answer (`claim-selection.mjs`, DECISIONS.md D29–D31). The rest are one click away.
 - Compares each claim with each paper's summary using Chrome's built-in on-device AI, which must quote the exact sentence it relied on. Same code as Concept A.
 - **Ranks the claims**: priority = importance to your question × weakness of the evidence.
   - **Check first**: weak, missing or conflicting evidence, or the claim states a cause while the papers only show an association.
@@ -70,7 +70,7 @@ From this folder:
 ```
 node --test test/*.test.mjs
 ```
-Expected: all tests pass (22 at the time of writing). They cover Concept A's claim and citation tests, the ranking rules, the "same words, opposite finding" example, and claim extraction from a real ChatGPT answer.
+Expected: all tests pass (27 at the time of writing). They cover Concept A's claim and citation tests, the ranking rules, the "same words, opposite finding" example, and claim extraction from a real ChatGPT answer.
 
 ### 6. Troubleshooting
 | What you see | Why, and what to do |
@@ -83,7 +83,7 @@ Expected: all tests pass (22 at the time of writing). They cover Concept A's cla
 | Panel looks unchanged after new code | Reload the extension at `chrome://extensions`, then reload the ChatGPT tab and reopen the panel. |
 
 ## Files
-- `priority.mjs` ranking (new) · `highlighter.mjs` highlights in ChatGPT (new) · `hint.js` first-time tip (new)
+- `claim-selection.mjs` which sentences are claims and which get searched (new) · `priority.mjs` ranking (new) · `highlighter.mjs` highlights in ChatGPT (new) · `hint.js` first-time tip (new)
 - `app.mjs` side panel (Concept B layout; data flow from Concept A)
 - `citation-checker.mjs` identical to Concept A · `logic.mjs` Concept A's code plus `extractClaimsFromBlocks()` (D24) · `evidence-engine.mjs` identical except the no-AI label (D20)
 

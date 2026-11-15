@@ -3,6 +3,7 @@ import { assessSources, heuristicAssessment, localModelMode, statusDisplay } fro
 import { extractCitations, verifyCitationMetadata, citationLabel } from './citation-checker.mjs';
 import { rankClaims, tierCounts, evidenceStatus, citationWarnings, importanceScore, TIERS } from './priority.mjs';
 import { pageHighlight, pageScrollTo, pageClear } from './highlighter.mjs';
+import { candidateClaims, selectClaimsForSearch } from './claim-selection.mjs';
 
 const FEEDBACK_KEY = 'aau-trust-checker-b:label-feedback';
 
@@ -295,16 +296,23 @@ async function latestSnapshot(){
           copy.querySelectorAll('*').forEach(child=>{if(isChip(child))child.remove();});
           copy.querySelectorAll('ul,ol').forEach(list=>list.remove());
           return (copy.textContent||'').replace(/\s+/g,' ').trim();};
-        const blocks=[];
-        md.querySelectorAll('p,li,tr').forEach(node=>{
+        const blocks=[],parts=[];
+        // D31: remember which part of the answer each block is in. A heading, or moving
+        // into a different list or table (or back to paragraphs), starts a new part.
+        let part=0,lastContainer=null;
+        md.querySelectorAll('h1,h2,h3,h4,h5,h6,p,li,tr').forEach(node=>{
+          if(/^H[1-6]$/.test(node.tagName)){part++;lastContainer=null;return;}
           if(node.closest('h1,h2,h3,h4,h5,h6,thead'))return;
           if(node.matches('p')&&node.closest('li,td,th'))return;
+          const container=node.closest('ul,ol,table')||'paragraphs';
+          if(lastContainer!==null&&container!==lastContainer)part++;
+          lastContainer=container;
           if(node.matches('tr')){
             const cells=[...node.querySelectorAll('td')].map(textOf).filter(Boolean);
-            if(cells.length>=2)blocks.push(cells[0]+': '+cells.slice(1).join(' ')+(/[.!?]$/.test(cells[cells.length-1])?'':'.'));
+            if(cells.length>=2){blocks.push(cells[0]+': '+cells.slice(1).join(' ')+(/[.!?]$/.test(cells[cells.length-1])?'':'.'));parts.push(part);}
             return;
           }
-          const text=textOf(node);if(text)blocks.push(text);
+          const text=textOf(node);if(text){blocks.push(text);parts.push(part);}
         });
         const links=[...md.querySelectorAll('a[href]')].map(anchor=>({
           href:anchor.href,
@@ -315,11 +323,11 @@ async function latestSnapshot(){
         const users=[...document.querySelectorAll('[data-message-author-role="user"]')]
           .filter(u=>u.compareDocumentPosition(turn)&Node.DOCUMENT_POSITION_FOLLOWING);
         const question=(users.length?users[users.length-1].innerText:'').trim().slice(0,1000);
-        return {answer,links,question,blocks};
+        return {answer,links,question,blocks,parts};
       }}
     return null;
   }});
-  return result?.result?.answer?{answer:result.result.answer.trim(),links:result.result.links||[],question:result.result.question||'',blocks:result.result.blocks||[],url:tab.url}:null;
+  return result?.result?.answer?{answer:result.result.answer.trim(),links:result.result.links||[],question:result.result.question||'',blocks:result.result.blocks||[],parts:result.result.parts||[],url:tab.url}:null;
 }
 async function loadCache(key){
   const data=await chrome.storage.local.get(key),raw=data[key];
@@ -367,18 +375,19 @@ async function analyzeAnswer(){
     if(!snapshot){state.message='Open a ChatGPT conversation with a completed answer first.';return;}
     const key=storageKeyForChat(snapshot.url),changed=state.chatKey!==key||state.answer!==snapshot.answer;
     state.chatKey=key;state.answer=snapshot.answer;state.question=snapshot.question;state.answerKey=hashClaim(snapshot.answer);
-    // D24: use the answer's structure when available; fall back to Concept A's text splitter.
-    const structured=extractClaimsFromBlocks(snapshot.blocks,20);
-    state.claims=structured.length?structured:extractClaims(snapshot.answer);
+    // D29–D31: checkable claims from the whole answer; fall back to Concept A's text splitter.
+    const candidates=candidateClaims(snapshot.blocks,snapshot.parts,30);
+    state.claims=candidates.length?candidates.map(c=>c.text):extractClaims(snapshot.answer);
     state.citationEntries=extractCitations(snapshot.answer,snapshot.links);
     if(changed){state.cache=await loadCache(key);state.errors={};}
     if(!state.claims.length && !state.citationEntries.length){state.message='No claims or citation identifiers detected.';return;}
     const support=state.claims.length ? await localModelMode() : {mode:'topic-only',reason:'Citation metadata lookup only.'};
     state.aiMode=support.mode;state.aiReason=support.reason;state.message=support.mode==='ai'?support.reason:'';
     // One user click initiates at most six research queries, using claim text only.
-    // D25: check the 8 claims most relevant to the question first (Concept A checks the first 6 in order).
-    const work=state.claims.map((claim,i)=>({claim,i,score:importanceScore(claim,state.question).score}))
-      .sort((a,b)=>b.score-a.score||a.i-b.i).slice(0,8).map(x=>x.claim);
+    // D30–D31: search the 8 most check-worthy, relevant claims, covering each part of the answer.
+    const work=candidates.length?selectClaimsForSearch(candidates,state.question,8)
+      :state.claims.map((claim,i)=>({claim,i,score:importanceScore(claim,state.question).score}))
+        .sort((a,b)=>b.score-a.score||a.i-b.i).slice(0,8).map(x=>x.claim);
     for(let i=0;i<work.length;i++){
       state.progress=`Searching and checking claim ${i+1} of ${work.length}…`;
       render();await analyzeOneClaim(work[i],support.mode,key);
@@ -393,7 +402,7 @@ async function analyzeAnswer(){
       state.cache.citationChecks[state.answerKey+':'+hashClaim(citation.id)]=result;
       await persistCache();
     }
-    state.message+=' Checked the '+work.length+' claim(s) most relevant to your question'+(state.claims.length>work.length?' (of '+state.claims.length+' found)':'')+' and inspected '+state.citationEntries.length+' citation(s).';
+    state.message+=' Checked the '+work.length+' most check-worthy claim(s) for your question'+(state.claims.length>work.length?' (of '+state.claims.length+' found)':'')+' and inspected '+state.citationEntries.length+' citation(s).';
   }catch(error){state.message=error?.message||'Could not analyze ChatGPT. Check site permissions.';}
   finally{state.busy=false;state.progress='';render();await applyHighlights();}
 }

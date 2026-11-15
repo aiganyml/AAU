@@ -121,6 +121,22 @@ Requested by Anika so teammates can test without asking: prerequisites (Chrome, 
 **D28. Removed the "Evidence (same as Evidence Map)" summary row.** (2026-11-12)
 Anika's call after the real test: it duplicated Concept A's information, and showing "source found" in two rows with different counts was confusing (Q6). The panel now shows one summary row: Check first / Consider checking / Source found. Consistency with A is kept on each card, which still shows its A evidence label ("Evidence: Mixed / limited evidence", etc.). Replaces the two-row summary in D17. Resolves Q6.
 
+## Better claim selection (branch `concept-b-claim-selection`, 2026-11-14)
+
+Anika: the old selection (word overlap with the question, first 20 sentences) picked advice and lead-ins and missed checkable facts. New file `claim-selection.mjs`, self-contained so Concept A can copy it and both concepts pick the same claims. Replaces the selection part of D24–D25. Plain text rules only: a few milliseconds per answer, no extra searches.
+
+**D29. Filter out non-claims.** Trims greetings, emoji and lead-ins ("Yes! 🌞", "But here's the catch:"), then drops instructions ("Avoid caffeine…", "Exercise regularly…"), personal suggestions ("For you, I'd suggest…"), obligations ("you must…"), lead-ins and summaries ("Here's why…"), and made-up examples ("For example, a student…").
+
+**D30. Score check-worthiness** (0–1, like fact-checking tools such as ClaimBuster): points for numbers or statistics, cause-and-effect wording, comparisons, references to research, health or science topics, and strong or absolute wording; small deductions for personal framing ("you/your" with no effect or research) and chatty words ("really"). Claims scoring under 0.3 are not searched automatically.
+
+**D31. Cover the whole answer.** Every sentence is scored (up to 30 claims shown). The page reader tags each block with the part of the answer it belongs to (a heading, a new list or table, or returning to paragraphs starts a new part). The 8 searched claims are chosen by check-worthiness × relevance to the question, taking the best claim from each part first, then the next best overall.
+
+Tested on Anika's two real answers (`test/claim-selection.test.mjs`, 5 new tests, 27/27 pass). Waking-up answer: 7 of 8 claims checked (only "You get uninterrupted time to plan your day" skipped); advice and the "I'd suggest" sentence dropped. Sleep answer: the tips and the "For example" sentence dropped; the 2019 study, the 25% finding and the 2026 meta-analysis are now searched. End-to-end on a fake page shaped like the waking-up answer: 8 claims, 7 checked, all highlighted, no errors.
+
+*For Aiganym:* to keep A and B identical, Concept A can copy `claim-selection.mjs` and the page-reader change (`parts`) from B's `app.mjs`.
+
+**D32. Highlight fix for bold text on real ChatGPT.** Anika's real chat showed "0 of 8 claims are highlighted". Cause: ChatGPT wraps bold words in elements styled `display: contents`, and `highlighter.mjs` added a space after every text node whose parent was not `inline`, so the page text read "circadian rhythm . it" and no claim matched. Now a space is added only when the text moves into a different block (paragraph, list item, heading); inline and `display: contents` wrappers are ignored. Tested on a fake page with bold labels inside `display: contents` spans: 4 of 4 claims highlighted (the bold claim was missed before); 27/27 tests pass. Concept A's code does not have this line. Urmi's copy (`Urmi_popupextension: AAU_Trust_Checker/concept-b/highlighter.mjs`) still has the old line, so it picks up the fix once B moves there with `git mv`.
+
 ## Open questions
 
 - ~~**Q1.**~~ Resolved by D12.
