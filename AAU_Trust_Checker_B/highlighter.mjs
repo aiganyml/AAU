@@ -53,14 +53,26 @@ export function pageHighlight(items) {
   // Build one normalized string of the answer, remembering where each character came from.
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   let text = ''; const map = [];
+  // Add a space only between different blocks (paragraph, list item, heading).
+  // Bold/inline wrappers — including ChatGPT's display:contents spans — are not blocks.
+  const blockOf = el => {
+    for (; el && el !== root; el = el.parentElement) {
+      const d = getComputedStyle(el).display;
+      if (!d.startsWith('inline') && d !== 'contents') return el;
+    }
+    return root;
+  };
+  let lastBlock = null;
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const value = node.nodeValue;
+    const block = blockOf(node.parentElement);
+    if (lastBlock && block !== lastBlock && text && !text.endsWith(' ')) { text += ' '; map.push(null); }
+    lastBlock = block;
     for (let i = 0; i < value.length; i++) {
       const c = norm(value[i]);
       if (c === ' ' && (text === '' || text.endsWith(' '))) continue;
       text += c; map.push({ node, offset: i });
     }
-    if (!text.endsWith(' ') && node.parentElement && !getComputedStyle(node.parentElement).display.startsWith('inline')) { text += ' '; map.push(null); }
   }
 
   // 1) Find every claim first, before changing the page.
