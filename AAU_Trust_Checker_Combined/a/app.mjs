@@ -78,7 +78,7 @@ function render() {
   shield.append(icon);brand.append(shield,el('span','','AAU Trust Checker'));body.append(brand);
 
   const actions=el('div','action-row');
-  const run=el('button','evidence-back',state.busy?'Analyzing…':'Check this answer');
+  const run=el('button','start-button',state.busy?'Analyzing…':'Check this answer');
   run.type='button';run.disabled=state.busy;run.addEventListener('click',analyzeAnswer);if(state.answer||state.demo)actions.append(run);
   const demo=el('button','evidence-back demo-link',state.demo?'Back to real results':'Preview 3 colors (demo)');
   demo.type='button';demo.disabled=state.busy;
