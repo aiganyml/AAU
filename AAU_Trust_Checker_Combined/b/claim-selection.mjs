@@ -25,6 +25,10 @@ const NOT_A_CLAIM = [
   /^(?:here(?:'|’)s|here are|in short|in summary|overall,|to sum up|let me|in conclusion|the bottom line|bottom line)\b/i,
   // Made-up examples ("For example, a student who…")
   /^(?:for example|for instance|e\.g\.|imagine|say you|suppose)\b/i,
+  // Editing / grammar tips are instructions, not research claims, even when a
+  // quoted example contains topical words such as "health" or "affect".
+  /^(?:после\s+(?:do|does|did)\b|говорим\s+|используй\s+(?:слово|форму|глагол)\b|правильно\s+(?:сказать|писать)\b)/i,
+  /^(?:after\s+(?:do|does|did)\b|(?:use|say|write)\s+(?:the\s+)?(?:word|verb|phrase)\b|the\s+correct\s+(?:word|form)\b)/i,
 ];
 
 export function cleanClaim(sentence) {
