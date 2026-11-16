@@ -144,11 +144,35 @@ export function pageHighlight(items) {
 
 // Scroll the ChatGPT answer to one highlighted claim and flash it.
 export function pageScrollTo(number) {
+  // The ChatGPT answer may already be visible. Scroll AND clearly flash its text.
   const marks = [...document.querySelectorAll(`.aau-a-mark[data-aau-a-number="${number}"]`)];
   if (!marks.length) return false;
-  marks[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
-  marks.forEach(m => m.classList.add('aau-a-flash'));
-  setTimeout(() => marks.forEach(m => m.classList.remove('aau-a-flash')), 1600);
+  const target = marks[0];
+  target.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+  // Apply a temporary inline highlight, independent of old injected stylesheet
+  // versions that may remain in the tab after an extension reload.
+  marks.forEach(mark => {
+    const previous = {
+      outline: mark.style.getPropertyValue('outline'),
+      outlinePriority: mark.style.getPropertyPriority('outline'),
+      background: mark.style.getPropertyValue('background-color'),
+      backgroundPriority: mark.style.getPropertyPriority('background-color'),
+      shadow: mark.style.getPropertyValue('box-shadow'),
+      shadowPriority: mark.style.getPropertyPriority('box-shadow'),
+    };
+    mark.style.setProperty('outline', '3px solid #145ac9', 'important');
+    mark.style.setProperty('background-color', '#8ec5ff', 'important');
+    mark.style.setProperty('box-shadow', '0 0 0 4px rgba(20,90,201,.28)', 'important');
+    setTimeout(() => {
+      if (!mark.isConnected) return;
+      if (previous.outline) mark.style.setProperty('outline', previous.outline, previous.outlinePriority);
+      else mark.style.removeProperty('outline');
+      if (previous.background) mark.style.setProperty('background-color', previous.background, previous.backgroundPriority);
+      else mark.style.removeProperty('background-color');
+      if (previous.shadow) mark.style.setProperty('box-shadow', previous.shadow, previous.shadowPriority);
+      else mark.style.removeProperty('box-shadow');
+    }, 2500);
+  });
   return true;
 }
 
