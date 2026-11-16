@@ -125,7 +125,15 @@ function buildClaimCard(claim,index){
   const status=claimStatus(claim);line.append(badge(status.label,status.tone),el('small','',state.demo?'Simulated example':'Not independently verified'));
   if(!state.demo&&state.highlighted?.numbers?.includes(index+1)){
     const show=el('button','text-action show-in-answer','Show in answer ↗');show.type='button';
-    show.addEventListener('click',()=>scrollAnswerTo(index+1));line.append(show);
+    show.addEventListener('click',async()=>{
+      show.disabled=true;
+      show.textContent='Finding claim…';
+      const found=await scrollAnswerTo(index+1);
+      show.textContent=found?'Highlighted in ChatGPT ✓':'Could not locate claim';
+      setTimeout(()=>{
+        if(show.isConnected){show.textContent='Show in answer ↗';show.disabled=false;}
+      },2500);
+    });line.append(show);
   }
   foot.append(line);
   if(!state.demo){const retry=el('button','find-sources-button',state.busy?'Analyzing…':sourceList(claim)?'Re-analyze this claim':'Find & assess sources');
@@ -221,15 +229,23 @@ async function clearHighlights(){
   state.highlighted=null;
 }
 async function scrollAnswerTo(number){
-  if(!state.tabId)return;
-  try{await chrome.scripting.executeScript({target:{tabId:state.tabId},func:pageScrollTo,args:[number]});}
-  catch{/* tab closed */}
+  if(!state.tabId)return false;
+  try{
+    const [res]=await chrome.scripting.executeScript({
+      target:{tabId:state.tabId},func:pageScrollTo,args:[number]
+    });
+    return Boolean(res?.result);
+  }catch{return false;}
 }
 function openClaimCard(number){
   const card=document.getElementById('claim-'+number);if(!card)return;
-  card.scrollIntoView({behavior:'smooth',block:'start'});
+  card.scrollIntoView({behavior:'smooth',block:'center'});
+  card.classList.remove('card-flash');
+  void card.offsetWidth;
   card.classList.add('card-flash');
-  setTimeout(()=>card.classList.remove('card-flash'),1600);
+  card.setAttribute('tabindex','-1');
+  card.focus({preventScroll:true});
+  setTimeout(()=>card.classList.remove('card-flash'),2500);
 }
 if(typeof chrome!=='undefined'&&chrome.runtime?.onMessage){
   chrome.runtime.onMessage.addListener(message=>{
