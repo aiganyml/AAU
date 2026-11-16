@@ -46,11 +46,25 @@ function body(text) {
   return m && !/[.!?]/.test(m[1]) ? m[2] : text;
 }
 
+// Skip instructions and commentary about using/testing the extension.
+ // These may contain words like "concept" or "mind", but research on those
+ // words is not evidence about a GitHub PR or a button on this screen.
+const HOW_TO_STEPS = /^(?:\s*(?:\d+[.)]\s*)?)(?:скачай|загрузи|открой|нажми|выбери|удали|установи|обнови|перезапусти|проверь|перейди|скопируй|распакуй|запусти|вернись|кликни|настрой|отправь|добавь|поставь|скачайте|нажмите|установите|обновите|зайдите)(?=\s|[.,:!?]|$)/iu;
+const CHAT_PROGRESS = /^(?:(?:я|мы)\s+)?(?:посмотрел[аи]?|проверил[аи]?|исправил[аи]?|обновил[аи]?|добавил[аи]?|протестировал[аи]?|нашл[аи]?\s+ошибк)(?:\s|[.,:!?]|$)/iu;
+const PROJECT_STATUS = /(?:\b(?:concept\s*[ab]|PR\s*#?\d+|AAU Trust Checker|check this answer|show in answer|load unpacked|chrome:\/\/extensions|download zip|github|evidence map|verification priority)\b|концепт[а-яё]*|расширени[а-яё]*|скриншот[а-яё]*|подсветк[а-яё]*|кнопк[а-яё]*|ветк[а-яё]*|пулл.?реквест[а-яё]*)/iu;
+// Preserve genuine empirical HCI claims, e.g. "A controlled study found that
+// interface highlighting improved source checking for 150 participants."
+const RESEARCH_CONTEXT = /\b(?:study|studies|experiment|trial|participants|controlled|survey|meta-analysis|randomized|peer-reviewed)\b|исследовани[а-яё]*|эксперимент[а-яё]*|участник[а-яё]*|опрос[а-яё]*|рецензируем[а-яё]*/iu;
+
 export function isCheckable(text) {
   if (text.length < 25 || /[?:]$/.test(text)) return false;
   if (/^\d{1,2}[.)]\s/.test(text)) return false; // numbered heading
   if (/^(?:DOI\s*:?\s*)?10\.\d{4,9}\/\S+[.!?]?$/i.test(text) || /^https?:\/\/\S+$/i.test(text)) return false;
   const b = body(text);
+  if (HOW_TO_STEPS.test(text) || CHAT_PROGRESS.test(text)) return false;
+  // Project status and on-screen UI instructions are not scholarly evidence
+  // claims. An actual research result about interfaces remains checkable.
+  if (PROJECT_STATUS.test(text) && !RESEARCH_CONTEXT.test(text)) return false;
   return !NOT_A_CLAIM.some(rule => rule.test(text) || rule.test(b));
 }
 
