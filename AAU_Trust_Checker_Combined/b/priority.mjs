@@ -19,11 +19,13 @@ export function evidenceStatus(sources, evaluations) {
   if (!sources.length) return { key: 'none', label: 'No sources found', tone: 'neutral' };
   const tones = evaluations.map(e => statusDisplay(e).tone);
   if (tones.some(t => t === 'danger')) return { key: 'contradiction', label: 'Possible contradiction', tone: 'danger' };
+  if (tones.every(t => t === 'neutral')) return { key: 'topic-only', label: 'Topic match only · not assessed', tone: 'neutral' };
+  // Do not show green if even one paper was not assessed.
+  if (tones.some(t => t === 'neutral')) return { key: 'partial', label: 'Partially assessed', tone: 'neutral' };
   if (tones.every(t => t === 'warning')) return { key: 'limited', label: 'Limited evidence', tone: 'warning' };
   if (tones.some(t => t === 'warning')) return { key: 'mixed', label: 'Mixed / limited evidence', tone: 'warning' };
-  // D20: green only when Chrome's on-device AI judged at least one summary as supporting.
-  if (!tones.some(t => t === 'success')) return { key: 'topic-only', label: 'Topic match only', tone: 'neutral' };
-  return { key: 'found', label: 'Source found', tone: 'success' };
+  if (tones.every(t => t === 'success')) return { key: 'found', label: 'Preliminary support found', tone: 'success' };
+  return { key: 'not-assessed', label: 'Not assessed', tone: 'neutral' };
 }
 
 const STOP = new Set(('a an and are as at be been being but by can could did do does for from had has have how if in into is it its may might more most of on or our should so than that the their them then there these they this those to too was were what when where which while who why will with would you your about also both each other some such very just only much many make makes made help helps get gets').split(' '));
@@ -56,7 +58,7 @@ const EXPERIMENT = /\b(randomi[sz]ed|controlled trial|rct|intervention|experimen
 
 // Weakness of the evidence: 0 to 1 (D5). Returns the score and the reasons.
 export function weaknessScore(claim, sources, evaluations, status) {
-  const base = { contradiction: 1, none: 0.8, limited: 0.7, 'topic-only': 0.6, mixed: 0.45, found: 0.15 }[status.key];
+  const base = { contradiction: 1, none: 0.8, limited: 0.7, 'topic-only': 0.6, partial: 0.6, 'not-assessed': 0.6, mixed: 0.45, found: 0.15 }[status.key];
   if (base === undefined) return null; // not searched yet
   let score = base;
   const estimates = [];
