@@ -150,8 +150,15 @@ function buildPriorityCard(r){
   card.append(head);
   const line=el('div','claim-status-line');
   line.append(badge(`Evidence: ${r.status.label}`,r.status.tone));
-  if(!state.demo&&state.highlighted){const show=el('button','text-action show-in-answer','Show in answer ↗');show.type='button';
-    show.addEventListener('click',()=>scrollAnswerTo(number));line.append(show);}
+  if(!state.demo&&state.highlighted?.numbers?.includes(number)){
+    const show=el('button','text-action show-in-answer','Show in answer ↗');show.type='button';
+    show.addEventListener('click',async()=>{
+      const reached=await scrollAnswerTo(number);
+      show.textContent=reached?'Highlighted in ChatGPT ✓':'Could not locate claim';
+      setTimeout(()=>{if(show.isConnected)show.textContent='Show in answer ↗';},2300);
+    });
+    line.append(show);
+  }
   card.append(line);
   if(state.errors[r.claim]){const p=el('p','source-error',state.errors[r.claim]);p.setAttribute('role','alert');card.append(p);}
   if(r.tier==='pending'){
@@ -217,7 +224,7 @@ async function applyHighlights(){
   const items=ranking().map(r=>({claim:r.claim,number:r.index+1,tier:r.tier,label:TIERS[r.tier].label}));
   try{
     const [res]=await chrome.scripting.executeScript({target:{tabId:state.tabId},func:pageHighlight,args:[items]});
-    state.highlighted={count:res?.result||0,total:items.length};
+    state.highlighted={count:res?.result?.count||0,total:items.length,numbers:res?.result?.numbers||[]};
   }catch{state.highlighted=null;}
   render();
 }
@@ -227,14 +234,25 @@ async function clearHighlights(){
   state.highlighted=null;
 }
 async function scrollAnswerTo(number){
-  if(!state.tabId)return;
-  try{await chrome.scripting.executeScript({target:{tabId:state.tabId},func:pageScrollTo,args:[number]});}catch{/* tab closed */}
+  if(!state.tabId)return false;
+  try{
+    const [res]=await chrome.scripting.executeScript({target:{tabId:state.tabId},func:pageScrollTo,args:[number]});
+    return Boolean(res?.result);
+  }catch{return false;}
 }
 function openClaimCard(number){
   const r=ranking().find(x=>x.index+1===number);if(!r)return;
   state.expanded[cardKey(r)]=true;if(r.tier==='source-found')state.showFound=true;render();
   const card=document.getElementById(`claim-${number}`);
-  if(card){card.scrollIntoView({behavior:'smooth',block:'start'});card.classList.add('card-flash');setTimeout(()=>card.classList.remove('card-flash'),1600);}
+  if(card){
+    card.scrollIntoView({behavior:'smooth',block:'center'});
+    card.classList.remove('card-flash');
+    void card.offsetWidth;
+    card.classList.add('card-flash');
+    card.setAttribute('tabindex','-1');
+    card.focus({preventScroll:true});
+    setTimeout(()=>card.classList.remove('card-flash'),2200);
+  }
 }
 if(typeof chrome!=='undefined'&&chrome.runtime?.onMessage){
   chrome.runtime.onMessage.addListener(message=>{if(message?.type==='aau-b-open-claim')openClaimCard(Number(message.number));});
