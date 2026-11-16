@@ -64,10 +64,27 @@ function render() {
   icon.src='assets/cc754.svg';icon.alt='';icon.width=21;icon.height=21;
   shield.append(icon);brand.append(shield,el('span','','AAU Trust Checker'));body.append(brand);
 
+  // Separate first screen, shown every time a participant selects this concept.
+  // Clicking Check this answer either shows shared saved results or starts a search.
+  if(!state.answer&&!state.demo){
+    const startScreen=el('div','empty-start');
+    startScreen.append(el('strong','','Check a ChatGPT answer'));
+    startScreen.append(el('p','','Open a conversation on chatgpt.com, wait for the answer to finish, then press the button below.'));
+    const start=el('button','start-button',state.busy?'Analyzing…':'Check this answer');
+    start.type='button';start.disabled=state.busy;start.addEventListener('click',openSavedOrAnalyze);
+    startScreen.append(start);
+    startScreen.append(el('small','','Only the claim sentences are sent to OpenAlex to search for research papers.'));
+    body.append(startScreen);
+    if(state.progress){const p=el('p','evidence-message',state.progress);p.setAttribute('role','status');body.append(p);}
+    if(state.message){const p=el('p','evidence-message',state.message);p.setAttribute('role','status');body.append(p);}
+    root.replaceChildren(panel);
+    return;
+  }
+
   // Same action row, in the same place and style as Concept A (professor feedback).
   const actions=el('div','action-row');
-  const run=el('button','start-button',state.busy?'Analyzing…':'Check this answer');
-  run.type='button';run.disabled=state.busy;run.addEventListener('click',analyzeAnswer);if(state.answer||state.demo)actions.append(run);
+  const run=el('button','evidence-back',state.busy?'Analyzing…':'Analyze latest ChatGPT answer');
+  run.type='button';run.disabled=state.busy;run.addEventListener('click',analyzeAnswer);actions.append(run);
   const demo=el('button','evidence-back demo-link',state.demo?'Back to real results':'Preview 3 colors (demo)');
   demo.type='button';demo.disabled=state.busy;
   demo.addEventListener('click',async()=>{state.demo=!state.demo;if(state.demo)await clearHighlights();else if(state.answer)await applyHighlights();state.message=state.demo?'DEMO MODE: all three examples and evaluations are simulated, not scientific findings.':'';render();});actions.append(demo);
@@ -106,15 +123,7 @@ function render() {
     ?'Claims are highlighted in the ChatGPT answer. Click a highlight to jump to its card.'
     :`${state.highlighted.count} of ${state.highlighted.total} claims are highlighted in the ChatGPT answer. Click a highlight to jump to its card.`));
   const list=el('div','evidence-list');
-  if(!state.demo&&!state.answer){
-    const empty=el('div','empty-start');
-    empty.append(el('strong','','Check a ChatGPT answer'));
-    empty.append(el('p','','Open a conversation on chatgpt.com, wait for the answer to finish, then press the button below.'));
-    const start=el('button','start-button',state.busy?'Analyzing…':'Check this answer');start.type='button';start.disabled=state.busy;
-    start.addEventListener('click',analyzeAnswer);empty.append(start);
-    empty.append(el('small','','Only the claim sentences are sent to OpenAlex to search for research papers.'));
-    list.append(empty);
-  } else if(!ranked.length) list.append(el('p','evidence-empty','No candidate claims detected; short or complex answers may be missed by this prototype.'));
+  if(!ranked.length) list.append(el('p','evidence-empty','No candidate claims detected; short or complex answers may be missed by this prototype.'));
   const top=ranked.filter(r=>r.tier==='check-first'||r.tier==='consider'), found=ranked.filter(r=>r.tier==='source-found'), pending=ranked.filter(r=>r.tier==='pending');
   top.forEach(r=>list.append(buildPriorityCard(r)));
   if(found.length){
@@ -448,21 +457,23 @@ render();
 // Already checked this chat: show the saved results right away, without searching.
 // Not checked yet: start checking at once, so there is no extra "Check this answer" step.
 // No ChatGPT answer open: the start screen stays, telling the user to open one.
-async function restoreSaved(){
+async function openSavedOrAnalyze(){
   if(state.busy||state.answer)return;
   try{
-    const snapshot=await latestSnapshot();if(!snapshot||state.busy||state.answer)return;
+    const snapshot=await latestSnapshot();if(!snapshot){await analyzeAnswer();return;}
+    if(state.busy||state.answer)return;
     const key=storageKeyForChat(snapshot.url,snapshot.answer),cache=await loadCache(key);
     const candidates=candidateClaims(snapshot.blocks,snapshot.parts,30);
     const claims=candidates.length?candidates.map(c=>c.text):extractClaims(snapshot.answer);
-    // Never checked: choosing this view on the options page was the go-ahead, so start checking now.
+    // Nothing cached for this exact answer: the participant explicitly requested a check.
     if(!claims.some(claim=>cache.sources[hashClaim(claim)])){await analyzeAnswer();return;}
     const support=await localModelMode();
     if(state.busy||state.answer)return;
     Object.assign(state,{chatKey:key,answer:snapshot.answer,question:snapshot.question,answerKey:hashClaim(snapshot.answer),
       claims,citationEntries:extractCitations(snapshot.answer,snapshot.links),cache,errors:{},aiMode:support.mode,aiReason:support.reason});
-    state.message='Showing your saved results for this chat. Press Analyze to search again.';
+    state.message='Showing saved results for this answer. Use Analyze to refresh.';
     render();await applyHighlights();
-  }catch{/* no ChatGPT answer open */}
+  }catch(error){state.message=error?.message||'Could not read ChatGPT. Try again.';render();}
 }
-restoreSaved();
+// Start screen stays visible until Check this answer is clicked.
+
