@@ -101,3 +101,16 @@ test('sleep answer: whole answer covered, study findings chosen, tips dropped', 
   const parts = new Set(chosen.map(c => candidates.find(x => x.text === c).part));
   assert.ok(parts.size >= 5, `only ${parts.size} parts`);
 });
+
+test('grammar corrections in a health answer are not scientific claims', () => {
+  const blocks = [
+    'Healthy eating gives your body the energy and nutrients it needs.',
+    'Over time, healthy eating habits can also support your heart health.',
+    'После does используй affect. Говорим affect your health без to.',
+    'After does use the verb affect, not affects.'
+  ];
+  const claims = candidateClaims(blocks).map(c => c.text);
+  assert.equal(claims.length, 2);
+  assert.ok(claims.every(c => /Healthy eating|healthy eating/i.test(c)));
+  assert.ok(!claims.some(c => /does|говорим|используй/i.test(c)));
+});
