@@ -54,7 +54,7 @@ function claimStatus(claim) {
   if (statuses.some(s => s.tone === 'neutral')) return { label:'Partially assessed', tone:'neutral' };
   if (statuses.every(s => s.tone === 'warning')) return { label:'Limited evidence', tone:'warning' };
   if (statuses.some(s => s.tone === 'warning')) return { label:'Mixed / limited evidence', tone:'warning' };
-  if (statuses.every(s => s.tone === 'success')) return { label:'Preliminary support found', tone:'success' };
+  if (statuses.every(s => s.tone === 'success')) return { label:'Source found', tone:'success' };
   return { label:'Not assessed', tone:'neutral' };
 }
 function summaryStats() {
