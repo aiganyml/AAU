@@ -10,7 +10,7 @@ const ev = (status, method = 'on-device-ai', reason = '') => ({ status, method, 
 
 // D4: B must label evidence exactly like Concept A. Load A's claimStatus() from A's own file.
 function conceptAClaimStatus() {
-  const code = readFileSync(new URL('../../AAU_Trust_Checker_A/app.mjs', import.meta.url), 'utf8');
+  const code = readFileSync(new URL('../../a/app.mjs', import.meta.url), 'utf8');
   const body = code.slice(code.indexOf('function claimStatus'), code.indexOf('function summaryStats'));
   return new Function('statusDisplay', 'sourceList', 'evaluation', body + 'return claimStatus;');
 }

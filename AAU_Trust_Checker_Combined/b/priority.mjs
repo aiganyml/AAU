@@ -12,7 +12,7 @@ export const TIERS = {
   'pending': { label: 'Not checked yet', tone: 'neutral', order: 3 },
 };
 
-// Same rules as Concept A's claimStatus() in AAU_Trust_Checker_A/app.mjs (D4),
+// Same rules as Concept A's claimStatus() in ../a/app.mjs (D4),
 // plus one extra case for keyword-only matches (D20).
 export function evidenceStatus(sources, evaluations) {
   if (!sources) return { key: 'not-searched', label: 'Not searched', tone: 'neutral' };

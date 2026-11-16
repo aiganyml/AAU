@@ -33,9 +33,9 @@ If the on-device AI is unavailable, papers are matched by keywords only. Keyword
 
 ### 2. Load the extension
 1. Open `chrome://extensions` and turn on **Developer mode** (top right).
-2. Click **Load unpacked** and choose this `AAU_Trust_Checker_B` folder (the one that contains `manifest.json`).
-3. "AAU Trust Checker-B" appears with a blue shield and no red "Errors" button.
-4. Pin it: puzzle-piece icon → pin **AAU Trust Checker-B**. If Concept A is also installed, hover over each shield to tell them apart.
+2. Click **Load unpacked** and choose the `AAU_Trust_Checker_Combined` folder (the one that contains `manifest.json`).
+3. "AAU Trust Checker" appears with a blue shield and no red "Errors" button.
+4. Pin it: puzzle-piece icon → pin **AAU Trust Checker**. Open the side panel and pick **Concept B**.
 
 **After pulling new code**, click **reload ↻** on the extension card, then reload the ChatGPT tab (⌘R / Ctrl+R) and reopen the side panel.
 
