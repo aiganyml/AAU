@@ -113,7 +113,7 @@ export function candidateClaims(blocks, parts = [], max = 30) {
   (blocks || []).forEach((raw, i) => {
     let text = String(raw || '').replace(/\s+/g, ' ').trim();
     for (let k = 0; k < 2; k++) text = text.replace(TRAILING_CHIP, '$1').trim();
-    const sentences = text.split(/(?<=[.!?])\s+(?=[\p{Extended_Pictographic}A-Z“"‘(])/u);
+    const sentences = text.split(/(?<=[.!?])\s+(?=[\p{Extended_Pictographic}\p{Lu}“"‘(])/u);
     for (const sentence of sentences) {
       const claim = cleanClaim(sentence);
       if (!isCheckable(claim) || out.some(c => c.text === claim)) continue;
