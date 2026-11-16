@@ -234,12 +234,21 @@ async function clearHighlights(){
   state.highlighted=null;
 }
 async function scrollAnswerTo(number){
-  if(!state.tabId)return false;
+  if(!state.tabId||!chrome.scripting?.executeScript)return false;
   try{
-    const [res]=await chrome.scripting.executeScript({target:{tabId:state.tabId},func:pageScrollTo,args:[number]});
-    return Boolean(res?.result);
+    const target={tabId:state.tabId};
+    const [first]=await chrome.scripting.executeScript({target,func:pageScrollTo,args:[number]});
+    if(first?.result)return true;
+    // ChatGPT can re-render the answer and remove our old markers.
+    // Restore the current concept's highlights once, then retry the jump.
+    const items=ranking().map(r=>({claim:r.claim,number:r.index+1,tier:r.tier,label:TIERS[r.tier].label}));
+    const [highlight]=await chrome.scripting.executeScript({target,func:pageHighlight,args:[items]});
+    state.highlighted={count:highlight?.result?.count||0,total:items.length,numbers:highlight?.result?.numbers||[]};
+    const [second]=await chrome.scripting.executeScript({target,func:pageScrollTo,args:[number]});
+    return Boolean(second?.result);
   }catch{return false;}
 }
+
 function openClaimCard(number){
   const r=ranking().find(x=>x.index+1===number);if(!r)return;
   state.expanded[cardKey(r)]=true;if(r.tier==='source-found')state.showFound=true;render();
