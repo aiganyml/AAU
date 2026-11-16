@@ -3,7 +3,7 @@
 const STOP = new Set(('a an the and or but if by for from of on in at to with without into over under about also both only each after before '+
   'is are was were be been being am do does did can could should would will may might must have has had it its this that these those '+
   'your our their his her who what where when why how many much all very most some any much more less many '+
-  'get gets getting make makes making help helps helping support supports supporting show shows showing '+
+  'get gets getting make makes making help helps helping support supports supporting show shows showing enough too little higher high '+
   'improve improves improving increase increases increasing reduce reduces reducing affect affects affecting '+
   'body bodies people persons person personhood general overall health healthy wellness article study research studies paper '+
   'result results finding findings evidence effects effect impact impacts related associated linked link regular regularly '+
