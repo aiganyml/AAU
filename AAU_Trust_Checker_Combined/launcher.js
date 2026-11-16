@@ -35,20 +35,22 @@
   const alive = () => { try { return Boolean(chrome.runtime?.id); } catch { return false; } };
   const hasAnswer = () => Boolean(document.querySelector(ANSWER)) || location.pathname.startsWith('/c/');
   let panelOpen = false;
+  let gotVisibilityEvent = false;
   const update = () => { button.hidden = panelOpen || !hasAnswer(); };
 
   // Chrome 142+ emits a real onClosed event. The background forwards it to
   // this page so the launcher reappears immediately, without reloading ChatGPT.
   chrome.runtime.onMessage.addListener(message => {
     if (message?.type !== 'aau-panel-visibility') return;
+    gotVisibilityEvent = true;
     panelOpen = message.open === true;
     update();
   });
 
   // The background tracks the state per window; this handles new chat tabs.
   chrome.runtime.sendMessage({ type: 'aau-panel-visibility?' })
-    .then(isOpen => { panelOpen = isOpen === true; update(); })
-    .catch(() => { panelOpen = false; update(); });
+    .then(isOpen => { if (!gotVisibilityEvent) { panelOpen = isOpen === true; update(); } })
+    .catch(() => { if (!gotVisibilityEvent) { panelOpen = false; update(); } });
 
   button.addEventListener('click', () => {
     if (!alive()) return;
