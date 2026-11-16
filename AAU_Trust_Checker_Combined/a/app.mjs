@@ -98,8 +98,17 @@ function render() {
   body.append(el('h2','claims-heading',`Key claims and sources · ${stats.total} claims  ⓘ`));
   if(!state.demo&&state.answer&&state.highlighted?.count) body.append(el('p','claim-highlight-hint','Claims are highlighted in the ChatGPT answer. Click a highlight to jump to its evidence card.'));
   const list=el('div','evidence-list');
-  if(!state.demo&&!state.answer) list.append(el('p','evidence-empty','No answer loaded. Click Analyze latest ChatGPT answer to start automatic search and preliminary matching.'));
-  else if(!visibleClaims().length) list.append(el('p','evidence-empty','No candidate claims detected; short or complex answers may be missed by this prototype.'));
+  if(!state.demo&&!state.answer){
+    // Match Concept B's start card and primary action, while keeping Evidence Map's layout.
+    const empty=el('div','empty-start');
+    empty.append(el('strong','','Check a ChatGPT answer'));
+    empty.append(el('p','','Open a conversation on chatgpt.com, wait for the answer to finish, then press the button below.'));
+    const start=el('button','start-button',state.busy?'Analyzing…':'Check this answer');
+    start.type='button';start.disabled=state.busy;
+    start.addEventListener('click',analyzeAnswer);empty.append(start);
+    empty.append(el('small','','Only the claim sentences are sent to OpenAlex to search for research papers.'));
+    list.append(empty);
+  } else if(!visibleClaims().length) list.append(el('p','evidence-empty','No candidate claims detected; short or complex answers may be missed by this prototype.'));
   visibleClaims().forEach((claim,i)=>list.append(buildClaimCard(claim,i)));
   if(!state.demo && state.answer) list.append(buildCitationSection());
   body.append(list);
