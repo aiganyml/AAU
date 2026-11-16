@@ -133,7 +133,8 @@ button:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid
 
 .highlight-note { margin:0 0 10px; color:#41546c; font-size:10px; line-height:15px; }
 .show-in-answer { margin-left:auto; color:#2864cd; }
-.priority-card.card-flash { outline:2px solid #2864cd; outline-offset:1px; }
+.priority-card.card-flash { outline:3px solid #2864cd; outline-offset:2px; box-shadow:0 0 0 5px rgba(40,100,205,.2); }
+.priority-card.card-flash .priority-head { background:#eaf2ff; }
 
 /* D26: the whole panel scrolls, so cards are never squeezed in a short side panel. */
 body { overflow: auto; }
