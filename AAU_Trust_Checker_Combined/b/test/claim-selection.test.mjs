@@ -114,3 +114,32 @@ test('grammar corrections in a health answer are not scientific claims', () => {
   assert.ok(claims.every(c => /Healthy eating|healthy eating/i.test(c)));
   assert.ok(!claims.some(c => /does|говорим|используй/i.test(c)));
 });
+
+test('extension setup and PR status are not treated as scientific claims', () => {
+  const commentary = [
+    'Посмотрела оба скриншота.',
+    'Concept A и B определили одинаковые 3 утверждения, но обнаружились две проблемы.',
+    'Включён не самый последний вариант расширения.',
+    'Наверху всё ещё написано Analyze latest ChatGPT answer, а в обновлённом PR #5 должна быть синяя кнопка Check this answer.',
+    'При этом цветовые приоритеты Concept B отображаются правильно.',
+    'Ошибку с грамматическим советом я уже исправила в PR #5.',
+    'Скачай заново ветку a-uses-b-claim-selection.',
+    'В chrome://extensions удали старую версию и установи новую через Load unpacked.',
+    'PR #5 по-прежнему открыт и готов к объединению.'
+  ];
+  assert.deepEqual(candidateClaims(commentary).map(c => c.text), []);
+});
+
+test('filter preserves empirical research and normal health claims', () => {
+  const statements = [
+    'После does используй affect. Sleep deprivation is associated with memory loss.',
+    'Healthy eating gives your body the energy and nutrients it needs.',
+    'A controlled study found that a browser extension improved students’ ability to check citations.',
+    'A 2023 randomized trial found that a reading interface improved comprehension.'
+  ];
+  const claims = candidateClaims(statements).map(c => c.text);
+  assert.equal(claims.length, 4);
+  assert.ok(claims.some(c => c.startsWith('Sleep deprivation')));
+  assert.ok(claims.some(c => c.startsWith('Healthy eating')));
+  assert.ok(claims.some(c => c.startsWith('A controlled study')));
+});
