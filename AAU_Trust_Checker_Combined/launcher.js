@@ -1,7 +1,7 @@
 // "Verify this answer" button shown on chatgpt.com.
 // It sits inside the page, so the user does not have to find the toolbar shield:
 // clicking it opens the side panel with the Concept A / Concept B choice.
-// Visible whenever the conversation has an answer, even if the side panel was previously opened.
+// Visible when there is an answer and the side panel is closed; reappears on close without reloading.
 (() => {
   if (window.__aauLauncher) return; window.__aauLauncher = true;
   const ANSWER = '[data-markdown-text-style="assistant-message"], [data-message-author-role="assistant"]';
@@ -34,10 +34,21 @@
 
   const alive = () => { try { return Boolean(chrome.runtime?.id); } catch { return false; } };
   const hasAnswer = () => Boolean(document.querySelector(ANSWER)) || location.pathname.startsWith('/c/');
-  // Do not infer visibility from a message sent by the side panel: Chrome may
-  // keep the panel context alive after the user closes it, leaving the button
-  // permanently hidden. Always allow users to reopen the checker.
-  const update = () => { button.hidden = !hasAnswer(); };
+  let panelOpen = false;
+  const update = () => { button.hidden = panelOpen || !hasAnswer(); };
+
+  // Chrome 142+ emits a real onClosed event. The background forwards it to
+  // this page so the launcher reappears immediately, without reloading ChatGPT.
+  chrome.runtime.onMessage.addListener(message => {
+    if (message?.type !== 'aau-panel-visibility') return;
+    panelOpen = message.open === true;
+    update();
+  });
+
+  // The background tracks the state per window; this handles new chat tabs.
+  chrome.runtime.sendMessage({ type: 'aau-panel-visibility?' })
+    .then(isOpen => { panelOpen = isOpen === true; update(); })
+    .catch(() => { panelOpen = false; update(); });
 
   button.addEventListener('click', () => {
     if (!alive()) return;
