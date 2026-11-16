@@ -1,0 +1,102 @@
+// Shared OpenAlex search for both evidence views.
+// Conservative topical retrieval only. A matching paper is NOT proof of a claim.
+const STOP = new Set(('a an the and or but if by for from of on in at to with without into over under about also both only each after before '+
+  'is are was were be been being am do does did can could should would will may might must have has had it its this that these those '+
+  'your our their his her who what where when why how many much all very most some any much more less many '+
+  'get gets getting make makes making help helps helping support supports supporting show shows showing enough too little higher high '+
+  'improve improves improving increase increases increasing reduce reduces reducing affect affects affecting '+
+  'body bodies people persons person personhood general overall health healthy wellness article study research studies paper '+
+  'result results finding findings evidence effects effect impact impacts related associated linked link regular regularly '+
+  'recover recovery recovered recovering risk risks strong stronger significant significantly daily time year years '+
+  'such each ways can lead leads leading').split(/\s+/));
+const THROTTLE_KEY='aau-openalex:cooldown-until';
+const MAX_WAIT_SECONDS=600;
+
+export function keyConcepts(text) {
+  const matches=String(text||'').toLowerCase().match(/[a-z][a-z'-]{2,}/g)||[];
+  const result=[];
+  for(let word of matches){
+    if(STOP.has(word))continue;
+    if(word.endsWith("'s")) word=word.slice(0,-2);
+    if(!STOP.has(word)&&word.length>=3&&!result.includes(word))result.push(word);
+  }
+  return result;
+}
+export function researchQuery(claim) {
+  const words=keyConcepts(claim);
+  // Use a small AND query. A whole sentence contains overly general verbs
+  // and often finds irrelevant full text rather than the right study.
+  return words.slice(0,3).join(' ');
+}
+function wordsIn(text){
+  const base=keyConcepts(text);
+  const variants=new Set(base);
+  for(const w of base){
+    if(w.length>5 && w.endsWith('ies'))variants.add(w.slice(0,-3)+'y');
+    else if(w.length>6 && w.endsWith('ing'))variants.add(w.slice(0,-3));
+    else if(w.length>5 && w.endsWith('ed'))variants.add(w.slice(0,-2));
+    else if(w.length>5 && w.endsWith('s')&&!/(ss|us|is)$/.test(w))variants.add(w.slice(0,-1));
+  }
+  return variants;
+}
+export function rankTopicalMatches(claim, works, limit=3){
+  const concepts=keyConcepts(claim);
+  const primary=concepts.slice(0,3);
+  // No reliable topical anchor: do not present an unrelated publication.
+  if(!primary.length)return [];
+  const ranked=[];
+  for(const work of works||[]){
+    if(!work?.id||!work?.title)continue;
+    const titleWords=wordsIn(work.title);
+    const abstractWords=wordsIn(work.abstract||'');
+    // Anchor must appear in the article's *title or abstract*. A search hit
+    // based only on OpenAlex keywords/full text is not sufficiently grounded.
+    const hits=primary.filter(w=>titleWords.has(w)||abstractWords.has(w));
+    if(!hits.includes(primary[0]))continue;
+    if(hits.length<Math.min(2,primary.length))continue;
+    const count=concepts.filter(w=>titleWords.has(w)||abstractWords.has(w)).length;
+    const titleHits=concepts.filter(w=>titleWords.has(w)).length;
+    ranked.push({work,score:count+titleHits*2});
+  }
+  ranked.sort((a,b)=>b.score-a.score||String(a.work.id).localeCompare(String(b.work.id)));
+  const seen=new Set();
+  return ranked.map(x=>x.work).filter(x=>!seen.has(x.id)&&seen.add(x.id)).slice(0,limit);
+}
+function throttleError(seconds){
+  const err=new Error('OpenAlex rate limit reached. Please retry later; unsearched claims remain Not searched.');
+  err.code='OPENALEX_RATE_LIMIT';
+  err.retryAfterSeconds=Math.max(1,Math.ceil(seconds));
+  return err;
+}
+async function remainingCooldown(storage,now){
+  if(!storage)return 0;
+  try{const entry=await storage.get(THROTTLE_KEY);const until=Number(entry?.[THROTTLE_KEY]||0);return Math.max(0,until-now());}
+  catch{return 0;}
+}
+export async function searchScientificWorks(claim,normalizeWork,{
+  fetchImpl=fetch,storage=(typeof chrome==='undefined'?null:chrome.storage?.local),
+  now=Date.now
+}={}){
+  const remaining=await remainingCooldown(storage,now);
+  if(remaining>0)throw throttleError(remaining/1000);
+  const query=researchQuery(claim);
+  if(!query)return [];
+  // Restrict search to publication title and abstract, not full-text body.
+  // Request up to 12 candidates but show at most 3 that pass the local filter.
+  const params=new URLSearchParams({
+    'search.title_and_abstract':query,per_page:'12',filter:'has_abstract:true'
+  });
+  const response=await fetchImpl('https://api.openalex.org/works?'+params.toString(),{
+    headers:{Accept:'application/json'}
+  });
+  if(response.status===429){
+    const retry=Number(response.headers?.get?.('Retry-After'));
+    const seconds=Number.isFinite(retry)&&retry>0?Math.min(retry,MAX_WAIT_SECONDS):60;
+    try{await storage?.set({[THROTTLE_KEY]:now()+seconds*1000});}catch{/* keep current error */}
+    throw throttleError(seconds);
+  }
+  if(!response.ok)throw new Error('OpenAlex search failed (HTTP '+response.status+'). Please retry later.');
+  const json=await response.json();
+  const normalized=(json.results||[]).map(normalizeWork).filter(Boolean);
+  return rankTopicalMatches(claim,normalized,3);
+}
