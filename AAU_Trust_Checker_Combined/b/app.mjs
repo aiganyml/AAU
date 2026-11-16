@@ -417,7 +417,7 @@ async function analyzeAnswer(){
     state.claims=candidates.map(c=>c.text);
     state.citationEntries=extractCitations(snapshot.answer,snapshot.links);
     if(changed){state.cache=await loadCache(key);state.errors={};}
-    if(!state.claims.length && !state.citationEntries.length){state.message='No checkable factual claims or citation identifiers were detected in this answer.';return;}
+    if(!state.claims.length && !state.citationEntries.length){state.message='No research-oriented claims or scientific citation identifiers detected. Setup instructions and interface-status messages were skipped.';return;}
     const support=state.claims.length ? await localModelMode() : {mode:'topic-only',reason:'Citation metadata lookup only.'};
     state.aiMode=support.mode;state.aiReason=support.reason;state.message=support.mode==='ai'?support.reason:'';
     // One user click initiates at most six research queries, using claim text only.
