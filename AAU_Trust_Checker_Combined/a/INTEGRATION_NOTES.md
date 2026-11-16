@@ -1,8 +1,8 @@
 # Integration notes for Urmi and the team
 
 Current development branches:
-- Concept A: citation-verification, folder AAU_Trust_Checker_A/
-- Concept B: concept-b, folder AAU_Trust_Checker_B/
+- Concept A: citation-verification, now in AAU_Trust_Checker_Combined/a/
+- Concept B: concept-b, now in AAU_Trust_Checker_Combined/b/
 - Popup/chat: Urmi, React source at the repository root
 
 The team agreed that Urmi will integrate the popup and both concepts. These are integration notes, not a completed integration.
@@ -12,7 +12,7 @@ The team agreed that Urmi will integrate the popup and both concepts. These are 
 - A uses the same structural claim extraction helper as B and collects up to 20 claims.
 - Both select the eight claims most relevant to the question using the identical importance-score formula.
 - A retains its original Evidence Map card layout and the original order of the extracted claims.
-- Regression tests are in AAU_Trust_Checker_A/test/alignment.test.mjs.
+- Regression tests are in AAU_Trust_Checker_Combined/a/test/alignment.test.mjs.
 
 ## Still needed for a fair A/B user study
 1. One shared snapshot and claim list. Extract once and pass identical claims to both concepts.

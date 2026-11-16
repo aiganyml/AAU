@@ -12,6 +12,7 @@ The branch's upstream was removed, so `git push -u origin concept-b` creates a n
 **D2. Concept B is a separate extension folder, `AAU_Trust_Checker_B/`.** (2026-11-12)
 It started as a copy of `AAU_Trust_Checker_A/` and is named "AAU Trust Checker-B" (version 0.1.0). Concept A's folder is never edited from this branch.
 Why: the team agreed to test each concept separately as a full workflow, and separate folders avoid merge conflicts with Aiganym and Urmi.
+Update: both concepts now live in one extension, `AAU_Trust_Checker_Combined/` (`a/` and `b/`); the separate folders were removed.
 
 ## Consistency with Concept A (professor feedback)
 

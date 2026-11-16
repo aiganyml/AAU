@@ -16,7 +16,7 @@ A standalone Chrome Manifest V3 side-panel extension for an HCI project. This fo
 
 ## Install
 1. Chrome → `chrome://extensions` → enable **Developer mode**.
-2. Select **Load unpacked** and choose this `AAU_Trust_Checker_A` folder (the one containing `manifest.json`).
+2. Select **Load unpacked** and choose the `AAU_Trust_Checker_Combined` folder (the one containing `manifest.json`), then pick **Concept A** in the side panel.
 3. Open a completed answer on `chatgpt.com`, preferably one that includes a DOI or linked scientific paper. Open the extension side panel and click **Analyze latest ChatGPT answer**.
 4. Scroll below the claims to **Citations provided by ChatGPT**. A DOI lookup confirms publication metadata only—not that the cited study supports a claim.
 5. To test: ask ChatGPT to cite a journal article with a DOI. Some ChatGPT citation UI elements are not ordinary links and may not be detected.

@@ -1,4 +1,4 @@
-// From AAU_Trust_Checker_A: node --test test/*.test.mjs
+// From AAU_Trust_Checker_Combined/a: node --test test/*.test.mjs
 // These tests ensure Concept A follows Concept B's structural-claim and
 // question-relevance selection behaviour. They do not test Chrome's DOM.
 import test from 'node:test';
