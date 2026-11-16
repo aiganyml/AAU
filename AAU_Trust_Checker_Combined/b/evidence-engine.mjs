@@ -122,11 +122,13 @@ export async function assessSources(claim, sources, modelMode) {
 }
 
 export function statusDisplay(evaluation) {
-  if (!evaluation) return { label: 'Source found · not evaluated', tone: 'neutral' };
+  if (!evaluation) return { label: 'Not assessed', tone: 'neutral' };
+  // Keyword matching alone cannot establish support, contradiction, or limited evidence.
+  // Always show grey before interpreting older cached fallback statuses.
+  if (evaluation.method === 'topic-only' || evaluation.status === 'topic-only') {
+    return { label: 'Topic match only · not assessed', tone: 'neutral' };
+  }
   if (evaluation.status === 'contradicts') return { label: 'Possible contradiction', tone: 'danger' };
   if (evaluation.status === 'limited') return { label: 'Limited evidence', tone: 'warning' };
-  // Concept B (DECISIONS.md D20): a keyword match is not support. Without
-  // Chrome's on-device AI, a matching paper is shown grey, never green.
-  if (evaluation.method === 'topic-only') return { label: 'Topic match only · not assessed', tone: 'neutral' };
   return { label: 'Source found', tone: 'success' };
 }
