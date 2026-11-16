@@ -1,0 +1,4 @@
+/* "Back to options" link shown on top of each concept panel, level with the brand row. */
+.aau-back-to-options { position: absolute; top: 33px; right: 24px; z-index: 5; color: #2864cd; font: 12px/18px Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; text-decoration: none; }
+.aau-back-to-options:hover { text-decoration: underline; }
+.aau-back-to-options:focus-visible { outline: 2px solid #3461c7; outline-offset: 2px; }

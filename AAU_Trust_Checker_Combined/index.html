@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>AAU Trust Checker</title>
+    <link rel="stylesheet" href="chooser.css">
+  </head>
+  <body>
+    <main class="chooser">
+      <div class="brand">
+        <div class="brand-shield"><img src="assets/cc754.svg" alt="" width="21" height="21"></div>
+        <span>AAU Trust Checker</span>
+      </div>
+      <h1>How do you want to check this answer?</h1>
+      <p class="lead">Pick one of the two views below. You can switch at any time.</p>
+
+      <a class="concept-card" data-concept="a" href="a/index.html">
+        <span class="card-top"><span class="tag">Concept A</span><span class="last" hidden>Last viewed</span></span>
+        <strong>Evidence Map</strong>
+        <span class="description">Lists the claims in the answer next to the research papers found for each one.</span>
+        <span class="best"><b>Best for:</b> reading the evidence yourself.</span>
+        <span class="open">Open Concept A ›</span>
+      </a>
+
+      <a class="concept-card" data-concept="b" href="b/index.html">
+        <span class="card-top"><span class="tag">Concept B</span><span class="last" hidden>Last viewed</span></span>
+        <strong>Verification Priority</strong>
+        <span class="description">Highlights the claims in the answer and ranks them, so you know which to check first.</span>
+        <span class="best"><b>Best for:</b> quickly finding what to double-check.</span>
+        <span class="open">Open Concept B ›</span>
+      </a>
+
+      <p class="note">Results come from automatic paper lookups and are a starting point, not scientific verification.</p>
+    </main>
+    <script type="module" src="panel-open.mjs"></script>
+    <script type="module" src="clear-highlights.mjs"></script>
+    <script type="module" src="chooser.mjs"></script>
+  </body>
+</html>

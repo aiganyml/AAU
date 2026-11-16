@@ -352,11 +352,15 @@ function Claim({
 function BrowserChrome({
   example,
   panelOpen,
+  showHint,
   onOpenPanel,
+  onDismissHint,
 }: {
   example: Example;
   panelOpen: boolean;
+  showHint: boolean;
   onOpenPanel: () => void;
+  onDismissHint: () => void;
 }) {
   return (
     <div className="browser-chrome">
@@ -393,15 +397,36 @@ function BrowserChrome({
               : "chatgpt.com/c/academic-sleep"}
           </span>
         </div>
-        <button
-          aria-label={panelOpen ? "AAU Trust Checker is open" : "Open AAU Trust Checker"}
-          className={`extension-button ${panelOpen ? "open" : ""}`}
-          onClick={onOpenPanel}
-          type="button"
-        >
-          <img alt="" height="21" src="/assets/cc754.svg" width="21" />
-          {panelOpen && <span className="extension-dot" />}
-        </button>
+        <div className="extension-anchor">
+          <button
+            aria-describedby={showHint ? "extension-hint" : undefined}
+            aria-label={panelOpen ? "AAU Trust Checker is open" : "Open AAU Trust Checker"}
+            className={`extension-button ${panelOpen ? "open" : ""} ${showHint ? "hinting" : ""}`}
+            onClick={onOpenPanel}
+            title="Verify this answer with AAU Trust Checker"
+            type="button"
+          >
+            <img alt="" height="21" src="/assets/cc754.svg" width="21" />
+            {panelOpen && <span className="extension-dot" />}
+          </button>
+          {showHint && (
+            <div className="extension-hint" id="extension-hint" role="dialog" aria-label="Verify this answer">
+              <button
+                aria-label="Dismiss"
+                className="extension-hint-close"
+                onClick={onDismissHint}
+                type="button"
+              >
+                <Icon name="close" size={14} />
+              </button>
+              <strong>Not sure this answer is right?</strong>
+              <p>Click this icon to check the AI's claims and see the sources behind them.</p>
+              <button className="extension-hint-action" onClick={onOpenPanel} type="button">
+                Verify this answer
+              </button>
+            </div>
+          )}
+        </div>
         <div className="browser-avatar">AU</div>
         <span className="browser-menu">⋮</span>
       </div>
@@ -409,7 +434,13 @@ function BrowserChrome({
   );
 }
 
-function ChatSidebar({ example }: { example: Example }) {
+function ChatSidebar({
+  example,
+  onExampleChange,
+}: {
+  example: Example;
+  onExampleChange: (value: Example) => void;
+}) {
   return (
     <aside className="chat-sidebar">
       <div className="chat-brand"><Icon name="spark" size={20} /></div>
@@ -423,10 +454,18 @@ function ChatSidebar({ example }: { example: Example }) {
         <kbd>⌘ K</kbd>
       </button>
       <div className="history-label">Today</div>
-      <button className={`history-item ${example === 1 ? "selected" : ""}`} type="button">
+      <button
+        className={`history-item ${example === 1 ? "selected" : ""}`}
+        onClick={() => onExampleChange(1)}
+        type="button"
+      >
         Benefits of regular exercise
       </button>
-      <button className={`history-item ${example === 2 ? "selected" : ""}`} type="button">
+      <button
+        className={`history-item ${example === 2 ? "selected" : ""}`}
+        onClick={() => onExampleChange(2)}
+        type="button"
+      >
         Sleep and academic performance
       </button>
       <button className="history-item" type="button">
@@ -452,16 +491,18 @@ function ChatArea({
   ready,
   activeClaim,
   onClaimSelect,
+  onExampleChange,
 }: {
   example: Example;
   verificationActive: boolean;
   ready: boolean;
   activeClaim: ClaimId | null;
   onClaimSelect: (id: ClaimId) => void;
+  onExampleChange: (value: Example) => void;
 }) {
   return (
     <section className="chat-shell">
-      <ChatSidebar example={example} />
+      <ChatSidebar example={example} onExampleChange={onExampleChange} />
       <main className="conversation">
         <div className="conversation-topbar">
           <span>ChatGPT</span>
@@ -1326,87 +1367,76 @@ function ExtensionBrand() {
   );
 }
 
-function SelectionCard({
-  checked,
-  label,
+function ConceptCard({
+  tag,
+  name,
   description,
+  bestFor,
+  current,
   onClick,
 }: {
-  checked: boolean;
-  label: string;
+  tag: string;
+  name: string;
   description: string;
+  bestFor: string;
+  current: boolean;
   onClick: () => void;
 }) {
   return (
     <button
-      aria-pressed={checked}
-      className={`selection-card ${checked ? "selected" : ""}`}
+      className={`concept-card ${current ? "current" : ""}`}
       onClick={onClick}
       type="button"
     >
-      <span className="radio-control">{checked && <span />}</span>
-      <span>
-        <strong>{label}</strong>
-        <small>{description}</small>
+      <span className="concept-card-top">
+        <span className="concept-tag">{tag}</span>
+        {current && <span className="concept-last">Last viewed</span>}
+      </span>
+      <strong>{name}</strong>
+      <span className="concept-description">{description}</span>
+      <span className="concept-best">
+        <b>Best for:</b> {bestFor}
+      </span>
+      <span className="concept-open">
+        Open {tag} <Icon name="back" size={14} />
       </span>
     </button>
   );
 }
 
 function HomePanel({
-  example,
-  concept,
-  onExampleChange,
-  onConceptChange,
-  onContinue,
+  lastConcept,
+  onChoose,
 }: {
-  example: Example;
-  concept: Concept;
-  onExampleChange: (value: Example) => void;
-  onConceptChange: (value: Concept) => void;
-  onContinue: () => void;
+  lastConcept: Concept | null;
+  onChoose: (value: Concept) => void;
 }) {
   return (
     <div className="home-panel">
       <ExtensionBrand />
       <div className="home-intro">
-        <h1>Verify AI-Generated Information</h1>
-        <p>Choose a sample AI response to explore its reliability and supporting evidence.</p>
+        <h1>How do you want to check this answer?</h1>
+        <p>Pick one of the two views below. You can switch at any time.</p>
       </div>
-      <fieldset>
-        <legend>Select a Sample</legend>
-        <SelectionCard
-          checked={example === 1}
-          description="Regular exercise is beneficial for health."
-          label="Example 1"
-          onClick={() => onExampleChange(1)}
+      <div className="concept-list">
+        <ConceptCard
+          bestFor="reading the evidence yourself."
+          current={lastConcept === "A"}
+          description="Lists every claim in the answer next to the source that backs it up."
+          name="Evidence Map"
+          onClick={() => onChoose("A")}
+          tag="Concept A"
         />
-        <SelectionCard
-          checked={example === 2}
-          description="Sleep is wealth."
-          label="Example 2"
-          onClick={() => onExampleChange(2)}
+        <ConceptCard
+          bestFor="quickly finding what to double-check."
+          current={lastConcept === "B"}
+          description="Highlights the claims in the answer and ranks them, so you know which to check first."
+          name="Verification Priority"
+          onClick={() => onChoose("B")}
+          tag="Concept B"
         />
-      </fieldset>
-      <fieldset>
-        <legend>Choose a Verification Interface</legend>
-        <SelectionCard
-          checked={concept === "A"}
-          description="Explore claims and supporting sources."
-          label="Concept A — Evidence Map"
-          onClick={() => onConceptChange("A")}
-        />
-        <SelectionCard
-          checked={concept === "B"}
-          description="Identify which claims need checking first."
-          label="Concept B — Verification Priority"
-          onClick={() => onConceptChange("B")}
-        />
-      </fieldset>
+      </div>
       <div className="home-actions">
-        <button className="continue-button" onClick={onContinue} type="button">
-          Continue
-        </button>
         <p>ⓘ&nbsp;&nbsp;This prototype uses predefined examples and does not perform live fact-checking.</p>
       </div>
     </div>
@@ -1517,9 +1547,8 @@ function TrustPanel({
   view,
   onClose,
   onBackHome,
-  onContinue,
-  onExampleChange,
-  onConceptChange,
+  onChooseConcept,
+  lastConcept,
   ready,
   activeClaim,
   onCardSelect,
@@ -1532,9 +1561,8 @@ function TrustPanel({
   view: PanelView;
   onClose: () => void;
   onBackHome: () => void;
-  onContinue: () => void;
-  onExampleChange: (value: Example) => void;
-  onConceptChange: (value: Concept) => void;
+  onChooseConcept: (value: Concept) => void;
+  lastConcept: Concept | null;
   ready: boolean;
   activeClaim: ClaimId | null;
   onCardSelect: (id: ClaimId) => void;
@@ -1552,15 +1580,9 @@ function TrustPanel({
         </button>
       </div>
       {view === "home" ? (
-        <HomePanel
-          concept={concept}
-          example={example}
-          onConceptChange={onConceptChange}
-          onContinue={onContinue}
-          onExampleChange={onExampleChange}
-        />
+        <HomePanel lastConcept={lastConcept} onChoose={onChooseConcept} />
       ) : concept === "A" ? (
-        <EvidenceMapPanel example={example} onBack={onBackHome} />
+        <EvidenceMapPanel example={example} key={example} onBack={onBackHome} />
       ) : (
         <>
           <div className="panel-header">
@@ -1617,6 +1639,8 @@ export default function App() {
   const [example, setExample] = useState<Example>(1);
   const [concept, setConcept] = useState<Concept>("A");
   const [view, setView] = useState<PanelView>("home");
+  const [lastConcept, setLastConcept] = useState<Concept | null>(null);
+  const [hintDismissed, setHintDismissed] = useState(false);
   const [ready, setReady] = useState(false);
   const [activeClaim, setActiveClaim] = useState<ClaimId | null>(null);
   const [expanded, setExpanded] = useState<Record<1 | 2, boolean>>({
@@ -1649,13 +1673,22 @@ export default function App() {
       <BrowserChrome
         example={example}
         panelOpen={panelOpen}
-        onOpenPanel={() => setPanelOpen(true)}
+        onDismissHint={() => setHintDismissed(true)}
+        onOpenPanel={() => {
+          setPanelOpen(true);
+          setHintDismissed(true);
+        }}
+        showHint={!panelOpen && !hintDismissed}
       />
       <div className="browser-content">
         <ChatArea
           activeClaim={activeClaim}
           example={example}
           onClaimSelect={selectFromChat}
+          onExampleChange={(value) => {
+            setExample(value);
+            setActiveClaim(null);
+          }}
           ready={ready}
           verificationActive={panelOpen && view === "interface" && concept === "B"}
         />
@@ -1668,11 +1701,11 @@ export default function App() {
           onBackHome={() => setView("home")}
           onCardSelect={setActiveClaim}
           onClose={() => setPanelOpen(false)}
-          onConceptChange={setConcept}
-          onContinue={() => setView("interface")}
-          onExampleChange={(value) => {
-            setExample(value);
-            setActiveClaim(null);
+          lastConcept={lastConcept}
+          onChooseConcept={(value) => {
+            setConcept(value);
+            setLastConcept(value);
+            setView("interface");
           }}
           ready={ready}
           setExpanded={setExpanded}

@@ -337,3 +337,33 @@ button:focus-visible { outline: 2px solid #3461c7; outline-offset: 2px; }
 .demo-evidence-placeholder { margin-bottom: 10px; padding: 10px 11px; border: 1px dashed #aebbd0; border-radius: 7px; background: #f7f9fc; }
 .demo-evidence-placeholder strong { color: #385b91; font-size: 9px; text-transform: uppercase; letter-spacing: .04em; }
 .demo-evidence-placeholder p { margin: 5px 0 0; color: #596675; font-size: 9px; line-height: 1.5; }
+
+/* First-run hint on the extension icon. */
+.extension-anchor { position: relative; display: grid; place-items: center; }
+.extension-button.hinting { background: #dce9ff; border-color: #bcd1f4; animation: extension-pulse 1.8s ease-out infinite; }
+@keyframes extension-pulse { 0% { box-shadow: 0 0 0 0 rgba(40, 100, 205, .45); } 100% { box-shadow: 0 0 0 10px rgba(40, 100, 205, 0); } }
+.extension-hint { position: absolute; top: calc(100% + 12px); right: -8px; z-index: 50; width: 250px; padding: 14px 16px 14px; border-radius: 12px; background: #17263c; color: #fff; box-shadow: 0 10px 30px rgba(23, 38, 60, .28); font-family: "Inter:Regular", Inter, sans-serif; text-align: left; }
+.extension-hint::before { content: ""; position: absolute; top: -6px; right: 17px; width: 12px; height: 12px; background: #17263c; transform: rotate(45deg); border-radius: 2px; }
+.extension-hint strong { display: block; padding-right: 20px; font-size: 13px; line-height: 19px; font-weight: 600; }
+.extension-hint p { margin: 6px 0 12px; color: #cfd8e6; font-size: 12px; line-height: 18px; }
+.extension-hint-close { position: absolute; top: 8px; right: 8px; width: 24px; height: 24px; display: grid; place-items: center; border: 0; border-radius: 6px; background: transparent; color: #cfd8e6; cursor: pointer; }
+.extension-hint-close:hover { background: rgba(255, 255, 255, .12); color: #fff; }
+.extension-hint-action { min-height: 32px; padding: 0 14px; border: 0; border-radius: 8px; background: #fff; color: #17263c; font-size: 12px; font-weight: 600; cursor: pointer; }
+.extension-hint-action:hover { background: #e6eefc; }
+@media (prefers-reduced-motion: reduce) { .extension-button.hinting { animation: none; } }
+
+/* Concept chooser in the side panel. */
+.history-item:hover { background: #f0f0f0; }
+.concept-list { display: flex; flex-direction: column; gap: 12px; }
+.concept-card { width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 16px; border: 1px solid #dee5ee; border-radius: 12px; background: #fff; color: #17263c; text-align: left; cursor: pointer; transition: border-color .15s, background .15s, box-shadow .15s; }
+.concept-card:hover { border-color: #2864cd; background: #f2f7ff; box-shadow: 0 2px 10px rgba(40, 100, 205, .12); }
+.concept-card.current { border-color: #9dbbee; }
+.concept-card-top { width: 100%; display: flex; align-items: center; justify-content: space-between; }
+.concept-tag { padding: 2px 8px; border-radius: 999px; background: #e6eefc; color: #2864cd; font-size: 10px; line-height: 16px; font-weight: 600; letter-spacing: .02em; }
+.concept-last { color: #617086; font-size: 10px; }
+.concept-card strong { font-family: "Inter:Semi Bold", Inter, sans-serif; font-size: 16px; line-height: 22px; font-weight: 600; }
+.concept-description { color: #3d4b60; font-size: 12px; line-height: 19px; }
+.concept-best { color: #617086; font-size: 11px; line-height: 18px; }
+.concept-best b { font-weight: 600; color: #3d4b60; }
+.concept-open { display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; color: #2864cd; font-size: 12px; font-weight: 600; }
+.concept-open .icon { transform: rotate(180deg); }
