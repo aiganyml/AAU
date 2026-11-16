@@ -114,7 +114,7 @@ function buildClaimCard(claim,index){
   const body=el('div');body.append(el('strong','','Claim to check'),el('p','',claim));row.append(body);card.append(row);
   const foot=el('div','evidence-card-footer'),line=el('div','claim-status-line');
   const status=claimStatus(claim);line.append(badge(status.label,status.tone),el('small','',state.demo?'Simulated example':'Not independently verified'));
-  if(!state.demo&&state.highlighted?.count){
+  if(!state.demo&&state.highlighted?.numbers?.includes(index+1)){
     const show=el('button','text-action show-in-answer','Show in answer ↗');show.type='button';
     show.addEventListener('click',()=>scrollAnswerTo(index+1));line.append(show);
   }
@@ -202,7 +202,7 @@ async function applyHighlights(){
     const [res]=await chrome.scripting.executeScript({
       target:{tabId:state.tabId},func:pageHighlight,args:[items]
     });
-    state.highlighted={count:res?.result||0,total:items.length};
+    state.highlighted={count:res?.result?.count||0,total:items.length,numbers:res?.result?.numbers||[]};
   }catch{state.highlighted=null;}
   render();
 }
