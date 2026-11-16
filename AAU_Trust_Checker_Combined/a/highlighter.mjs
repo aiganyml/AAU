@@ -139,7 +139,7 @@ export function pageHighlight(items) {
     mark.after(num);
     count++;
   }
-  return count;
+  return { count, numbers:[...lastMark.keys()].map(item=>item.number) };
 }
 
 // Scroll the ChatGPT answer to one highlighted claim and flash it.
