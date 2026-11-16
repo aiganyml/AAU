@@ -30,6 +30,11 @@ export function pageHighlight(items) {
       }`;
     document.head.append(style);
   }
+  // A/B switching: remove marks created by the other concept first.
+  document.querySelectorAll('.aau-a-num').forEach(n => n.remove());
+  document.querySelectorAll('.aau-a-mark').forEach(m => {
+    const parent=m.parentNode; m.replaceWith(...m.childNodes); parent?.normalize();
+  });
   // Remove earlier highlights first.
   document.querySelectorAll('.aau-b-num').forEach(n => n.remove());
   document.querySelectorAll('.aau-b-mark').forEach(m => {
