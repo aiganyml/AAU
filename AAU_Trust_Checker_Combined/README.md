@@ -13,8 +13,8 @@ Both use the same claim extraction, OpenAlex title-and-abstract retrieval, sourc
 2. Enable **Developer mode**, remove/disable any older versions, select **Load unpacked**, and choose the `AAU_Trust_Checker_Combined` folder.
 3. Reload the ChatGPT tab after installing or updating the extension.
 4. Open a completed answer on `chatgpt.com`; click the blue **Verify this answer** launcher (or the toolbar shield).
-5. Choose Concept A or B. The first visit starts analysis automatically; saved results for the *same answer* are reused on switching.
-6. **Check this answer** is available on both the initial start card and above loaded results to rerun the analysis. Return to **Back to options** to switch concepts.
+5. Choose Concept A or B. Each concept first opens its own **separate start screen** with a large blue **Check this answer** button; it does not begin searching until the participant clicks it.
+6. Press **Check this answer** to show saved results for this *same answer* (when available), or to start a fresh OpenAlex search. On the results screen, the blue start button is gone; **Analyze latest ChatGPT answer** is a smaller text action for an explicit refresh. Use **Back to options** to switch concepts.
 7. Click a numbered in-answer highlight to jump to its card; click **Show in answer ↗** on a card to flash the text in ChatGPT.
 
 Only the selected claim sentences go to OpenAlex for research retrieval. A publication match or DOI metadata match **does not prove** the claim. Without on-device Chrome AI the publication evidence stays grey, marked not assessed. Concept B can still assign its independent checking priorities.
