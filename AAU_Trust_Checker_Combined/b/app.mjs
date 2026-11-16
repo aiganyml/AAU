@@ -1,6 +1,7 @@
 import { extractClaims, extractClaimsFromBlocks, normalizeWork, hashClaim, assessmentKey, storageKeyForChat } from './logic.mjs';
 import { assessSources, heuristicAssessment, localModelMode, statusDisplay } from './evidence-engine.mjs';
 import { extractCitations, verifyCitationMetadata, citationLabel } from './citation-checker.mjs';
+import { searchScientificWorks } from '../research-search.mjs';
 import { rankClaims, tierCounts, evidenceStatus, citationWarnings, importanceScore, TIERS } from './priority.mjs';
 import { pageHighlight, pageScrollTo, pageClear } from './highlighter.mjs';
 import { candidateClaims, selectClaimsForSearch } from './claim-selection.mjs';
@@ -340,24 +341,24 @@ async function loadCache(key){
 }
 async function persistCache(){if(state.chatKey)await chrome.storage.local.set({[state.chatKey]:state.cache});}
 async function fetchOpenAlex(claim){
-  const params=new URLSearchParams({search:claim.slice(0,200),per_page:'3',rerank:'true',filter:'has_abstract:true'});
-  const response=await fetch(`https://api.openalex.org/works?${params}`,{headers:{Accept:'application/json'}});
-  if(response.status===429)throw new Error('OpenAlex request limit reached. Retry later.');
-  if(!response.ok)throw new Error(`OpenAlex returned HTTP ${response.status}.`);
-  const data=await response.json();return (data.results||[]).map(normalizeWork).filter(Boolean);
+  return searchScientificWorks(claim,normalizeWork);
 }
 async function analyzeOneClaim(claim,mode,chatKey){
   delete state.errors[claim];render();
+  let status='ok';
   try{
     const sources=await fetchOpenAlex(claim);
-    if(state.chatKey!==chatKey||!state.claims.includes(claim))return;
+    if(state.chatKey!==chatKey||!state.claims.includes(claim))return 'cancelled';
     const results=await assessSources(claim,sources,mode);
-    if(state.chatKey!==chatKey||!state.claims.includes(claim))return;
+    if(state.chatKey!==chatKey||!state.claims.includes(claim))return 'cancelled';
     state.cache.sources[hashClaim(claim)]=sources;
     for(const source of sources)state.cache.evaluations[assessmentKey(claim,source.id)]=results[source.id]||heuristicAssessment(claim,source);
     await persistCache();
-  }catch(error){state.errors[claim]=error?.message||'Search failed';}
-  render();
+  }catch(error){
+    state.errors[claim]=error?.message||'Search failed';
+    status=error?.code==='OPENALEX_RATE_LIMIT'?'rate_limited':'failed';
+  }
+  render();return status;
 }
 async function findAndAssess(claim){
   if(state.busy||!state.chatKey)return;
@@ -388,21 +389,27 @@ async function analyzeAnswer(){
     const work=candidates.length?selectClaimsForSearch(candidates,state.question,8)
       :state.claims.map((claim,i)=>({claim,i,score:importanceScore(claim,state.question).score}))
         .sort((a,b)=>b.score-a.score||a.i-b.i).slice(0,8).map(x=>x.claim);
+    let completed=0, rateLimited=false;
     for(let i=0;i<work.length;i++){
       state.progress=`Searching and checking claim ${i+1} of ${work.length}…`;
-      render();await analyzeOneClaim(work[i],support.mode,key);
+      render();
+      const outcome=await analyzeOneClaim(work[i],support.mode,key);
+      if(outcome==='ok')completed++;
+      if(outcome==='rate_limited'){rateLimited=true;break;}
+      if(outcome==='cancelled')return;
     }
-    // Check identifiers from ChatGPT's own citations, not unrelated articles retrieved by search.
-    for(let i=0;i<state.citationEntries.length;i++){
+    // Avoid additional API calls after the rate limit is reached.
+    let citationsInspected=0;
+    if(!rateLimited)for(let i=0;i<state.citationEntries.length;i++){
       const citation=state.citationEntries[i];
       state.progress='Checking citation '+(i+1)+' of '+state.citationEntries.length+'…';
       render();
       const result=await verifyCitationMetadata(citation);
       if(state.chatKey!==key || state.answerKey!==hashClaim(snapshot.answer))return;
       state.cache.citationChecks[state.answerKey+':'+hashClaim(citation.id)]=result;
-      await persistCache();
+      await persistCache();citationsInspected++;
     }
-    state.message+=' Checked the '+work.length+' most check-worthy claim(s) for your question'+(state.claims.length>work.length?' (of '+state.claims.length+' found)':'')+' and inspected '+state.citationEntries.length+' citation(s).';
+    state.message+=' Completed '+completed+' of '+work.length+' selected claim searches'+(state.claims.length>work.length?' (of '+state.claims.length+' claims found)':'')+' and inspected '+citationsInspected+' citation(s).'+(rateLimited?' OpenAlex rate limit reached; unsearched claims were skipped.':'');
   }catch(error){state.message=error?.message||'Could not analyze ChatGPT. Check site permissions.';}
   finally{state.busy=false;state.progress='';render();await applyHighlights();}
 }
