@@ -413,11 +413,11 @@ async function analyzeAnswer(){
     const key=storageKeyForChat(snapshot.url,snapshot.answer),changed=state.chatKey!==key||state.answer!==snapshot.answer;
     state.chatKey=key;state.answer=snapshot.answer;state.question=snapshot.question;state.answerKey=hashClaim(snapshot.answer);
     // D29–D31: checkable claims from the whole answer; fall back to Concept A's text splitter.
-    const candidates=candidateClaims(snapshot.blocks,snapshot.parts,30);
-    state.claims=candidates.length?candidates.map(c=>c.text):extractClaims(snapshot.answer);
+    const candidates=candidateClaims(snapshot.blocks?.length?snapshot.blocks:[snapshot.answer],snapshot.parts,30);
+    state.claims=candidates.map(c=>c.text);
     state.citationEntries=extractCitations(snapshot.answer,snapshot.links);
     if(changed){state.cache=await loadCache(key);state.errors={};}
-    if(!state.claims.length && !state.citationEntries.length){state.message='No claims or citation identifiers detected.';return;}
+    if(!state.claims.length && !state.citationEntries.length){state.message='No checkable factual claims or citation identifiers were detected in this answer.';return;}
     const support=state.claims.length ? await localModelMode() : {mode:'topic-only',reason:'Citation metadata lookup only.'};
     state.aiMode=support.mode;state.aiReason=support.reason;state.message=support.mode==='ai'?support.reason:'';
     // One user click initiates at most six research queries, using claim text only.
@@ -463,8 +463,8 @@ async function openSavedOrAnalyze(){
     const snapshot=await latestSnapshot();if(!snapshot){await analyzeAnswer();return;}
     if(state.busy||state.answer)return;
     const key=storageKeyForChat(snapshot.url,snapshot.answer),cache=await loadCache(key);
-    const candidates=candidateClaims(snapshot.blocks,snapshot.parts,30);
-    const claims=candidates.length?candidates.map(c=>c.text):extractClaims(snapshot.answer);
+    const candidates=candidateClaims(snapshot.blocks?.length?snapshot.blocks:[snapshot.answer],snapshot.parts,30);
+    const claims=candidates.map(c=>c.text);
     // Nothing cached for this exact answer: the participant explicitly requested a check.
     if(!claims.some(claim=>cache.sources[hashClaim(claim)])){await analyzeAnswer();return;}
     const support=await localModelMode();
