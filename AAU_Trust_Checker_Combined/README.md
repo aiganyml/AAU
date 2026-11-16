@@ -34,3 +34,18 @@ Needs Chrome 116 or newer (the button opens the side panel from the page).
 - `a/index.html`, `b/index.html`: added the **Back to options** link; `a/index.html` also loads `clear-highlights.mjs`.
 - `b/logic.mjs`: Concept B saves its results under its own storage key, so A and B never read each other's saved results.
 - Removed from the copies: each concept's own `manifest.json` and `background.js`, and `b/hint.js`.
+
+
+## Concept A in-answer navigation
+
+Concept A now highlights identified claims in the ChatGPT answer, with numbered markers that jump to the matching Evidence Map card. Each A card also shows **Show in answer** when its text was successfully highlighted, so participants can move in both directions. A uses **evidence-status** colors (red = possible contradiction, yellow = limited, green = preliminary support, grey = not assessed), *not Concept B's priority tiers*. Highlights from one concept are cleared when another concept is opened. The original Evidence Map card styling is retained.
+
+## Research retrieval safety
+
+Both views now use the same title-and-abstract OpenAlex query and a conservative local topical filter, to avoid presenting publications matched only by broad full-text keywords (e.g. a disaster-recovery article for a claim about sleep recovery). A paper not returned by this heuristic has **not** been disproven; the prototype may miss genuinely relevant work. No abstract-based keyword match proves claim support.
+
+On OpenAlex HTTP 429, both views stop further claim searches and show the rate-limit error. A shared local cooldown prevents rapid repeat requests. Requests that fail are **not** presented as successful searches.
+
+When testing this update, click **Analyze latest ChatGPT answer** to refresh results; old cached papers may otherwise still appear.
+
+This remains two concept views with *separate* result storage. A shared A/B evidence cache is a separate integration requirement before the formal comparative user study.
