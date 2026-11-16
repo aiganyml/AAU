@@ -107,7 +107,7 @@ function render() {
     :state.answer?'Research matched to claims. All assessments are preliminary, not fact checks.'
     :'Open a ChatGPT answer and click Analyze. Claims are sent to OpenAlex for search.'));
   const stats=summaryStats(),summary=el('div','evidence-summary');
-  summary.append(badge(`${stats.found} preliminary support`,'success'),badge(`${stats.limited} limited`,'warning'),badge(`${stats.contradicts} possible contradiction`,'danger'));
+  summary.append(badge(`${stats.found} source found`,'success'),badge(`${stats.limited} limited`,'warning'),badge(`${stats.contradicts} possible contradiction`,'danger'));
   if (stats.topicOnly) summary.append(badge(`${stats.topicOnly} not assessed`,'neutral'));
   intro.append(summary);body.append(intro);
   if(state.progress){const progress=el('p','evidence-message',state.progress);progress.setAttribute('role','status');body.append(progress);}
