@@ -302,9 +302,10 @@ async function analyzeAnswer(){
 }
 render();
 
-// Reopening this view (for example after "Back to options") reloads the panel page.
-// Show the saved results for this chat right away instead of an empty panel.
-// Nothing is searched here; pressing Analyze still searches again.
+// Runs when this view opens from the options page (or is reopened after "Back to options").
+// Already checked this chat: show the saved results right away, without searching.
+// Not checked yet: start checking at once, so there is no extra "Check this answer" step.
+// No ChatGPT answer open: the start screen stays, telling the user to open one.
 async function restoreSaved(){
   if(state.busy||state.answer)return;
   try{
@@ -312,7 +313,8 @@ async function restoreSaved(){
     const key=storageKeyForChat(snapshot.url),cache=await loadCache(key);
     const candidates=candidateClaims(snapshot.blocks,snapshot.parts,30);
     const claims=candidates.length?candidates.map(c=>c.text):extractClaims(snapshot.answer);
-    if(!claims.some(claim=>cache.sources[hashClaim(claim)]))return; // this answer was never checked
+    // Never checked: choosing this view on the options page was the go-ahead, so start checking now.
+    if(!claims.some(claim=>cache.sources[hashClaim(claim)])){await analyzeAnswer();return;}
     const support=await localModelMode();
     if(state.busy||state.answer)return;
     Object.assign(state,{chatKey:key,answer:snapshot.answer,question:snapshot.question,answerKey:hashClaim(snapshot.answer),
