@@ -8,7 +8,7 @@ const STOP = new Set(('a an the and or but if by for from of on in at to with wi
   'body bodies people persons person personhood general overall health healthy wellness article study research studies paper '+
   'result results finding findings evidence effects effect impact impacts related associated linked link regular regularly '+
   'recover recovery recovered recovering risk risks strong stronger significant significantly daily time year years '+
-  'such each ways can lead leads leading').split(/\s+/));
+  'such each ways can lead leads leading concept').split(/\s+/));
 const THROTTLE_KEY='aau-openalex:cooldown-until';
 const MAX_WAIT_SECONDS=600;
 
@@ -24,8 +24,9 @@ export function keyConcepts(text) {
 }
 export function researchQuery(claim) {
   const words=keyConcepts(claim);
-  // Use a small AND query. A whole sentence contains overly general verbs
-  // and often finds irrelevant full text rather than the right study.
+  // Require at least two informative English terms; otherwise a vague
+  // fragment such as "Concept A" can match an unrelated book about "concept".
+  if(words.length<2)return '';
   return words.slice(0,3).join(' ');
 }
 function wordsIn(text){
@@ -43,7 +44,7 @@ export function rankTopicalMatches(claim, works, limit=3){
   const concepts=keyConcepts(claim);
   const primary=concepts.slice(0,3);
   // No reliable topical anchor: do not present an unrelated publication.
-  if(!primary.length)return [];
+  if(primary.length<2)return [];
   const ranked=[];
   for(const work of works||[]){
     if(!work?.id||!work?.title)continue;
