@@ -67,3 +67,10 @@ test('do not fetch arbitrary external URLs',async()=>{
   });
   assert.equal(result.status,'unchecked');
 });
+
+test('GitHub pull request is not a scientific citation',()=>{
+  const found=extractCitations('Review https://github.com/aiganyml/AAU/pull/5',[
+    {href:'https://github.com/aiganyml/AAU/pull/5',label:'PR #5'}
+  ]);
+  assert.deepEqual(found,[]);
+});
