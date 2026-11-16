@@ -301,3 +301,24 @@ async function analyzeAnswer(){
   finally{state.busy=false;state.progress='';render();}
 }
 render();
+
+// Reopening this view (for example after "Back to options") reloads the panel page.
+// Show the saved results for this chat right away instead of an empty panel.
+// Nothing is searched here; pressing Analyze still searches again.
+async function restoreSaved(){
+  if(state.busy||state.answer)return;
+  try{
+    const snapshot=await latestSnapshot();if(!snapshot||state.busy||state.answer)return;
+    const key=storageKeyForChat(snapshot.url),cache=await loadCache(key);
+    const candidates=candidateClaims(snapshot.blocks,snapshot.parts,30);
+    const claims=candidates.length?candidates.map(c=>c.text):extractClaims(snapshot.answer);
+    if(!claims.some(claim=>cache.sources[hashClaim(claim)]))return; // this answer was never checked
+    const support=await localModelMode();
+    if(state.busy||state.answer)return;
+    Object.assign(state,{chatKey:key,answer:snapshot.answer,question:snapshot.question,answerKey:hashClaim(snapshot.answer),
+      claims,citationEntries:extractCitations(snapshot.answer,snapshot.links),cache,errors:{},aiMode:support.mode});
+    state.message=support.reason+' Showing your saved results for this chat. Press Analyze to search again.';
+    render();
+  }catch{/* no ChatGPT answer open */}
+}
+restoreSaved();
