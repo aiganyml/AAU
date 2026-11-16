@@ -78,8 +78,8 @@ function render() {
   shield.append(icon);brand.append(shield,el('span','','AAU Trust Checker'));body.append(brand);
 
   const actions=el('div','action-row');
-  const run=el('button','evidence-back',state.busy?'Analyzing…':'Analyze latest ChatGPT answer');
-  run.type='button';run.disabled=state.busy;run.addEventListener('click',analyzeAnswer);actions.append(run);
+  const run=el('button','evidence-back',state.busy?'Analyzing…':'Check this answer');
+  run.type='button';run.disabled=state.busy;run.addEventListener('click',analyzeAnswer);if(state.answer||state.demo)actions.append(run);
   const demo=el('button','evidence-back demo-link',state.demo?'Back to real results':'Preview 3 colors (demo)');
   demo.type='button';demo.disabled=state.busy;
   demo.addEventListener('click',async()=>{state.demo=!state.demo;state.message=state.demo?'DEMO MODE: all three examples and evaluations are simulated, not scientific findings.':'';if(state.demo)await clearHighlights();else if(state.answer)await applyHighlights();render();});actions.append(demo);
@@ -348,7 +348,7 @@ async function analyzeAnswer(){
   try{
     const snapshot=await latestSnapshot();
     if(!snapshot){state.message='Open a ChatGPT conversation with a completed answer first.';return;}
-    const key=storageKeyForChat(snapshot.url),changed=state.chatKey!==key||state.answer!==snapshot.answer;
+    const key=storageKeyForChat(snapshot.url,snapshot.answer),changed=state.chatKey!==key||state.answer!==snapshot.answer;
     state.chatKey=key;state.answer=snapshot.answer;state.question=snapshot.question;state.answerKey=hashClaim(snapshot.answer);
     // Same claims as Concept B (b/claim-selection.mjs, D29–D31): drop advice and lead-ins,
     // keep checkable claims from every part of the answer. Falls back to A's text splitter.
@@ -396,7 +396,7 @@ async function restoreSaved(){
   if(state.busy||state.answer)return;
   try{
     const snapshot=await latestSnapshot();if(!snapshot||state.busy||state.answer)return;
-    const key=storageKeyForChat(snapshot.url),cache=await loadCache(key);
+    const key=storageKeyForChat(snapshot.url,snapshot.answer),cache=await loadCache(key);
     const candidates=candidateClaims(snapshot.blocks,snapshot.parts,30);
     const claims=candidates.length?candidates.map(c=>c.text):extractClaims(snapshot.answer);
     // Never checked: choosing this view on the options page was the go-ahead, so start checking now.
