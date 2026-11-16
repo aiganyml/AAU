@@ -17,6 +17,8 @@ Both use the same claim extraction, OpenAlex title-and-abstract retrieval, sourc
 6. Press **Check this answer** to show saved results for this *same answer* (when available), or to start a fresh OpenAlex search. On the results screen, the blue start button is gone; **Analyze latest ChatGPT answer** is a smaller text action for an explicit refresh. Use **Back to options** to switch concepts.
 7. Click a numbered in-answer highlight to jump to its card; click **Show in answer ↗** on a card to flash the text in ChatGPT.
 
+The shared claim filter skips setup instructions, grammar corrections, and status reports about the extension (including PR and button descriptions), while retaining empirical research claims. This is a heuristic, not a complete fact-versus-instruction classifier. Claims with too little meaningful English search terminology do not trigger OpenAlex; generic GitHub pull-request links are not scientific citations.
+
 Only the selected claim sentences go to OpenAlex for research retrieval. A publication match or DOI metadata match **does not prove** the claim. Without on-device Chrome AI the publication evidence stays grey, marked not assessed. Concept B can still assign its independent checking priorities.
 
 ## Code map
