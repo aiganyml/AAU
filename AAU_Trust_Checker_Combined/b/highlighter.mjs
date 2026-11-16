@@ -16,7 +16,7 @@ export function pageHighlight(items) {
       .aau-b-mark[data-tier="source-found"] { background: #e7f5ec; box-shadow: inset 0 -2px #3aa36a; }
       .aau-b-mark[data-tier="pending"] { background: #edf0f4; }
       .aau-b-mark:hover { filter: brightness(.96); }
-      .aau-b-mark.aau-b-flash { outline-color: #2864cd; }
+      .aau-b-mark.aau-b-flash { outline: 3px solid #2864cd !important; outline-offset: 2px; background: #b9d8ff !important; box-shadow: 0 0 0 3px rgba(40,100,205,.20); }
       .aau-b-num { font-size: .68em; font-weight: 700; margin-left: 2px; padding: 0 4px; border-radius: 8px; color: #fff; vertical-align: super; line-height: 1; cursor: pointer; }
       .aau-b-num[data-tier="check-first"] { background: #d64541; }
       .aau-b-num[data-tier="consider"] { background: #b77d00; }
@@ -139,7 +139,7 @@ export function pageHighlight(items) {
     mark.after(num);
     count++;
   }
-  return count;
+  return { count, numbers: [...lastMark.keys()].map(item=>item.number) };
 }
 
 // Scroll the ChatGPT answer to one highlighted claim and flash it.
@@ -147,8 +147,9 @@ export function pageScrollTo(number) {
   const marks = [...document.querySelectorAll(`.aau-b-mark[data-aau-b-number="${number}"]`)];
   if (!marks.length) return false;
   marks[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
-  marks.forEach(m => m.classList.add('aau-b-flash'));
-  setTimeout(() => marks.forEach(m => m.classList.remove('aau-b-flash')), 1600);
+  // Make the selected passage visibly flash even when it is already on screen.
+  marks.forEach(m => { m.classList.remove('aau-b-flash'); void m.offsetWidth; m.classList.add('aau-b-flash'); });
+  setTimeout(() => marks.forEach(m => m.classList.remove('aau-b-flash')), 2200);
   return true;
 }
 
