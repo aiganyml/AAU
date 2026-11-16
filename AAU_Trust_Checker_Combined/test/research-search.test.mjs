@@ -48,3 +48,16 @@ test('no meaningful topic yields no API calls',async()=>{
   });
   assert.deepEqual(result,[]);
 });
+
+test('project UI description must not retrieve a vaguely matching book', async () => {
+  const technical = 'Concept A и B определили одинаковые 3 утверждения.';
+  const unrelated = {id:'W-CONCEPT',title:'The Concept of Mind',abstract:'The philosophical concept of mind and thought.'};
+  assert.equal(researchQuery(technical), '');
+  assert.deepEqual(rankTopicalMatches(technical,[unrelated]),[]);
+  let count=0;
+  const result=await searchScientificWorks(technical,x=>x,{
+    storage:null,fetchImpl:async()=>{count++;throw Error('should not request OpenAlex')}
+  });
+  assert.equal(count,0);
+  assert.deepEqual(result,[]);
+});
