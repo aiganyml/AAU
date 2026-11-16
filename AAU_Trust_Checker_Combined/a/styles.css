@@ -89,3 +89,12 @@ button:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid
 .text-action.show-in-answer:focus-visible { outline:2px solid #2864cd; outline-offset:2px; }
 .claim-highlight-hint { font-size:10px; line-height:1.5; color:#586b85; margin:6px 0; }
 .evidence-card.card-flash { outline:2px solid #2864cd; outline-offset:2px; }
+
+/* Same first-step action card as Concept B, requested for Concept A. */
+.empty-start { display:flex; flex-direction:column; align-items:flex-start; gap:8px; padding:16px; border:1px solid #dee5ee; border-radius:10px; background:#f7f9fc; }
+.empty-start strong { font-size:13px; }
+.empty-start p { margin:0; color:#41546c; font-size:11px; line-height:16px; }
+.empty-start small { color:#617086; font-size:9px; }
+.start-button { padding:9px 16px; border:0; border-radius:8px; background:#2864cd; color:#fff; font-size:12px; font-weight:600; cursor:pointer; }
+.start-button:hover { background:#1f53b0; }
+.start-button:disabled { opacity:.6; cursor:wait; }
