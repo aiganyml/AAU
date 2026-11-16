@@ -1,10 +1,9 @@
 // "Verify this answer" button shown on chatgpt.com.
 // It sits inside the page, so the user does not have to find the toolbar shield:
 // clicking it opens the side panel with the Concept A / Concept B choice.
-// Visible whenever the conversation has an answer and the side panel is closed.
+// Visible whenever the conversation has an answer, even if the side panel was previously opened.
 (() => {
   if (window.__aauLauncher) return; window.__aauLauncher = true;
-  const OPENED_KEY = 'aau-trust-checker:hint-done'; // written by panel-open.mjs each time the panel opens
   const ANSWER = '[data-markdown-text-style="assistant-message"], [data-message-author-role="assistant"]';
 
   const host = document.createElement('div');
@@ -33,29 +32,16 @@
     </button>`;
   const button = shadow.querySelector('button');
 
-  let panelOpen = false;
   const alive = () => { try { return Boolean(chrome.runtime?.id); } catch { return false; } };
   const hasAnswer = () => Boolean(document.querySelector(ANSWER)) || location.pathname.startsWith('/c/');
-  const update = () => { button.hidden = panelOpen || !hasAnswer(); };
+  // Do not infer visibility from a message sent by the side panel: Chrome may
+  // keep the panel context alive after the user closes it, leaving the button
+  // permanently hidden. Always allow users to reopen the checker.
+  const update = () => { button.hidden = !hasAnswer(); };
 
   button.addEventListener('click', () => {
     if (!alive()) return;
     chrome.runtime.sendMessage({ type: 'aau-open-panel' }).catch(() => {});
-    panelOpen = true; update();
-  });
-
-  // Ask the side panel whether it is open (panel-open.mjs answers; no answer means closed).
-  async function checkPanel() {
-    if (!alive()) { clearInterval(timer); observer.disconnect(); host.remove(); return; } // extension was reloaded
-    if (document.visibilityState !== 'visible') return;
-    try { panelOpen = (await chrome.runtime.sendMessage({ type: 'aau-panel-open?' })) === true; }
-    catch { panelOpen = false; }
-    update();
-  }
-  const timer = setInterval(checkPanel, 1500);
-  document.addEventListener('visibilitychange', checkPanel);
-  chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === 'local' && changes[OPENED_KEY]) { panelOpen = true; update(); }
   });
 
   // Show the button as soon as an answer appears in the conversation.
@@ -67,5 +53,5 @@
   observer.observe(document.documentElement, { childList: true, subtree: true });
 
   document.documentElement.append(host);
-  checkPanel();
+  update();
 })();
