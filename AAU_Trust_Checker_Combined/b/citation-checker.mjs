@@ -1,7 +1,9 @@
 // Inspect citation identifiers from the *latest* ChatGPT answer.
 // Finding a publication in OpenAlex is not proof that it supports any claim.
 const MAX_CITATIONS = 12;
-const SKIP_HOSTS = new Set(['chatgpt.com','chat.openai.com','openai.com']);
+const SKIP_HOSTS = new Set(['chatgpt.com','chat.openai.com','openai.com',
+  'github.com','www.github.com','gitlab.com','www.gitlab.com',
+  'chromewebstore.google.com']);
 
 function normalizedUrl(raw) {
   try {
