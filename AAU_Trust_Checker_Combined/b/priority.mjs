@@ -24,7 +24,7 @@ export function evidenceStatus(sources, evaluations) {
   if (tones.some(t => t === 'neutral')) return { key: 'partial', label: 'Partially assessed', tone: 'neutral' };
   if (tones.every(t => t === 'warning')) return { key: 'limited', label: 'Limited evidence', tone: 'warning' };
   if (tones.some(t => t === 'warning')) return { key: 'mixed', label: 'Mixed / limited evidence', tone: 'warning' };
-  if (tones.every(t => t === 'success')) return { key: 'found', label: 'Preliminary support found', tone: 'success' };
+  if (tones.every(t => t === 'success')) return { key: 'found', label: 'Source found', tone: 'success' };
   return { key: 'not-assessed', label: 'Not assessed', tone: 'neutral' };
 }
 
