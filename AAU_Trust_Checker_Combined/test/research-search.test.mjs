@@ -1,27 +1,31 @@
 // Run with node --test AAU_Trust_Checker_Combined/test/research-search.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { researchQuery, searchScientificWorks } from '../research-search.mjs';
+import { researchQuery, rankTopicalMatches, searchScientificWorks } from '../research-search.mjs';
 
 const claim='Getting enough sleep helps your body recover, supports your immune system, and helps you focus.';
 const related={id:'W1',title:'Sleep and the immune system',abstract:'Sleep and immune responses are related.'};
 const disaster={id:'W2',title:'How to Help Your Community Recover from Disaster',abstract:'Emergency disaster management and planning.'};
 const oneTerm={id:'W3',title:'Sleep in athletes',abstract:'Sleep can assist recovery after an event.'};
 
-test('search sends the first 200 characters and preserves OpenAlex ranking',async()=>{
-  const longClaim=claim.repeat(4);
-  const found=await searchScientificWorks(longClaim,x=>x,{
+test('sleep query omits generic verbs such as recover',()=>{
+  assert.equal(researchQuery(claim),'sleep immune system');
+});
+test('rejects unrelated disaster-recovery study even if OpenAlex returns it',()=>{
+  const hits=rankTopicalMatches(claim,[disaster,oneTerm,related],3);
+  assert.deepEqual(hits.map(h=>h.id),['W1']);
+});
+test('search is restricted to title/abstract and filters results conservatively',async()=>{
+  let requested='';
+  const found=await searchScientificWorks(claim,x=>x,{
     fetchImpl:async url=>{
-      const params=new URL(url).searchParams;
-      assert.equal(params.get('search'),longClaim.slice(0,200));
-      assert.equal(params.get('rerank'),'true');
-      assert.equal(params.get('per_page'),'3');
-      assert.equal(params.get('filter'),'has_abstract:true');
-      return {ok:true,status:200,json:async()=>({results:[oneTerm,related,disaster]})};
+      requested=url;
+      return {ok:true,status:200,json:async()=>({results:[related,disaster,oneTerm]})};
     },
     storage:null
   });
-  assert.deepEqual(found.map(x=>x.id),['W3','W1','W2']);
+  assert.equal(new URL(requested).searchParams.get('search.title_and_abstract'),'sleep immune system');
+  assert.deepEqual(found.map(x=>x.id),['W1']);
 });
 test('rate limit stops follow-up API requests during cooldown',async()=>{
   let requests=0;
@@ -47,7 +51,9 @@ test('no meaningful topic yields no API calls',async()=>{
 
 test('project UI description must not retrieve a vaguely matching book', async () => {
   const technical = 'Concept A и B определили одинаковые 3 утверждения.';
+  const unrelated = {id:'W-CONCEPT',title:'The Concept of Mind',abstract:'The philosophical concept of mind and thought.'};
   assert.equal(researchQuery(technical), '');
+  assert.deepEqual(rankTopicalMatches(technical,[unrelated]),[]);
   let count=0;
   const result=await searchScientificWorks(technical,x=>x,{
     storage:null,fetchImpl:async()=>{count++;throw Error('should not request OpenAlex')}
