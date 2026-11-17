@@ -27,7 +27,41 @@ export function researchQuery(claim) {
   // Require at least two informative English terms; otherwise a vague
   // fragment such as "Concept A" can match an unrelated book about "concept".
   if(words.length<2)return '';
-  return String(claim).trim().slice(0,200);
+  return words.slice(0,3).join(' ');
+}
+function wordsIn(text){
+  const base=keyConcepts(text);
+  const variants=new Set(base);
+  for(const w of base){
+    if(w.length>5 && w.endsWith('ies'))variants.add(w.slice(0,-3)+'y');
+    else if(w.length>6 && w.endsWith('ing'))variants.add(w.slice(0,-3));
+    else if(w.length>5 && w.endsWith('ed'))variants.add(w.slice(0,-2));
+    else if(w.length>5 && w.endsWith('s')&&!/(ss|us|is)$/.test(w))variants.add(w.slice(0,-1));
+  }
+  return variants;
+}
+export function rankTopicalMatches(claim, works, limit=3){
+  const concepts=keyConcepts(claim);
+  const primary=concepts.slice(0,3);
+  // No reliable topical anchor: do not present an unrelated publication.
+  if(primary.length<2)return [];
+  const ranked=[];
+  for(const work of works||[]){
+    if(!work?.id||!work?.title)continue;
+    const titleWords=wordsIn(work.title);
+    const abstractWords=wordsIn(work.abstract||'');
+    // Anchor must appear in the article's *title or abstract*. A search hit
+    // based only on OpenAlex keywords/full text is not sufficiently grounded.
+    const hits=primary.filter(w=>titleWords.has(w)||abstractWords.has(w));
+    if(!hits.includes(primary[0]))continue;
+    if(hits.length<Math.min(2,primary.length))continue;
+    const count=concepts.filter(w=>titleWords.has(w)||abstractWords.has(w)).length;
+    const titleHits=concepts.filter(w=>titleWords.has(w)).length;
+    ranked.push({work,score:count+titleHits*2});
+  }
+  ranked.sort((a,b)=>b.score-a.score||String(a.work.id).localeCompare(String(b.work.id)));
+  const seen=new Set();
+  return ranked.map(x=>x.work).filter(x=>!seen.has(x.id)&&seen.add(x.id)).slice(0,limit);
 }
 function throttleError(seconds){
   const err=new Error('OpenAlex rate limit reached. Please retry later; unsearched claims remain Not searched.');
@@ -48,8 +82,10 @@ export async function searchScientificWorks(claim,normalizeWork,{
   if(remaining>0)throw throttleError(remaining/1000);
   const query=researchQuery(claim);
   if(!query)return [];
+  // Restrict search to publication title and abstract, not full-text body.
+  // Request up to 12 candidates but show at most 3 that pass the local filter.
   const params=new URLSearchParams({
-    search:query,per_page:'3',rerank:'true',filter:'has_abstract:true'
+    'search.title_and_abstract':query,per_page:'12',filter:'has_abstract:true'
   });
   const response=await fetchImpl('https://api.openalex.org/works?'+params.toString(),{
     headers:{Accept:'application/json'}
@@ -63,5 +99,5 @@ export async function searchScientificWorks(claim,normalizeWork,{
   if(!response.ok)throw new Error('OpenAlex search failed (HTTP '+response.status+'). Please retry later.');
   const json=await response.json();
   const normalized=(json.results||[]).map(normalizeWork).filter(Boolean);
-  return normalized.slice(0,3);
+  return rankTopicalMatches(claim,normalized,3);
 }
