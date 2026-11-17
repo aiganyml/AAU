@@ -4,7 +4,6 @@ import { candidateClaims, selectClaimsForSearch as selectCheckworthyClaims } fro
 import { assessSources, heuristicAssessment, localModelMode, statusDisplay } from './evidence-engine.mjs';
 import { extractCitations, verifyCitationMetadata, citationLabel } from './citation-checker.mjs';
 import { searchScientificWorks } from '../research-search.mjs';
-import { rankClaims, tierCounts } from '../b/priority.mjs';
 import { pageHighlight, pageScrollTo, pageClear } from './highlighter.mjs';
 
 const root = document.querySelector('#root');
@@ -58,6 +57,20 @@ function claimStatus(claim) {
   if (statuses.every(s => s.tone === 'success')) return { label:'Source found', tone:'success' };
   return { label:'Not assessed', tone:'neutral' };
 }
+function summaryStats() {
+  const claims = visibleClaims();
+  let found=0, limited=0, contradicts=0, topicOnly=0;
+  claims.forEach(claim => {
+    const sources = sourceList(claim);
+    if (!sources?.length) return;
+    const tone = claimStatus(claim).tone;
+    if (tone==='success') found++;
+    if (tone==='warning') limited++;
+    if (tone==='danger') contradicts++;
+    if (tone==='neutral') topicOnly++;
+  });
+  return { total:claims.length, found, limited, contradicts, topicOnly };
+}
 function render() {
   const panel=el('aside','trust-panel'), body=el('section','evidence-panel'); panel.append(body);
   const brand=el('div','extension-brand'), shield=el('div','panel-shield'), icon=el('img');
@@ -88,19 +101,13 @@ function render() {
   intro.append(el('p','',state.demo?'Illustrative examples only — NOT real scientific verification.'
     :state.answer?'Research matched to claims. All assessments are preliminary, not fact checks.'
     :'Open a ChatGPT answer and click Analyze. Claims are sent to OpenAlex for search.'));
-  const claims=visibleClaims();
-  const counts=tierCounts(rankClaims({
-    claims, question: state.demo ? '' : state.question,
-    getSources: sourceList, getEvaluation: evaluation,
-    aiRan: !state.demo && state.aiMode === 'ai',
-  }));
-  const summary=el('div','evidence-summary priority-summary');
-  summary.append(badge(`${counts['check-first']} check first`,'danger'),badge(`${counts.consider} consider`,'warning'),badge(`${counts['source-found']} source found`,'success'));
-if(counts.pending)  summary.append(badge(`${counts.pending} not checked yet`,'neutral'));
+  const stats=summaryStats(),summary=el('div','evidence-summary');
+  summary.append(badge(`${stats.found} source found`,'success'),badge(`${stats.limited} limited`,'warning'),badge(`${stats.contradicts} possible contradiction`,'danger'));
+  if (stats.topicOnly) summary.append(badge(`${stats.topicOnly} not assessed`,'neutral'));
   intro.append(summary);body.append(intro);
   if(state.progress){const progress=el('p','evidence-message',state.progress);progress.setAttribute('role','status');body.append(progress);}
   if(state.message){const msg=el('p','evidence-message',state.message);msg.setAttribute('role','status');body.append(msg);}
-  body.append(el('h2','claims-heading',`Key claims and sources · ${claims.length} claims  ⓘ`));
+  body.append(el('h2','claims-heading',`Key claims and sources · ${stats.total} claims  ⓘ`));
   if(!state.demo&&state.answer&&state.highlighted?.count) body.append(el('p','claim-highlight-hint','Claims are highlighted in the ChatGPT answer. Click a highlight to jump to its evidence card.'));
   const list=el('div','evidence-list');
   if(!visibleClaims().length) list.append(el('p','evidence-empty','No candidate claims detected; short or complex answers may be missed by this prototype.'));
