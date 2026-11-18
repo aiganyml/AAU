@@ -5,6 +5,9 @@ import { readFileSync } from 'node:fs';
 import { evidenceStatus, importanceScore, rankClaims, tierCounts, citationWarnings } from '../priority.mjs';
 import { statusDisplay, heuristicAssessment } from '../evidence-engine.mjs';
 
+import { storageKeyForChat as storageKeyA } from '../../a/logic.mjs';
+import { storageKeyForChat as storageKeyB } from '../logic.mjs';
+
 const src = (id, abstract = 'An abstract about the topic.') => ({ id, title: 'Paper ' + id, abstract });
 const ev = (status, method = 'on-device-ai', reason = '') => ({ status, method, reason });
 
@@ -109,7 +112,7 @@ test('without on-device AI, a keyword match is grey "Topic match only", never gr
   const topic = { status: 'found', method: 'topic-only', reason: '' };
   assert.equal(statusDisplay(topic).tone, 'neutral');
   const status = evidenceStatus([src('1'), src('2')], [topic, topic]);
-  assert.equal(status.label, 'Topic match only');
+  assert.equal(status.label, 'Topic match only · not assessed');
   const ranked = rankClaims({
     claims: ['Sleep makes grades better for many students.'], question: '',
     getSources: () => [src('1'), src('2')], getEvaluation: () => topic,
@@ -143,4 +146,23 @@ test('real ChatGPT answer: headings and source chips never become claims', () =>
   assert.ok(claims.includes('Physical recovery: During sleep, the body repairs tissues and supports cellular recovery.'));
   assert.ok(claims.includes('Chronic sleep deprivation is associated with a higher risk of anxiety and depression.'));
   assert.ok(claims.length <= 10);
+});
+
+test('mixed assessed and unassessed sources stay neutral in both concepts', () => {
+  const sources=[src('1'),src('2')];
+  const evaluations=[ev('found'),ev('found','topic-only')];
+  const a=conceptAClaimStatus()(statusDisplay,()=>sources,(_,source)=>evaluations[sources.indexOf(source)])('claim');
+  const b=evidenceStatus(sources,evaluations);
+  assert.equal(b.label,'Partially assessed');
+  assert.equal(b.label,a.label);
+  assert.equal(b.tone,a.tone);
+  const ranked=rankClaims({claims:['This paper compares exercise and physical fitness in adults.'],
+    question:'',getSources:()=>sources,getEvaluation:(_,source)=>evaluations[sources.indexOf(source)]});
+  assert.notEqual(ranked[0].tier,'source-found');
+});
+test('A and B read exactly the same cache for the same ChatGPT answer',()=>{
+  const url='https://chatgpt.com/c/test-123';
+  const answer='Sleep is associated with memory consolidation.';
+  assert.equal(storageKeyA(url,answer),storageKeyB(url,answer));
+  assert.notEqual(storageKeyA(url,answer),storageKeyB(url,'Another answer in the same chat.'));
 });

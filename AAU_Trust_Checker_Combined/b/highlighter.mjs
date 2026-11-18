@@ -16,7 +16,7 @@ export function pageHighlight(items) {
       .aau-b-mark[data-tier="source-found"] { background: #e7f5ec; box-shadow: inset 0 -2px #3aa36a; }
       .aau-b-mark[data-tier="pending"] { background: #edf0f4; }
       .aau-b-mark:hover { filter: brightness(.96); }
-      .aau-b-mark.aau-b-flash { outline-color: #2864cd; }
+      .aau-b-mark.aau-b-flash { outline: 3px solid #2864cd !important; outline-offset: 2px; background: #b9d8ff !important; box-shadow: 0 0 0 3px rgba(40,100,205,.20); }
       .aau-b-num { font-size: .68em; font-weight: 700; margin-left: 2px; padding: 0 4px; border-radius: 8px; color: #fff; vertical-align: super; line-height: 1; cursor: pointer; }
       .aau-b-num[data-tier="check-first"] { background: #d64541; }
       .aau-b-num[data-tier="consider"] { background: #b77d00; }
@@ -30,6 +30,11 @@ export function pageHighlight(items) {
       }`;
     document.head.append(style);
   }
+  // A/B switching: remove marks created by the other concept first.
+  document.querySelectorAll('.aau-a-num').forEach(n => n.remove());
+  document.querySelectorAll('.aau-a-mark').forEach(m => {
+    const parent=m.parentNode; m.replaceWith(...m.childNodes); parent?.normalize();
+  });
   // Remove earlier highlights first.
   document.querySelectorAll('.aau-b-num').forEach(n => n.remove());
   document.querySelectorAll('.aau-b-mark').forEach(m => {
@@ -134,16 +139,40 @@ export function pageHighlight(items) {
     mark.after(num);
     count++;
   }
-  return count;
+  return { count, numbers: [...lastMark.keys()].map(item=>item.number) };
 }
 
 // Scroll the ChatGPT answer to one highlighted claim and flash it.
 export function pageScrollTo(number) {
+  // The ChatGPT answer may already be visible. Scroll AND clearly flash its text.
   const marks = [...document.querySelectorAll(`.aau-b-mark[data-aau-b-number="${number}"]`)];
   if (!marks.length) return false;
-  marks[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
-  marks.forEach(m => m.classList.add('aau-b-flash'));
-  setTimeout(() => marks.forEach(m => m.classList.remove('aau-b-flash')), 1600);
+  const target = marks[0];
+  target.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+  // Apply a temporary inline highlight, independent of old injected stylesheet
+  // versions that may remain in the tab after an extension reload.
+  marks.forEach(mark => {
+    const previous = {
+      outline: mark.style.getPropertyValue('outline'),
+      outlinePriority: mark.style.getPropertyPriority('outline'),
+      background: mark.style.getPropertyValue('background-color'),
+      backgroundPriority: mark.style.getPropertyPriority('background-color'),
+      shadow: mark.style.getPropertyValue('box-shadow'),
+      shadowPriority: mark.style.getPropertyPriority('box-shadow'),
+    };
+    mark.style.setProperty('outline', '3px solid #145ac9', 'important');
+    mark.style.setProperty('background-color', '#8ec5ff', 'important');
+    mark.style.setProperty('box-shadow', '0 0 0 4px rgba(20,90,201,.28)', 'important');
+    setTimeout(() => {
+      if (!mark.isConnected) return;
+      if (previous.outline) mark.style.setProperty('outline', previous.outline, previous.outlinePriority);
+      else mark.style.removeProperty('outline');
+      if (previous.background) mark.style.setProperty('background-color', previous.background, previous.backgroundPriority);
+      else mark.style.removeProperty('background-color');
+      if (previous.shadow) mark.style.setProperty('box-shadow', previous.shadow, previous.shadowPriority);
+      else mark.style.removeProperty('box-shadow');
+    }, 2500);
+  });
   return true;
 }
 

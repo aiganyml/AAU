@@ -1,39 +1,39 @@
 # AAU Trust Checker (combined)
 
-One Chrome extension that contains both concepts, for the user study:
+One Chrome extension with two interfaces for the HCI comparison:
 
-- **Concept A, Evidence Map** (`a/`)
-- **Concept B, Verification Priority** (`b/`)
+- **Concept A — Evidence Map:** numbered claims, candidate research papers, and preliminary evidence labels.
+- **Concept B — Verification Priority:** the *same* claims and research records, presented by checking priority.
 
-This folder is the only copy of both concepts. They started as two separate extensions; the edits made when combining them are listed below.
+Both use the same claim extraction, OpenAlex title-and-abstract retrieval, source assessments, DOI metadata checks and **shared per-answer Chrome storage**. Concept B's original red / yellow / green priority design is unchanged. Priority is a recommendation for *what to check first*, not evidence certainty.
 
-## How it works for a participant
-1. On chatgpt.com, once there is an answer, a blue **Verify this answer** button appears at the bottom right of the page.
-2. Clicking it (or the blue shield in the toolbar) opens the side panel with two cards: Concept A and Concept B, each with a short description.
-3. Clicking a card opens that concept. **Back to options** (top right) returns to the two cards.
+## Install and use
 
-The button hides while the side panel is open and comes back when it is closed, including after a page refresh.
+1. Download the `a-uses-b-claim-selection` branch ZIP, unzip it and open `chrome://extensions` in Chrome.
+2. Enable **Developer mode**, remove/disable any older versions, select **Load unpacked**, and choose the `AAU_Trust_Checker_Combined` folder.
+3. Reload the ChatGPT tab after installing or updating the extension.
+4. Open a completed answer on `chatgpt.com`; click the blue **Verify this answer** launcher (or the toolbar shield).
+5. Choose Concept A or B to check the latest ChatGPT answer. Saved results for the same answer open immediately when available.
+6. Use **Analyze latest ChatGPT answer** to refresh the results and **Back to options** to switch concepts.
+7. Click a numbered in-answer highlight to jump to its card; click **Show in answer ↗** on a card to flash the text in ChatGPT.
 
-## Install
-1. Open `chrome://extensions` and turn on **Developer mode**.
-2. If an older separate Concept A or Concept B extension is still loaded in Chrome, remove it, so only one shield shows.
-3. Click **Load unpacked** and choose this `AAU_Trust_Checker_Combined` folder.
-4. Pin **AAU Trust Checker** from the puzzle-piece menu.
+The shared claim filter skips setup instructions, grammar corrections, and status reports about the extension (including PR and button descriptions), while retaining empirical research claims. This is a heuristic, not a complete fact-versus-instruction classifier. Claims with too little meaningful English search terminology do not trigger OpenAlex; generic GitHub pull-request links are not scientific citations.
 
-Needs Chrome 116 or newer (the button opens the side panel from the page).
+Only the selected claim sentences go to OpenAlex for research retrieval. A publication match or DOI metadata match **does not prove** the claim. Without on-device Chrome AI the publication evidence stays grey, marked not assessed. Concept B can still assign its independent checking priorities.
 
-## What was added around the concepts
-- `manifest.json`, `background.js`: one extension, one icon; the background script opens the side panel when the page button is clicked.
-- `index.html`, `chooser.css`, `chooser.mjs`: the screen with the two concept cards.
-- `launcher.js`: the **Verify this answer** button on chatgpt.com (replaces Concept B's toolbar hint).
-- `panel-open.mjs`: tells that button when the side panel is open.
-- `nav.css`: the **Back to options** link.
-- `clear-highlights.mjs`: removes Concept B's in-page highlights when the panel shows the chooser or Concept A.
+## Code map
 
-## Edits made to the concepts when combining
-- `a/index.html`, `b/index.html`: added the **Back to options** link; `a/index.html` also loads `clear-highlights.mjs`.
-- `b/logic.mjs`: Concept B saves its results under its own storage key, so A and B never read each other's saved results.
-- Removed: each concept's own `manifest.json` and `background.js`, and Concept B's toolbar hint script.
+- `index.html`, `chooser.mjs`, `launcher.js`, `panel-open.mjs`, `background.js`: launcher, panel and concept selection.
+- `a/`: Evidence Map cards and claim highlighting.
+- `b/`: Verification Priority cards, priority colors, and shared claim selector (`b/claim-selection.mjs`).
+- `research-search.mjs`: shared OpenAlex search with topical filtering and persistent 429 cooldown.
+- `a/logic.mjs`, `b/logic.mjs`: identical storage keys keyed to the conversation pathname **and full answer hash**. A/B read and write the same sources, evaluations and citation checks.
+- `clear-highlights.mjs`: cleans both sets of marks when visiting the concept chooser. Each view clears opposite marks while drawing its own. The chooser-only cleanup avoids a race when loading a view.
 
-## Tests
-Run from inside `a/` or `b/`: `node --test test/*.test.mjs`
+Previous concept-specific storage keys are not migrated automatically; installing this update may require the first fresh analysis for previously checked chats. Analyzing a different answer in the same conversation uses a new cache key. If the extension is reloaded, refresh `chatgpt.com` as well.
+
+## Limitations and testing
+
+OpenAlex can return irrelevant or missing papers, and the conservative topical filter may omit relevant research. The search is an exploratory aid, not an independent scientific verifier. On OpenAlex HTTP 429 the extension stops and delays repeated requests.
+
+Code-level unit and mock tests can run with Node (e.g. `node --test AAU_Trust_Checker_Combined/{a,b,test}/**/*.test.mjs` as appropriate for the shell). Browser interactions, Chrome AI availability and live OpenAlex must also be tested manually before the HCI user study.

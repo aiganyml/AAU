@@ -1,6 +1,7 @@
 import { extractClaims, extractClaimsFromBlocks, normalizeWork, hashClaim, assessmentKey, storageKeyForChat } from './logic.mjs';
 import { assessSources, heuristicAssessment, localModelMode, statusDisplay } from './evidence-engine.mjs';
 import { extractCitations, verifyCitationMetadata, citationLabel } from './citation-checker.mjs';
+import { searchScientificWorks } from '../research-search.mjs';
 import { rankClaims, tierCounts, evidenceStatus, citationWarnings, importanceScore, TIERS } from './priority.mjs';
 import { pageHighlight, pageScrollTo, pageClear } from './highlighter.mjs';
 import { candidateClaims, selectClaimsForSearch } from './claim-selection.mjs';
@@ -63,13 +64,25 @@ function render() {
   icon.src='assets/cc754.svg';icon.alt='';icon.width=21;icon.height=21;
   shield.append(icon);brand.append(shield,el('span','','AAU Trust Checker'));body.append(brand);
 
+  if(!state.answer&&!state.demo){
+    if(!state.busy && state.message){
+      const retry=el('button','evidence-back','Analyze latest ChatGPT answer');
+      retry.type='button';retry.addEventListener('click',openSavedOrAnalyze);
+      body.append(retry);
+    }
+    if(state.progress){const p=el('p','evidence-message',state.progress);p.setAttribute('role','status');body.append(p);}
+    if(state.message){const p=el('p','evidence-message',state.message);p.setAttribute('role','status');body.append(p);}
+    root.replaceChildren(panel);
+    return;
+  }
+
   // Same action row, in the same place and style as Concept A (professor feedback).
   const actions=el('div','action-row');
   const run=el('button','evidence-back',state.busy?'Analyzing…':'Analyze latest ChatGPT answer');
   run.type='button';run.disabled=state.busy;run.addEventListener('click',analyzeAnswer);actions.append(run);
   const demo=el('button','evidence-back demo-link',state.demo?'Back to real results':'Preview 3 colors (demo)');
   demo.type='button';demo.disabled=state.busy;
-  demo.addEventListener('click',()=>{state.demo=!state.demo;if(state.demo)clearHighlights();state.message=state.demo?'DEMO MODE: all three examples and evaluations are simulated, not scientific findings.':'';render();});actions.append(demo);
+  demo.addEventListener('click',async()=>{state.demo=!state.demo;if(state.demo)await clearHighlights();else if(state.answer)await applyHighlights();state.message=state.demo?'DEMO MODE: all three examples and evaluations are simulated, not scientific findings.':'';render();});actions.append(demo);
   body.append(actions);
 
   const ranked=ranking(), counts=tierCounts(ranked);
@@ -105,15 +118,7 @@ function render() {
     ?'Claims are highlighted in the ChatGPT answer. Click a highlight to jump to its card.'
     :`${state.highlighted.count} of ${state.highlighted.total} claims are highlighted in the ChatGPT answer. Click a highlight to jump to its card.`));
   const list=el('div','evidence-list');
-  if(!state.demo&&!state.answer){
-    const empty=el('div','empty-start');
-    empty.append(el('strong','','Check a ChatGPT answer'));
-    empty.append(el('p','','Open a conversation on chatgpt.com, wait for the answer to finish, then press the button below.'));
-    const start=el('button','start-button',state.busy?'Analyzing…':'Check this answer');start.type='button';start.disabled=state.busy;
-    start.addEventListener('click',analyzeAnswer);empty.append(start);
-    empty.append(el('small','','Only the claim sentences are sent to OpenAlex to search for research papers.'));
-    list.append(empty);
-  } else if(!ranked.length) list.append(el('p','evidence-empty','No candidate claims detected; short or complex answers may be missed by this prototype.'));
+  if(!ranked.length) list.append(el('p','evidence-empty','No candidate claims detected; short or complex answers may be missed by this prototype.'));
   const top=ranked.filter(r=>r.tier==='check-first'||r.tier==='consider'), found=ranked.filter(r=>r.tier==='source-found'), pending=ranked.filter(r=>r.tier==='pending');
   top.forEach(r=>list.append(buildPriorityCard(r)));
   if(found.length){
@@ -149,8 +154,15 @@ function buildPriorityCard(r){
   card.append(head);
   const line=el('div','claim-status-line');
   line.append(badge(`Evidence: ${r.status.label}`,r.status.tone));
-  if(!state.demo&&state.highlighted){const show=el('button','text-action show-in-answer','Show in answer ↗');show.type='button';
-    show.addEventListener('click',()=>scrollAnswerTo(number));line.append(show);}
+  if(!state.demo&&state.highlighted?.numbers?.includes(number)){
+    const show=el('button','text-action show-in-answer','Show in answer ↗');show.type='button';
+    show.addEventListener('click',async()=>{
+      const reached=await scrollAnswerTo(number);
+      show.textContent=reached?'Highlighted in ChatGPT ✓':'Could not locate claim';
+      setTimeout(()=>{if(show.isConnected)show.textContent='Show in answer ↗';},2300);
+    });
+    line.append(show);
+  }
   card.append(line);
   if(state.errors[r.claim]){const p=el('p','source-error',state.errors[r.claim]);p.setAttribute('role','alert');card.append(p);}
   if(r.tier==='pending'){
@@ -216,7 +228,7 @@ async function applyHighlights(){
   const items=ranking().map(r=>({claim:r.claim,number:r.index+1,tier:r.tier,label:TIERS[r.tier].label}));
   try{
     const [res]=await chrome.scripting.executeScript({target:{tabId:state.tabId},func:pageHighlight,args:[items]});
-    state.highlighted={count:res?.result||0,total:items.length};
+    state.highlighted={count:res?.result?.count||0,total:items.length,numbers:res?.result?.numbers||[]};
   }catch{state.highlighted=null;}
   render();
 }
@@ -226,14 +238,34 @@ async function clearHighlights(){
   state.highlighted=null;
 }
 async function scrollAnswerTo(number){
-  if(!state.tabId)return;
-  try{await chrome.scripting.executeScript({target:{tabId:state.tabId},func:pageScrollTo,args:[number]});}catch{/* tab closed */}
+  if(!state.tabId||!chrome.scripting?.executeScript)return false;
+  try{
+    const target={tabId:state.tabId};
+    const [first]=await chrome.scripting.executeScript({target,func:pageScrollTo,args:[number]});
+    if(first?.result)return true;
+    // ChatGPT can re-render the answer and remove our old markers.
+    // Restore the current concept's highlights once, then retry the jump.
+    const items=ranking().map(r=>({claim:r.claim,number:r.index+1,tier:r.tier,label:TIERS[r.tier].label}));
+    const [highlight]=await chrome.scripting.executeScript({target,func:pageHighlight,args:[items]});
+    state.highlighted={count:highlight?.result?.count||0,total:items.length,numbers:highlight?.result?.numbers||[]};
+    const [second]=await chrome.scripting.executeScript({target,func:pageScrollTo,args:[number]});
+    return Boolean(second?.result);
+  }catch{return false;}
 }
+
 function openClaimCard(number){
   const r=ranking().find(x=>x.index+1===number);if(!r)return;
   state.expanded[cardKey(r)]=true;if(r.tier==='source-found')state.showFound=true;render();
   const card=document.getElementById(`claim-${number}`);
-  if(card){card.scrollIntoView({behavior:'smooth',block:'start'});card.classList.add('card-flash');setTimeout(()=>card.classList.remove('card-flash'),1600);}
+  if(card){
+    card.scrollIntoView({behavior:'smooth',block:'center'});
+    card.classList.remove('card-flash');
+    void card.offsetWidth;
+    card.classList.add('card-flash');
+    card.setAttribute('tabindex','-1');
+    card.focus({preventScroll:true});
+    setTimeout(()=>card.classList.remove('card-flash'),2200);
+  }
 }
 if(typeof chrome!=='undefined'&&chrome.runtime?.onMessage){
   chrome.runtime.onMessage.addListener(message=>{if(message?.type==='aau-b-open-claim')openClaimCard(Number(message.number));});
@@ -340,24 +372,24 @@ async function loadCache(key){
 }
 async function persistCache(){if(state.chatKey)await chrome.storage.local.set({[state.chatKey]:state.cache});}
 async function fetchOpenAlex(claim){
-  const params=new URLSearchParams({search:claim.slice(0,200),per_page:'3',rerank:'true',filter:'has_abstract:true'});
-  const response=await fetch(`https://api.openalex.org/works?${params}`,{headers:{Accept:'application/json'}});
-  if(response.status===429)throw new Error('OpenAlex request limit reached. Retry later.');
-  if(!response.ok)throw new Error(`OpenAlex returned HTTP ${response.status}.`);
-  const data=await response.json();return (data.results||[]).map(normalizeWork).filter(Boolean);
+  return searchScientificWorks(claim,normalizeWork);
 }
 async function analyzeOneClaim(claim,mode,chatKey){
   delete state.errors[claim];render();
+  let status='ok';
   try{
     const sources=await fetchOpenAlex(claim);
-    if(state.chatKey!==chatKey||!state.claims.includes(claim))return;
+    if(state.chatKey!==chatKey||!state.claims.includes(claim))return 'cancelled';
     const results=await assessSources(claim,sources,mode);
-    if(state.chatKey!==chatKey||!state.claims.includes(claim))return;
+    if(state.chatKey!==chatKey||!state.claims.includes(claim))return 'cancelled';
     state.cache.sources[hashClaim(claim)]=sources;
     for(const source of sources)state.cache.evaluations[assessmentKey(claim,source.id)]=results[source.id]||heuristicAssessment(claim,source);
     await persistCache();
-  }catch(error){state.errors[claim]=error?.message||'Search failed';}
-  render();
+  }catch(error){
+    state.errors[claim]=error?.message||'Search failed';
+    status=error?.code==='OPENALEX_RATE_LIMIT'?'rate_limited':'failed';
+  }
+  render();return status;
 }
 async function findAndAssess(claim){
   if(state.busy||!state.chatKey)return;
@@ -373,14 +405,14 @@ async function analyzeAnswer(){
   try{
     const snapshot=await latestSnapshot();
     if(!snapshot){state.message='Open a ChatGPT conversation with a completed answer first.';return;}
-    const key=storageKeyForChat(snapshot.url),changed=state.chatKey!==key||state.answer!==snapshot.answer;
+    const key=storageKeyForChat(snapshot.url,snapshot.answer),changed=state.chatKey!==key||state.answer!==snapshot.answer;
     state.chatKey=key;state.answer=snapshot.answer;state.question=snapshot.question;state.answerKey=hashClaim(snapshot.answer);
     // D29–D31: checkable claims from the whole answer; fall back to Concept A's text splitter.
-    const candidates=candidateClaims(snapshot.blocks,snapshot.parts,30);
-    state.claims=candidates.length?candidates.map(c=>c.text):extractClaims(snapshot.answer);
+    const candidates=candidateClaims(snapshot.blocks?.length?snapshot.blocks:[snapshot.answer],snapshot.parts,30);
+    state.claims=candidates.map(c=>c.text);
     state.citationEntries=extractCitations(snapshot.answer,snapshot.links);
     if(changed){state.cache=await loadCache(key);state.errors={};}
-    if(!state.claims.length && !state.citationEntries.length){state.message='No claims or citation identifiers detected.';return;}
+    if(!state.claims.length && !state.citationEntries.length){state.message='No research-oriented claims or scientific citation identifiers detected. Setup instructions and interface-status messages were skipped.';return;}
     const support=state.claims.length ? await localModelMode() : {mode:'topic-only',reason:'Citation metadata lookup only.'};
     state.aiMode=support.mode;state.aiReason=support.reason;state.message=support.mode==='ai'?support.reason:'';
     // One user click initiates at most six research queries, using claim text only.
@@ -388,24 +420,53 @@ async function analyzeAnswer(){
     const work=candidates.length?selectClaimsForSearch(candidates,state.question,8)
       :state.claims.map((claim,i)=>({claim,i,score:importanceScore(claim,state.question).score}))
         .sort((a,b)=>b.score-a.score||a.i-b.i).slice(0,8).map(x=>x.claim);
+    let completed=0, rateLimited=false;
     for(let i=0;i<work.length;i++){
       state.progress=`Searching and checking claim ${i+1} of ${work.length}…`;
-      render();await analyzeOneClaim(work[i],support.mode,key);
+      render();
+      const outcome=await analyzeOneClaim(work[i],support.mode,key);
+      if(outcome==='ok')completed++;
+      if(outcome==='rate_limited'){rateLimited=true;break;}
+      if(outcome==='cancelled')return;
     }
-    // Check identifiers from ChatGPT's own citations, not unrelated articles retrieved by search.
-    for(let i=0;i<state.citationEntries.length;i++){
+    // Avoid additional API calls after the rate limit is reached.
+    let citationsInspected=0;
+    if(!rateLimited)for(let i=0;i<state.citationEntries.length;i++){
       const citation=state.citationEntries[i];
       state.progress='Checking citation '+(i+1)+' of '+state.citationEntries.length+'…';
       render();
       const result=await verifyCitationMetadata(citation);
       if(state.chatKey!==key || state.answerKey!==hashClaim(snapshot.answer))return;
       state.cache.citationChecks[state.answerKey+':'+hashClaim(citation.id)]=result;
-      await persistCache();
+      await persistCache();citationsInspected++;
     }
-    state.message+=' Checked the '+work.length+' most check-worthy claim(s) for your question'+(state.claims.length>work.length?' (of '+state.claims.length+' found)':'')+' and inspected '+state.citationEntries.length+' citation(s).';
+    state.message+=' Completed '+completed+' of '+work.length+' selected claim searches'+(state.claims.length>work.length?' (of '+state.claims.length+' claims found)':'')+' and inspected '+citationsInspected+' citation(s).'+(rateLimited?' OpenAlex rate limit reached; unsearched claims were skipped.':'');
   }catch(error){state.message=error?.message||'Could not analyze ChatGPT. Check site permissions.';}
   finally{state.busy=false;state.progress='';render();await applyHighlights();}
 }
 // Opening the panel once means the user found the shield: hide the first-time hint (D23).
 try{chrome.storage?.local?.set({'aau-trust-checker-b:hint-done':true});}catch{/* not running as an extension */}
 render();
+
+// Runs when this view opens from the options page (or is reopened after "Back to options").
+// Already checked this chat: show the saved results right away, without searching.
+async function openSavedOrAnalyze(){
+  if(state.busy||state.answer)return;
+  try{
+    const snapshot=await latestSnapshot();if(!snapshot){state.message='Open a ChatGPT conversation with a completed answer first.';render();return;}
+    if(state.busy||state.answer)return;
+    const key=storageKeyForChat(snapshot.url,snapshot.answer),cache=await loadCache(key);
+    const candidates=candidateClaims(snapshot.blocks?.length?snapshot.blocks:[snapshot.answer],snapshot.parts,30);
+    const claims=candidates.map(c=>c.text);
+    // Start a fresh check when this answer has no saved search results.
+    if(!claims.some(claim=>cache.sources[hashClaim(claim)])){await analyzeAnswer();return;}
+    const support=await localModelMode();
+    if(state.busy||state.answer)return;
+    Object.assign(state,{chatKey:key,answer:snapshot.answer,question:snapshot.question,answerKey:hashClaim(snapshot.answer),
+      claims,citationEntries:extractCitations(snapshot.answer,snapshot.links),cache,errors:{},aiMode:support.mode,aiReason:support.reason});
+    state.message='Showing saved results for this answer. Use Analyze to refresh.';
+    render();await applyHighlights();
+  }catch(error){state.message=error?.message||'Could not read ChatGPT. Try again.';render();}
+}
+void openSavedOrAnalyze();
+

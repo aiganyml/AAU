@@ -59,7 +59,7 @@ export function hashClaim(text) {
   return (hash >>> 0).toString(16);
 }
 export function assessmentKey(claim, sourceId) { return `${hashClaim(claim)}:${sourceId}`; }
-export function storageKeyForChat(url) { return `aau-verification-priority-b:${new URL(url).pathname}`; }
+export function storageKeyForChat(url, answer = '') { return `aau-trust-checker:shared:${new URL(url).pathname}:${hashClaim(answer)}`; }
 
 // Concept B (DECISIONS.md D24): claims from the answer's structure.
 // blocks = text of each paragraph, list item and table row in the ChatGPT

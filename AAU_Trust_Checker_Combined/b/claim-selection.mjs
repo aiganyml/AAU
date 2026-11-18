@@ -25,6 +25,10 @@ const NOT_A_CLAIM = [
   /^(?:here(?:'|’)s|here are|in short|in summary|overall,|to sum up|let me|in conclusion|the bottom line|bottom line)\b/i,
   // Made-up examples ("For example, a student who…")
   /^(?:for example|for instance|e\.g\.|imagine|say you|suppose)\b/i,
+  // Editing / grammar tips are instructions, not research claims, even when a
+  // quoted example contains topical words such as "health" or "affect".
+  /^(?:после\s+(?:do|does|did)\b|говорим\s+|используй\s+(?:слово|форму|глагол)\b|правильно\s+(?:сказать|писать)\b)/i,
+  /^(?:after\s+(?:do|does|did)\b|(?:use|say|write)\s+(?:the\s+)?(?:word|verb|phrase)\b|the\s+correct\s+(?:word|form)\b)/i,
 ];
 
 export function cleanClaim(sentence) {
@@ -42,11 +46,25 @@ function body(text) {
   return m && !/[.!?]/.test(m[1]) ? m[2] : text;
 }
 
+// Skip instructions and commentary about using/testing the extension.
+ // These may contain words like "concept" or "mind", but research on those
+ // words is not evidence about a GitHub PR or a button on this screen.
+const HOW_TO_STEPS = /^(?:\s*(?:\d+[.)]\s*)?)(?:скачай|загрузи|открой|нажми|выбери|удали|установи|обнови|перезапусти|проверь|перейди|скопируй|распакуй|запусти|вернись|кликни|настрой|отправь|добавь|поставь|скачайте|нажмите|установите|обновите|зайдите)(?=\s|[.,:!?]|$)/iu;
+const CHAT_PROGRESS = /^(?:(?:я|мы)\s+)?(?:посмотрел[аи]?|проверил[аи]?|исправил[аи]?|обновил[аи]?|добавил[аи]?|протестировал[аи]?|нашл[аи]?\s+ошибк)(?:\s|[.,:!?]|$)/iu;
+const PROJECT_STATUS = /(?:\b(?:concept\s*[ab]|PR\s*#?\d+|AAU Trust Checker|check this answer|show in answer|load unpacked|chrome:\/\/extensions|download zip|github|evidence map|verification priority)\b|концепт[а-яё]*|расширени[а-яё]*|скриншот[а-яё]*|подсветк[а-яё]*|кнопк[а-яё]*|ветк[а-яё]*|пулл.?реквест[а-яё]*)/iu;
+// Preserve genuine empirical HCI claims, e.g. "A controlled study found that
+// interface highlighting improved source checking for 150 participants."
+const RESEARCH_CONTEXT = /\b(?:study|studies|experiment|trial|participants|controlled|survey|meta-analysis|randomized|peer-reviewed)\b|исследовани[а-яё]*|эксперимент[а-яё]*|участник[а-яё]*|опрос[а-яё]*|рецензируем[а-яё]*/iu;
+
 export function isCheckable(text) {
   if (text.length < 25 || /[?:]$/.test(text)) return false;
   if (/^\d{1,2}[.)]\s/.test(text)) return false; // numbered heading
   if (/^(?:DOI\s*:?\s*)?10\.\d{4,9}\/\S+[.!?]?$/i.test(text) || /^https?:\/\/\S+$/i.test(text)) return false;
   const b = body(text);
+  if (HOW_TO_STEPS.test(text) || CHAT_PROGRESS.test(text)) return false;
+  // Project status and on-screen UI instructions are not scholarly evidence
+  // claims. An actual research result about interfaces remains checkable.
+  if (PROJECT_STATUS.test(text) && !RESEARCH_CONTEXT.test(text)) return false;
   return !NOT_A_CLAIM.some(rule => rule.test(text) || rule.test(b));
 }
 
@@ -95,7 +113,7 @@ export function candidateClaims(blocks, parts = [], max = 30) {
   (blocks || []).forEach((raw, i) => {
     let text = String(raw || '').replace(/\s+/g, ' ').trim();
     for (let k = 0; k < 2; k++) text = text.replace(TRAILING_CHIP, '$1').trim();
-    const sentences = text.split(/(?<=[.!?])\s+(?=[\p{Extended_Pictographic}A-Z“"‘(])/u);
+    const sentences = text.split(/(?<=[.!?])\s+(?=[\p{Extended_Pictographic}\p{Lu}“"‘(])/u);
     for (const sentence of sentences) {
       const claim = cleanClaim(sentence);
       if (!isCheckable(claim) || out.some(c => c.text === claim)) continue;

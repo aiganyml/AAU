@@ -1,6 +1,6 @@
-// Concept B highlights claims inside the ChatGPT page. Remove them whenever
-// the panel is showing the chooser or Concept A, so they never linger there.
-import { pageClear } from './b/highlighter.mjs';
+// Clear either concept's highlights when entering chooser or changing views.
+import { pageClear as clearB } from './b/highlighter.mjs';
+import { pageClear as clearA } from './a/highlighter.mjs';
 
 (async () => {
   try {
@@ -8,6 +8,7 @@ import { pageClear } from './b/highlighter.mjs';
     let [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
     if (!tab?.id || !tab.url) [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (!tab?.id || !tab.url || new URL(tab.url).origin !== 'https://chatgpt.com') return;
-    await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: pageClear });
+    await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: clearB });
+    await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: clearA });
   } catch { /* tab closed or not a ChatGPT page */ }
 })();
