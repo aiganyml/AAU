@@ -5,6 +5,9 @@ import {searchScientificWorks} from '../research-search.mjs';
 import {verifyCitationMetadata as verifyA} from '../a/citation-checker.mjs';
 import {verifyCitationMetadata as verifyB} from '../b/citation-checker.mjs';
 const key='fake-test-key-0123456789';
+test('local assignment key takes precedence without any settings UI',async()=>{
+  assert.equal(await readApiKey(null,async()=>key),key);
+});
 function store(initial={}){
   const data={...initial};
   return {data,get:async name=>({[name]:data[name]}),set:async values=>Object.assign(data,values)};

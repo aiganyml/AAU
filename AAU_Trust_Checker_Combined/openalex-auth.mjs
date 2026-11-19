@@ -11,7 +11,20 @@ export function normalizeApiKey(value) {
   if(/^https?:/i.test(key))throw new Error('Paste the API key, not the website address.');
   return key;
 }
-export async function readApiKey(storage=localStorageArea()) {
+async function readLocalKey() {
+  if(typeof chrome==='undefined' || !chrome.runtime?.getURL)return '';
+  let response;
+  try{response=await fetch(chrome.runtime.getURL('openalex-local.json'));}
+  catch{return '';}
+  if(!response.ok)return '';
+  let data;
+  try{data=await response.json();}
+  catch{throw new Error('openalex-local.json must be valid JSON.');}
+  return normalizeApiKey(data.apiKey);
+}
+export async function readApiKey(storage=localStorageArea(),loadLocal=readLocalKey) {
+  const localKey=normalizeApiKey(await loadLocal());
+  if(localKey)return localKey;
   if(!storage)return '';
   const data=await storage.get(OPENALEX_KEY);
   return normalizeApiKey(data?.[OPENALEX_KEY]);
