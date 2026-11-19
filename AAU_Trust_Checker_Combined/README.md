@@ -73,3 +73,11 @@ Selection keeps the existing eligibility, check-worthiness, question relevance a
 Conservative lexical near-duplicate suppression requires matching subject and outcome terms and high word overlap. Different numeric values, directions, negation, outcomes and population terms are preserved. It does not perform full semantic paraphrase detection. API credentials and evidence assessment rules are unchanged.
 
 Validation: 110 Node tests pass, including the five-sentence screenshot, distinct versus repeated outcomes, original numbering, explicit reveal, and actual A/B highlight and jump-recovery functions with mocked Chrome scripting. Installed-browser behavior remains to be checked in Chrome.
+
+## Report-aligned colors (version 1.0.6)
+
+Evidence Map now summarizes claim evidence rather than repeating B's priority counters. A uses green for preliminary source support, yellow for limited/mixed evidence, red for possible contradiction and grey for incomplete/unavailable evidence (including partially assessed, keyword-only, not checked and no sources). Existing exact card labels distinguish grey cases. A grey claim may contain a yellow or green individual paper because the whole claim is not fully assessed.
+
+Verification Priority retains the report's Check first / Consider checking / Source found / Not checked yet mapping to red/yellow/green/grey. These colors encode priority, not truth. Expandable text legends explain both mappings. Claim evidence and Paper evidence badges identify the level explicitly without changing the shared assessment or ranking rules. Show in answer is available on all candidate cards, including those omitted from automatic highlighting.
+
+See REQUIREMENTS_REVIEW.md for the assignment/critique audit, unresolved issues and items not verified (including final video and submission). Validation: 120 Node unit/mock tests pass, including an actual A renderer check and A/B source/candidate-card checks. Final visual verification in installed Chrome remains necessary.

@@ -1,0 +1,53 @@
+# Implementation and evaluation-plan review — 19 November 2026
+
+Reviewed build: 1.0.6 on `fix-shared-claim-sentences`.
+Sources: `HCI-ProjectImplementationEvaluation-Fall26 (1).pdf` (assignment, pp. 1–3) and `annotated-HCI_Project_Implementation_ACM_Format_Group_AAU-1.pdf` (team report, sections 2–5). Reported critique points come from the team's section 2.2; no separate instructor critique document was available. This is a review, not a grade or a claim that all requirements have passed live validation.
+
+## Color/status contract from the report
+
+| Location | Green | Yellow | Red | Grey |
+| --- | --- | --- | --- | --- |
+| A: claim evidence and its page highlight | Source found: all listed papers assessed as supporting | Limited or mixed evidence | Possible contradiction | Partially assessed, topic match only, not checked, or no sources found; exact label distinguishes these |
+| A/B: individual paper evidence | Preliminary source support | Limited evidence | Possible contradiction | Topic match only or not assessed |
+| B: priority header and page highlight | Source found: eligible lowest checking priority | Consider checking | Check first | Not checked yet |
+
+A paper's verdict does not automatically become the entire claim's verdict. A grey partially assessed claim can contain a yellow or green assessed paper. A B priority color is not an evidence-strength verdict. Publication existence or a matching DOI is not support or scientific verification.
+
+Build 1.0.6 replaces A's priority counters with claim-evidence counters, adds expandable text legends to both panels, and names claim-versus-paper badges explicitly. It also exposes Show in answer for candidates that were not automatically highlighted. Evidence judgments, ranking thresholds and selective numbering are unchanged.
+
+## Four critique points reported in section 2.2
+
+| Point | Status | Evidence / remaining check |
+| --- | --- | --- |
+| Same evidence in A and B | Implemented structurally; live comparison still required | Both share selection, retrieval, assessment, labels and answer-keyed cache. Reuse a single saved snapshot and do not rerun Analyze between study conditions. Screenshots with different counts cannot establish identical-snapshot behavior. |
+| Replace misleading Lower priority | Implemented | B uses Source found; the report explains why it avoids Source verified. It requires every listed paper to have supporting evidence. |
+| Find Back to options consistently | Implemented in existing UI | Shared header navigation is present in both concepts. Retest after loading the new build. |
+| Make entry workflow discoverable | Implemented; final live pilot required | In-page Verify this answer, chooser and automatic start/saved-results restoration exist. Live reliability still needs testing. |
+
+## Assignment requirements
+
+| Requirement | Finding |
+| --- | --- |
+| Programmed interactive prototype usable for evaluation | Implemented prototype; partial AI assessment and retrieval quality remain material pilot issues. Unit tests do not establish reliable live assessment. |
+| ACM double-column report, 5–10 pages excluding appendix | The supplied report uses two columns and its main sections/references end before/at the appendix on page 7; the main text falls within the page range. |
+| Introduction: users, problem, importance, solution | Present in section 1. |
+| Initial design and changes responding to critique | Present in section 2, including four reported critique points. |
+| System: functionality, technical detail, reproducibility | Present in section 3, but stale relative to the current build: branch, key configuration, selection budget, duplicate handling, query construction, assessment guards and color legends must be updated. |
+| Implementation status: completed and incomplete central features; completion estimate | Present in section 4 with an 80% estimate, but the remaining-work list needs the observed partial AI responses, selection errors, retrieval limitations and pending pilot. A percentage is an estimate, not measured reliability. |
+| Population and recruitment | Section 5.1 specifies approximately 15 USF graduate students, eligibility and recruitment channels. |
+| Graduate participation target: at least 3 evaluations per team member | Three members imply at least 9 evaluations in the final-project study. The plan for approximately 15 participants exceeds that planned minimum. The assignment explicitly asks for a plan at this stage, not a completed user study. |
+| Primary/secondary hypotheses with nulls | H1/H2 primary and H3/H4 secondary, with corresponding null hypotheses, are present in section 5.2. |
+| Replicable procedure; within/between subjects; equipment/location/time | Section 5.3 describes within-subjects, counterbalanced order, the same ChatGPT response, six timed stages totaling about 30 minutes, Chrome/computer and a quiet study room. Add an explicit rule to freeze/reuse identical evidence across conditions and handle model/API failure without changing one condition alone. |
+| Primary/secondary metrics, quantitative measures, interview questions | Section 5.4 names SUS, TAM, Raw NASA-TLX and the prioritization item; section 5.3.2 lists six post-study interview questions; section 5.5 gives paired statistics. For stronger reproducibility, provide the actual questionnaire forms/scoring instructions and any additional clarity/preference items mentioned in the procedure. |
+| Video: 4–5 minutes, title/group/member names, users/problem/importance, evaluation screen, majority functional demo, common format | Not verified: no final video was reviewed for this check. |
+| Peer evaluation | Not verified for submission: a prepared form or file does not establish that every member submitted the separate individual assignment. |
+
+## Material unresolved issues
+
+- Live screenshots show only part of the retrieved claim–paper matches assessed by AI. Model availability is not completion. The cause needs diagnosis; no reason is established by a screenshot alone.
+- Claim filtering can miss a numbered empirical example because it begins For example, and can admit a recommendation embedded in an Overall sentence. These are not fixed by the color presentation change.
+- Retrieval can return related but insufficiently specific populations/interventions; a lexical gate cannot establish semantic support.
+- Claims can contain several outcomes/mechanistic steps; a quoted result may support only a subset. Such cases must remain limited or incomplete.
+- ChatGPT citation chips may not expose a DOI/PMID/URL to the reader. Zero inspected citations despite a visible chip requires inspection, not an assumption that the source was checked.
+- Claim-level attachment of ChatGPT citations, automatic interaction logging, other chatbot platforms and full-text evidence checking are already declared unimplemented/out of scope in section 4.2. These must not be reported as completed features.
+- Final integration into main and a live pilot remain outstanding. This review does not merge branches or certify video/submission completion.

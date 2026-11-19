@@ -1,0 +1,83 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {EVIDENCE_COLORS,PRIORITY_COLORS,evidenceSummary,appendColorLegend} from '../status-presentation.mjs';
+import {evidenceStatus,rankClaims} from '../b/priority.mjs';
+import {statusDisplay} from '../evidence-engine.mjs';
+
+test('report color semantics distinguish A evidence from B priority',()=>{
+  assert.equal(EVIDENCE_COLORS.find(c=>c.tone==='warning').label,'Limited / mixed evidence');
+  assert.equal(PRIORITY_COLORS.find(c=>c.tone==='warning').label,'Consider checking');
+  assert.equal(EVIDENCE_COLORS.find(c=>c.tone==='danger').label,'Possible contradiction');
+  assert.equal(PRIORITY_COLORS.find(c=>c.tone==='danger').label,'Check first');
+  assert.equal(PRIORITY_COLORS.find(c=>c.tone==='success').label,'Source found');
+});
+test('partially assessed claim stays grey while its assessed paper stays yellow',()=>{
+  const evaluations=[{method:'on-device-ai',status:'limited'},{method:'topic-only',status:'topic-only'}];
+  const claim=evidenceStatus([{id:'one'},{id:'two'}],evaluations);
+  assert.equal(claim.label,'Partially assessed');assert.equal(claim.tone,'neutral');
+  assert.equal(statusDisplay(evaluations[0]).tone,'warning');
+  const counts=evidenceSummary([claim]);
+  assert.equal(counts.find(c=>c.tone==='neutral').count,1);
+  assert.equal(counts.find(c=>c.tone==='warning').count,0);
+});
+test('green claim requires every listed source assessed as supporting',()=>{
+  const source=[{id:'one'},{id:'two'}],found={method:'on-device-ai',status:'found'};
+  assert.equal(evidenceStatus(source,[found,found]).tone,'success');
+  assert.equal(evidenceStatus(source,[found,{method:'topic-only',status:'found'}]).tone,'neutral');
+});
+test('grey evidence can have yellow checking priority, with no invented contradiction',()=>{
+  const r=rankClaims({claims:['Dietary fiber lowers LDL cholesterol.'],question:'How does dietary fiber affect LDL cholesterol?',getSources:()=>[{id:'one'}],getEvaluation:()=>({method:'topic-only',status:'topic-only'})});
+  assert.equal(r[0].status.tone,'neutral');assert.equal(r[0].tier,'consider');
+});
+
+class Node {
+  constructor(tag,className='',text=''){Object.assign(this,{tag,className,text:text??'',children:[],attrs:{},classList:{add(){}}});}
+  append(...items){this.children.push(...items);}
+  setAttribute(key,value){this.attrs[key]=value;}
+  addEventListener(){}
+  replaceChildren(...items){this.children=items;}
+}
+const el=(...args)=>new Node(...args),badge=(label,tone)=>el('span',`status-${tone}`,label);
+const allText=node=>[node.text,...node.children.map(allText)].join(' ');
+test('both legends explain claim/paper levels using text as well as color',()=>{
+  const a=el('div'),b=el('div');appendColorLegend(a,el,badge,'a');appendColorLegend(b,el,badge,'b');
+  assert.match(allText(a),/grey partially assessed claim can contain a yellow or green paper/);
+  assert.match(allText(b),/Page highlights and the numbered card header show priority/);
+  assert.equal(a.children[0].tag,'details');assert.equal(b.children[0].tag,'details');
+});
+test('actual Evidence Map renderer displays an evidence summary, not priority counters',()=>{
+  const code=readFileSync(new URL('../a/app.mjs',import.meta.url),'utf8');
+  const section=code.slice(code.indexOf('function render()'),code.indexOf('function buildClaimCard('));
+  const root=el('root'),state={answer:'answer',claims:['one','two'],autoClaims:['one'],demo:false,busy:false,message:'',progress:'',highlighted:null};
+  const statuses=[{label:'Partially assessed',tone:'neutral'},{label:'Limited evidence',tone:'warning'}];
+  const render=new Function('root','state','el','badge','visibleClaims','claimStatus','evidenceSummary','appendColorLegend','pendingResearch','hashClaim','analyzeAnswer','buildClaimCard','buildCitationSection','assessmentProgressText','sourceList','evaluation',section+'return render;');
+  render(root,state,el,badge,()=>state.claims,claim=>statuses[state.claims.indexOf(claim)],evidenceSummary,appendColorLegend,()=>[],()=>'',()=>{},()=>el('article'),()=>el('section'),()=>'',()=>[],()=>null)();
+  assert.match(allText(root),/1 Limited \/ mixed evidence/);
+  assert.match(allText(root),/1 Incomplete \/ unavailable evidence/);
+  assert.doesNotMatch(allText(root),/check first|consider checking/i);
+});
+
+for(const view of ['a','b']){
+  const code=readFileSync(new URL(`../${view}/app.mjs`,import.meta.url),'utf8');
+  test(`${view}: actual source card names the paper evidence level`,()=>{
+    const start=code.indexOf('function buildSourceCard('),end=code.indexOf('\n}',start)+2;
+    const create=new Function('el','badge','evaluation','statusDisplay',code.slice(start,end)+'return buildSourceCard;');
+    const card=create(el,badge,()=>({status:'limited',method:'on-device-ai',reason:'Partial outcome.'}),statusDisplay)('claim',{title:'Paper',abstract:'Abstract',authors:'Authors',venue:'Journal',year:2026},0);
+    assert.match(allText(card),/Paper evidence: Limited evidence/);
+  });
+  test(`${view}: unselected candidate card still offers explicit Show in answer`,()=>{
+    const state={demo:false,answer:'answer',highlighted:{numbers:[]},errors:{},busy:false};
+    if(view==='a'){
+      const start=code.indexOf('function buildClaimCard('),end=code.indexOf('function buildSourceCard(',start);
+      const create=new Function('el','badge','state','claimStatus','sourceList',code.slice(start,end)+'return buildClaimCard;');
+      const card=create(el,badge,state,()=>({label:'Not checked yet',tone:'neutral'}),()=>[])('claim',1);
+      assert.match(allText(card),/Claim evidence: Not checked yet/);assert.match(allText(card),/Show in answer/);
+    }else{
+      const start=code.indexOf('function buildPriorityCard('),end=code.indexOf('function signalRow(',start);
+      const create=new Function('el','badge','state','isExpanded','TIERS',code.slice(start,end)+'return buildPriorityCard;');
+      const card=create(el,badge,state,()=>false,{pending:{label:'Not checked yet',tone:'neutral'}})({claim:'claim',index:1,tier:'pending',status:{label:'Not checked yet',tone:'neutral'}});
+      assert.match(allText(card),/Claim evidence: Not checked yet/);assert.match(allText(card),/Show in answer/);
+    }
+  });
+}

@@ -1,3 +1,4 @@
+import {appendColorLegend} from '../status-presentation.mjs';
 import { extractClaims, extractClaimsFromBlocks, normalizeWork, hashClaim, assessmentKey, storageKeyForChat } from './logic.mjs';
 import { assessSources, heuristicAssessment, localModelMode, statusDisplay, assessmentProgressText } from './evidence-engine.mjs';
 import { extractCitations, verifyCitationMetadata, citationLabel } from './citation-checker.mjs';
@@ -102,10 +103,10 @@ function render() {
     :'Shows which claims in a ChatGPT answer to check first.'));
   if(state.answer||state.demo){
     // D28: only the priority summary; each card still shows its Concept A evidence label.
-    const priority=el('div','evidence-summary priority-summary');
+    const priority=el('div','evidence-summary priority-summary');priority.setAttribute('aria-label','Verification priority summary');
     priority.append(badge(`${counts['check-first']} check first`,'danger'),badge(`${counts.consider} consider`,'warning'),badge(`${counts['source-found']} source found`,'success'));
     if(counts.pending)priority.append(badge(`${counts.pending} not checked yet`,'neutral'));
-    intro.append(priority);
+    intro.append(priority);appendColorLegend(intro,el,badge,'b');
     const how=el('button','how-ranked',`How is this ranked? ${state.showHow?'▴':'▾'}`);how.type='button';
     how.setAttribute('aria-expanded',String(state.showHow));
     how.addEventListener('click',()=>{state.showHow=!state.showHow;render();});intro.append(how);
@@ -165,8 +166,8 @@ function buildPriorityCard(r){
   head.append(chip,el('span','priority-claim',r.claim),el('span','chevron',isExpanded(r)?'▴':'▾'));
   card.append(head);
   const line=el('div','claim-status-line');
-  line.append(badge(`Evidence: ${r.status.label}`,r.status.tone));
-  if(!state.demo&&state.highlighted?.numbers?.includes(number)){
+  line.append(badge(`Claim evidence: ${r.status.label}`,r.status.tone));
+  if(!state.demo&&state.answer){
     const show=el('button','text-action show-in-answer','Show in answer ↗');show.type='button';
     show.addEventListener('click',async()=>{
       const reached=await scrollAnswerTo(number);
@@ -210,7 +211,7 @@ function signalRow(kind,text,type){
 function buildSourceCard(claim,source,position){
   const card=el('div','source-preview'),icon=el('span','document-icon','▤');icon.setAttribute('aria-hidden','true');
   const body=el('span');body.append(el('strong','',`Potentially relevant source ${position+1}`));
-  const evalResult=evaluation(claim,source),sd=statusDisplay(evalResult);body.append(badge(sd.label,sd.tone));
+  const evalResult=evaluation(claim,source),sd=statusDisplay(evalResult);body.append(badge(`Paper evidence: ${sd.label}`,sd.tone));
   if(source.url){const link=el('a','',source.title);link.href=source.url;link.target='_blank';link.rel='noopener noreferrer';body.append(link);}
   else body.append(el('span','source-title',source.title));
   body.append(el('small','',`${source.authors||'Authors unavailable'} · ${source.venue} · ${source.year??'Year unknown'}`));

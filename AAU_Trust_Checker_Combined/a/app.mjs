@@ -6,7 +6,7 @@ import { extractCitations, verifyCitationMetadata, citationLabel } from './citat
 import { searchScientificWorks, openAlexCooldown } from '../research-search.mjs';
 import { researchClaim } from '../research-context.mjs';
 import { pendingResearch } from '../research-state.mjs';
-import { rankClaims, tierCounts } from '../b/priority.mjs';
+import { evidenceSummary, appendColorLegend } from '../status-presentation.mjs';
 import { pageHighlight, pageScrollTo, pageClear } from './highlighter.mjs';
 
 const root = document.querySelector('#root');
@@ -99,15 +99,9 @@ function render() {
     :state.answer?'Research matched to claims. All assessments are preliminary, not fact checks.'
     :'Open a ChatGPT answer and click Analyze. Claims are sent to OpenAlex for search.'));
   const claims=visibleClaims();
-  const counts=tierCounts(rankClaims({
-    claims, question: state.demo ? '' : state.question,
-    getSources: sourceList, getEvaluation: evaluation,
-    aiRan: !state.demo && state.aiMode === 'ai',
-  }));
-  const summary=el('div','evidence-summary priority-summary');
-  summary.append(badge(`${counts['check-first']} check first`,'danger'),badge(`${counts.consider} consider`,'warning'),badge(`${counts['source-found']} source found`,'success'));
-if(counts.pending)  summary.append(badge(`${counts.pending} not checked yet`,'neutral'));
-  intro.append(summary);body.append(intro);
+  const summary=el('div','evidence-summary');summary.setAttribute('aria-label','Claim evidence summary');
+  for(const entry of evidenceSummary(claims.map(claimStatus)))summary.append(badge(`${entry.count} ${entry.label}`,entry.tone));
+  intro.append(summary);appendColorLegend(intro,el,badge,'a');body.append(intro);
   if(state.progress){const progress=el('p','evidence-message',state.progress);progress.setAttribute('role','status');body.append(progress);}
   if(state.message){const msg=el('p','evidence-message',state.message);msg.setAttribute('role','status');body.append(msg);}
   if(!state.demo && state.answer)body.append(el('p','selection-summary',`Automatically selected ${state.autoClaims.length} of ${state.claims.length} candidate claims. Other candidates can be checked individually.`));
@@ -121,7 +115,7 @@ if(counts.pending)  summary.append(badge(`${counts.pending} not checked yet`,'ne
   body.append(list);
   body.append(el('p','evidence-footer',state.demo
     ?'ⓘ DEMO ONLY: colors are illustrative. These are not real publications or verified findings.'
-    :'ⓘ Preliminary research triage only. Grey = topic match, not assessed. Green/yellow/red are preliminary AI assessments, not verified scientific conclusions. A DOI match does not prove support.'));
+    :'ⓘ Evidence colors describe preliminary assessments, not verified conclusions. Grey covers incomplete or unavailable evidence; read the claim’s exact status. A matching DOI does not prove support.'));
   root.replaceChildren(panel);
 }
 function buildClaimCard(claim,index){
@@ -129,8 +123,8 @@ function buildClaimCard(claim,index){
   row.append(el('span','claim-number',String(index+1)));
   const body=el('div');body.append(el('strong','','Claim to check'),el('p','',claim));row.append(body);card.append(row);
   const foot=el('div','evidence-card-footer'),line=el('div','claim-status-line');
-  const status=claimStatus(claim);line.append(badge(status.label,status.tone),el('small','',state.demo?'Simulated example':'Not independently verified'));
-  if(!state.demo&&state.highlighted?.numbers?.includes(index+1)){
+  const status=claimStatus(claim);line.append(badge(`Claim evidence: ${status.label}`,status.tone),el('small','',state.demo?'Simulated example':'Not independently verified'));
+  if(!state.demo&&state.answer){
     const show=el('button','text-action show-in-answer','Show in answer ↗');show.type='button';
     show.addEventListener('click',async()=>{
       show.disabled=true;
@@ -155,7 +149,7 @@ function buildClaimCard(claim,index){
 function buildSourceCard(claim,source,position){
   const card=el('div','source-preview'),icon=el('span','document-icon','▤');icon.setAttribute('aria-hidden','true');
   const body=el('span');body.append(el('strong','',`Potentially relevant source ${position+1}`));
-  const evalResult=evaluation(claim,source),sd=statusDisplay(evalResult);body.append(badge(sd.label,sd.tone));
+  const evalResult=evaluation(claim,source),sd=statusDisplay(evalResult);body.append(badge(`Paper evidence: ${sd.label}`,sd.tone));
   if(source.url){const link=el('a','',source.title);link.href=source.url;link.target='_blank';link.rel='noopener noreferrer';body.append(link);}
   else body.append(el('span','source-title',source.title));
   body.append(el('small','',`${source.authors||'Authors unavailable'} · ${source.venue} · ${source.year??'Year unknown'}`));
