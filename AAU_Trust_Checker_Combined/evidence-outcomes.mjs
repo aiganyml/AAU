@@ -10,7 +10,7 @@ const STOP = new Set(('a an the and or but for from of on in at to with after be
   'enhance enhances enhanced impair impairs impaired worsen worsens worsened disrupt disrupted '+
   'people adults adult person participants subjects patient patients their your our body '+
   'more less overall total regular consistent significantly significant symptoms symptom '+
-  'get getting enough recover recovery also especially compared control group').split(/\s+/));
+  'get getting enough recover recovery also especially compared control group associated association correlated correlation modest meaningful greater higher regularly consuming produces produce average approximately additional each grams gram per day reduction reductions benefits intakes intake').split(/\s+/));
 export function outcomeWords(text) {
   const normalized=String(text||'').toLowerCase()
     .replace(/(?:reduce|reduces|reduced|decrease|decreases|decreased) the time (?:needed )?to fall asleep/g,'sleep onset')
@@ -34,5 +34,7 @@ export function outcomeMatches(claim,text) {
 }
 export function entireOutcomePresent(claim,quote) {
   const anchors=claimOutcomes(claim), words=new Set(outcomeWords(quote));
-  return anchors.length>0 && anchors.every(w=>words.has(w));
+  const numbers=value=>String(value).match(/\d+(?:\.\d+)?/g)||[];
+  const quotedNumbers=new Set(numbers(quote));
+  return anchors.length>0 && anchors.every(w=>words.has(w)) && numbers(claim).every(n=>quotedNumbers.has(n));
 }

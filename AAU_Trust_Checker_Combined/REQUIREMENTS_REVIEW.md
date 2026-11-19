@@ -1,6 +1,6 @@
 # Implementation and evaluation-plan review — 19 November 2026
 
-Reviewed build: 1.0.6 on `fix-shared-claim-sentences`.
+Reviewed build: 1.0.7 on `fix-shared-claim-sentences`.
 Sources: `HCI-ProjectImplementationEvaluation-Fall26 (1).pdf` (assignment, pp. 1–3) and `annotated-HCI_Project_Implementation_ACM_Format_Group_AAU-1.pdf` (team report, sections 2–5). Reported critique points come from the team's section 2.2; no separate instructor critique document was available. This is a review, not a grade or a claim that all requirements have passed live validation.
 
 ## Color/status contract from the report
@@ -44,9 +44,9 @@ Build 1.0.6 replaces A's priority counters with claim-evidence counters, adds ex
 
 ## Material unresolved issues
 
-- Live screenshots show only part of the retrieved claim–paper matches assessed by AI. Model availability is not completion. The cause needs diagnosis; no reason is established by a screenshot alone.
-- Claim filtering can miss a numbered empirical example because it begins For example, and can admit a recommendation embedded in an Overall sentence. These are not fixed by the color presentation change.
-- Retrieval can return related but insufficiently specific populations/interventions; a lexical gate cannot establish semantic support.
+- Live screenshots show partial AI assessment. Build 1.0.7 adds bounded individual recovery, per-source failure reasons and AI-only retry of saved papers. This does not establish why an older run failed or guarantee full coverage; a new live pilot must measure completion and latency.
+- Build 1.0.7 fixes the tested For example numeric-claim exclusion and Overall summary/recommendation admission. Added regression tests preserve empirical numbers while excluding hypothetical student examples. General rule-based extraction still has limits.
+- Build 1.0.7 requires intervention modifiers, rejects explicit adult/child and human/animal population clashes, and resolves study attribution before search. Related but insufficiently specific populations/interventions can still pass lexical gates; these cannot establish semantic support.
 - Claims can contain several outcomes/mechanistic steps; a quoted result may support only a subset. Such cases must remain limited or incomplete.
 - ChatGPT citation chips may not expose a DOI/PMID/URL to the reader. Zero inspected citations despite a visible chip requires inspection, not an assumption that the source was checked.
 - Claim-level attachment of ChatGPT citations, automatic interaction logging, other chatbot platforms and full-text evidence checking are already declared unimplemented/out of scope in section 4.2. These must not be reported as completed features.

@@ -1,6 +1,6 @@
 import {claimOutcomes, outcomeMatches} from './evidence-outcomes.mjs';
 import {openAlexHeaders} from './openalex-auth.mjs';
-import { subjectMatches, claimSubject } from './research-context.mjs';
+import { subjectMatches, claimSubject, subjectTerms, populationCompatible } from './research-context.mjs';
 // Shared OpenAlex search for both evidence views.
 // Conservative topical retrieval only. A matching paper is NOT proof of a claim.
 const STOP = new Set(('a an the and or but if by for from of on in at to with without into over under about also both only each after before '+
@@ -41,7 +41,7 @@ export function researchQuery(claim) {
   // Require at least two informative English terms; otherwise a vague
   // fragment such as "Concept A" can match an unrelated book about "concept".
   if(words.length<2)return '';
-  const subject=keyConcepts(claimSubject(claim)).filter(w=>w!=='consistent');
+  const subject=subjectTerms(claim);
   const outcomes=claimOutcomes(claim);
   if(subject.length && outcomes.length){
     const head=subject.slice(-2);
@@ -68,6 +68,7 @@ export function rankTopicalMatches(claim, works, limit=3){
   const ranked=[];
   for(const work of works||[]){
     if(!work?.id||!work?.title)continue;
+    if(!populationCompatible(claim,`${work.title} ${work.abstract||''}`))continue;
     const titleWords=wordsIn(work.title);
     const abstractWords=wordsIn(work.abstract||'');
     // Anchor must appear in the article's *title or abstract*. A search hit

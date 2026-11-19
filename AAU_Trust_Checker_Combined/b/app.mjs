@@ -1,6 +1,6 @@
 import {appendColorLegend} from '../status-presentation.mjs';
 import { extractClaims, extractClaimsFromBlocks, normalizeWork, hashClaim, assessmentKey, storageKeyForChat } from './logic.mjs';
-import { assessSources, heuristicAssessment, localModelMode, statusDisplay, assessmentProgressText } from './evidence-engine.mjs';
+import { assessSources, heuristicAssessment, localModelMode, statusDisplay, assessmentProgressText, unassessedSources, assessPendingSources } from './evidence-engine.mjs';
 import { extractCitations, verifyCitationMetadata, citationLabel } from './citation-checker.mjs';
 import { searchScientificWorks, openAlexCooldown } from '../research-search.mjs';
 import { researchClaim } from '../research-context.mjs';
@@ -90,6 +90,10 @@ function render() {
     const next=el('button','evidence-back',cooling?'OpenAlex temporarily unavailable':`Continue checking (${remaining} remaining)`);
     next.type='button';next.disabled=state.busy||cooling;
     next.addEventListener('click',()=>analyzeAnswer({resume:true}));actions.append(next);
+  }
+  if(!state.demo && retryableClaims().length){
+    const retryAI=el('button','evidence-back',state.busy?'Assessing…':'Retry unassessed AI');retryAI.type='button';retryAI.disabled=state.busy;
+    retryAI.addEventListener('click',()=>retryAIOnly());actions.append(retryAI);
   }
   const demo=el('button','evidence-back demo-link',state.demo?'Back to real results':'Preview 3 colors (demo)');
   demo.type='button';demo.disabled=state.busy;
@@ -197,6 +201,10 @@ function buildPriorityCard(r){
   if(!state.demo){
     const recheck=el('button','text-action',state.busy?'Rechecking…':'↻ Recheck');recheck.type='button';recheck.disabled=state.busy;
     recheck.addEventListener('click',()=>findAndAssess(r.claim));actions.append(recheck);
+    if(unassessedSources(sources,source=>evaluation(r.claim,source)).length){
+      const retryAI=el('button','text-action','Retry AI assessment');retryAI.type='button';retryAI.disabled=state.busy;
+      retryAI.addEventListener('click',()=>retryAIOnly(r.claim));actions.append(retryAI);
+    }
     const key=cardKey(r), sent=state.flagged[key];
     const flag=el('button','text-action',sent?'✓ Thanks, noted':'⚑ This label looks wrong');flag.type='button';flag.disabled=!!sent;
     flag.addEventListener('click',()=>flagLabel(r));actions.append(flag);
@@ -217,6 +225,7 @@ function buildSourceCard(claim,source,position){
   body.append(el('small','',`${source.authors||'Authors unavailable'} · ${source.venue} · ${source.year??'Year unknown'}`));
   if(evalResult?.quote)body.append(el('small','evidence-quote',`Excerpt: “${evalResult.quote}”`));
   else body.append(el('small','',source.abstract?`Abstract excerpt: ${source.abstract.slice(0,200)}${source.abstract.length>200?'…':''}`:'Abstract unavailable.'));
+  if(evalResult?.note)body.append(el('small','evaluation-explanation',evalResult.note));
   card.append(icon,body);return card;
 }
 function currentCitationChecks(){
@@ -414,6 +423,32 @@ function setResearchCooldown(seconds){
   state.retryAt=Date.now()+Math.max(1,seconds)*1000;
   clearTimeout(state.retryTimer);
   state.retryTimer=setTimeout(()=>{state.retryAt=0;render();},Math.max(1,seconds)*1000);
+}
+function retryableClaims(){
+  return state.claims.filter(claim=>unassessedSources(sourceList(claim),source=>evaluation(claim,source)).length);
+}
+async function retryAIOnly(claim=null){
+  if(state.busy||!state.chatKey)return;
+  const targets=claim?[claim]:retryableClaims(),key=state.chatKey;
+  if(!targets.length)return;
+  state.busy=true;state.progress='Retrying AI assessment of saved papers…';render();
+  try{
+    const support=await localModelMode();state.aiMode=support.mode;state.aiReason=support.reason;
+    if(support.mode!=='ai'){state.message=support.reason;return;}
+    for(const target of targets){
+      const sources=sourceList(target)||[],resolved=researchClaim(target,state.claims);
+      if(!resolved)continue;
+      const previous=Object.fromEntries(sources.map(source=>[source.id,evaluation(target,source)]));
+      const results=await assessPendingSources(resolved,sources,previous,support.mode);
+      if(state.chatKey!==key)return;
+      const relevant=sources.filter(source=>results[source.id]?.status!=='irrelevant');
+      state.cache.sources[hashClaim(target)]=relevant;
+      for(const source of relevant)state.cache.evaluations[assessmentKey(target,source.id)]=results[source.id];
+      await persistCache();render();
+    }
+    state.message='Retried AI assessment using saved papers. No new OpenAlex search was run. Remaining unassessed papers show the reason.';
+  }catch{state.message='Could not retry AI assessment. Saved results are kept.';}
+  finally{state.busy=false;state.progress='';render();await applyHighlights();}
 }
 async function findAndAssess(claim){
   if(state.busy||!state.chatKey)return;

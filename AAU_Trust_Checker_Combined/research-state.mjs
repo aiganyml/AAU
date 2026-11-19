@@ -1,5 +1,5 @@
 // One cache namespace for A/B, invalidated when context/evidence rules change.
-export const RESEARCH_VERSION = 'context-evidence-v3';
+export const RESEARCH_VERSION = 'context-evidence-v4';
 export function researchStorageKey(url, answer, hash) {
   return `aau-trust-checker:shared:${RESEARCH_VERSION}:${new URL(url).pathname}:${hash(answer)}`;
 }

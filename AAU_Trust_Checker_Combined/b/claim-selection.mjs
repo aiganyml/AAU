@@ -24,9 +24,10 @@ const NOT_A_CLAIM = [
   /\b(?:I(?:'|’)d|I would|I recommend|I suggest|I think|I believe|for you,|you should|you might want|you may want|you could try|my suggestion|feel free)\b/i,
   /^(?:you|we) (?:must|should|need to|have to|can try)\b/i,
   // Lead-ins and summaries
-  /^(?:here(?:'|’)s|here are|in short|in summary|overall,|to sum up|let me|in conclusion|the bottom line|bottom line)\b/i,
+  /^(?:here(?:'|’)s|here are|in short|in summary|overall|to sum up|let me|in conclusion|the bottom line|bottom line)\b/i,
   // Made-up examples ("For example, a student who…")
-  /^(?:for example|for instance|e\.g\.|imagine|say you|suppose)\b/i,
+  /^(?:imagine|say you|suppose)\b/i,
+  /\b(?:should(?: not)?|must(?: not)?|ought to)\s+(?:replace|use|take|avoid|consult|seek|eat|drink|try|be used)\b/i,
   // Editing / grammar tips are instructions, not research claims, even when a
   // quoted example contains topical words such as "health" or "affect".
   /^(?:после\s+(?:do|does|did)\b|говорим\s+|используй\s+(?:слово|форму|глагол)\b|правильно\s+(?:сказать|писать)\b)/i,
@@ -63,6 +64,13 @@ export function isCheckable(text) {
   if (/^\d{1,2}[.)]\s/.test(text)) return false; // numbered heading
   if (/^(?:DOI\s*:?\s*)?10\.\d{4,9}\/\S+[.!?]?$/i.test(text) || /^https?:\/\/\S+$/i.test(text)) return false;
   const b = body(text);
+  // Keep measured empirical examples, but never promote a hypothetical
+  // student scenario merely because it includes numbers.
+  if(/^(?:for example|for instance|e\.g\.)(?=\s|,|$)/i.test(b)){
+    const empirical=b.replace(/^(?:for example|for instance|e\.g\.)[,\s]*/i,'');
+    if(!/\d/.test(empirical) || /\b(?:imagine|suppose|a student who|if you|say you)\b/i.test(empirical))return false;
+    return isCheckable(empirical);
+  }
   if (HOW_TO_STEPS.test(text) || CHAT_PROGRESS.test(text)) return false;
   // Project status and on-screen UI instructions are not scholarly evidence
   // claims. An actual research result about interfaces remains checkable.

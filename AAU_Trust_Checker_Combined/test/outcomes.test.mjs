@@ -14,7 +14,7 @@ const papers=[
   {id:'pressure',title:'Antihypertensive Effects of Aerobic Exercise',abstract:'Aerobic exercise reduced resting systolic and diastolic blood pressure among hypertensive adults.'},
   {id:'pulse',title:'Consistent reduction of heart rate through regular aerobic exercise',abstract:'Regular aerobic exercise reduced heart rate in adults.'},
 ];
-const support=source=>({status:'supports',sameRelationship:true,entireClaim:true,quote:source.abstract});
+const support=source=>({status:'supports',sameRelationship:true,entireClaim:true,explicitOpposition:false,reason:'Matched result.',quote:source.abstract});
 
 test('each screenshot claim query retains exercise AND sleep, including the pronoun',()=>{
   for(const claim of claims){

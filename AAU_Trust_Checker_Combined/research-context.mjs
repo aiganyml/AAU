@@ -1,9 +1,15 @@
 // Research context is separate from the original text used for numbering/highlights.
 const DEPENDENT = /^(?:it|this|that|they|these|those)\b/i;
-const VERB = /\s+(?:can|may|might|could|will|does|do|is|are|was|were|has|have|helps?|improv\w*|reduc\w*|increas\w*|support\w*|affect\w*|impair\w*|prevent\w*|regulat\w*|lower\w*|benefit\w*|promot\w*|disrupt\w*|strengthen\w*|enhanc\w*|play\w*|form\w*|bind\w*|slow\w*)\b/i;
+const VERB = /\s+(?:can|may|might|could|will|does|do|is|are|was|were|has|have|helps?|improv\w*|reduc\w*|increas\w*|support\w*|affect\w*|impair\w*|prevent\w*|regulat\w*|lower\w*|benefit\w*|promot\w*|disrupt\w*|strengthen\w*|enhanc\w*|play\w*|form\w*|bind\w*|slow\w*|produc\w*)\b/i;
 
 export function withoutLabel(claim) {
-  return String(claim || '').replace(/^[^.!?:]{2,40}:\s+/, '').trim();
+  let text=String(claim || '').replace(/^[^.!?:]{2,40}:\s+/, '').trim()
+    .replace(/^(?:for example|for instance|e\.g\.)[,\s]*/i,'');
+  // Attribution is metadata, not the intervention to search. Preserve the
+  // original displayed sentence in the calling app.
+  const attributed=text.match(/^(.{1,180}?)\b(?:found|shows?|reported|suggests?)\s+that\s+(.+)$/i);
+  if(attributed && /\b(?:research|study|studies|trial|trials|meta-analysis|meta-analyses)\b/i.test(attributed[1]))text=attributed[2];
+  return text;
 }
 export function claimSubject(claim) {
   const text = withoutLabel(claim);
@@ -28,16 +34,28 @@ export function researchClaim(claim, claims) {
 export function conceptWords(text) {
   return [...new Set(String(text || '').toLowerCase()
     .replace(/physical activity|physical activities/g, 'exercise')
-    .replace(/insomnia/g, 'sleep')
+    .replace(/insomnia/g, 'sleep').replace(/fibre/g,'fiber')
     .match(/[a-z]{3,}/g) || [])]
     .map(w => w.replace(/ies$/, 'y').replace(/(?:ing|ed|s)$/, ''));
 }
-const SUBJECT_STOP = new Set('the a an regular consistent adequate insufficient poor good enough more less most some all every daily adults adult people person'.split(' '));
+const SUBJECT_STOP = new Set('the a an regular regularly consistent adequate insufficient poor good enough more less most some all every each additional daily day per adults adult people person gram grams milligram milligrams consuming getting of dietary approximately about roughly intake consumption dose doses'.split(' '));
+export function subjectTerms(claim) {
+  return [...new Set((claimSubject(claim).toLowerCase().replace(/fibre/g,'fiber').match(/[a-z]{3,}/g)||[]).filter(w=>!SUBJECT_STOP.has(w)))];
+}
 export function subjectMatches(claim, text) {
-  const subject = claimSubject(claim);
-  const words = conceptWords(subject).filter(w => !SUBJECT_STOP.has(w));
+  const words = conceptWords(subjectTerms(claim).join(' '));
   if (!words.length) return false;
   const sourceWords = new Set(conceptWords(text));
-  // The final content word normally names the subject; modifiers alone cannot match it.
-  return sourceWords.has(words[words.length - 1]);
+  // Intervention modifiers matter: Qigong exercise is not automatically
+  // aerobic exercise, and insoluble fiber is not soluble fiber.
+  return words.every(word=>sourceWords.has(word));
+}
+
+// Only explicit population clashes are rejected; unknown groups remain unknown.
+export function populationCompatible(claim,text){
+  const adult=/\badults?\b/i,child=/\b(?:children|adolescents|infants|pediatric)\b/i;
+  if(adult.test(claim)&&child.test(text)&&!adult.test(text))return false;
+  if(child.test(claim)&&adult.test(text)&&!child.test(text))return false;
+  if(adult.test(claim)&&/\b(?:rats|mice|murine|rodents)\b/i.test(text)&&!adult.test(text))return false;
+  return true;
 }
