@@ -3,7 +3,9 @@ import { extractClaims, selectClaimsForSearch, normalizeWork, hashClaim, assessm
 import { candidateClaims, selectClaimsForSearch as selectCheckworthyClaims } from '../b/claim-selection.mjs';
 import { assessSources, heuristicAssessment, localModelMode, statusDisplay } from './evidence-engine.mjs';
 import { extractCitations, verifyCitationMetadata, citationLabel } from './citation-checker.mjs';
-import { searchScientificWorks } from '../research-search.mjs';
+import { searchScientificWorks, openAlexCooldown } from '../research-search.mjs';
+import { researchClaim } from '../research-context.mjs';
+import { pendingResearch } from '../research-state.mjs';
 import { rankClaims, tierCounts } from '../b/priority.mjs';
 import { pageHighlight, pageScrollTo, pageClear } from './highlighter.mjs';
 
@@ -11,6 +13,7 @@ const root = document.querySelector('#root');
 const state = {
   answer: null, claims: [], question: '', chatKey: null, answerKey: null, citationEntries: [],
   cache: { sources: {}, evaluations: {}, citationChecks: {} },
+  autoClaims: [], retryAt: 0, retryTimer: null,
   busy: false, progress: '', message: '', errors: {}, aiMode: 'topic-only', demo: false,
   tabId: null, highlighted: null
 };
@@ -79,6 +82,13 @@ function render() {
   const actions=el('div','action-row');
   const run=el('button','evidence-back',state.busy?'Analyzing…':'Analyze latest ChatGPT answer');
   run.type='button';run.disabled=state.busy;run.addEventListener('click',analyzeAnswer);actions.append(run);
+  if(!state.demo && pendingResearch(state.autoClaims,state.cache,hashClaim).length){
+    const cooling=Date.now()<state.retryAt;
+    const remaining=pendingResearch(state.autoClaims,state.cache,hashClaim).length;
+    const next=el('button','evidence-back',cooling?'OpenAlex temporarily unavailable':`Continue checking (${remaining} remaining)`);
+    next.type='button';next.disabled=state.busy||cooling;
+    next.addEventListener('click',()=>analyzeAnswer({resume:true}));actions.append(next);
+  }
   const demo=el('button','evidence-back demo-link',state.demo?'Back to real results':'Preview 3 colors (demo)');
   demo.type='button';demo.disabled=state.busy;
   demo.addEventListener('click',async()=>{state.demo=!state.demo;state.message=state.demo?'DEMO MODE: all three examples and evaluations are simulated, not scientific findings.':'';if(state.demo)await clearHighlights();else if(state.answer)await applyHighlights();render();});actions.append(demo);
@@ -136,7 +146,7 @@ function buildClaimCard(claim,index){
   card.append(foot);
   if(state.errors[claim]){const p=el('p','source-error',state.errors[claim]);p.setAttribute('role','alert');card.append(p);}
   const sources=sourceList(claim);
-  if(sources&&!sources.length)card.append(el('p','source-error','No publications found. This does not prove the claim is false.'));
+  if(sources&&!sources.length)card.append(el('p','source-error','No relevant scholarly publications found. This does not prove the claim is false.'));
   (sources||[]).forEach((source,i)=>card.append(buildSourceCard(claim,source,i)));
   return card;
 }
@@ -265,7 +275,9 @@ async function latestSnapshot(){
     const messages=[...document.querySelectorAll('[data-markdown-text-style="assistant-message"], [data-message-author-role="assistant"]')];
     for(let i=messages.length-1;i>=0;i--){const element=messages[i];
       const md=element.querySelector('[data-markdown-text-style="assistant-message"]')||element;
-      const answer=md.innerText?.trim();if(answer) {
+      const answerCopy=md.cloneNode(true);
+      answerCopy.querySelectorAll('.aau-a-num,.aau-b-num').forEach(n=>n.remove());
+      const answer=(answerCopy.textContent||'').replace(/\s+/g,' ').trim();if(answer) {
         // Shared A/B extraction (D24): read the answer's structure so headings and source chips are not claims.
         const isChip=node=>node.matches('button,[role="button"],[data-testid*="citation"],[data-testid*="pill"],[class*="citation"],sup')
           ||/^\s*[\w .,&()'’-]{1,40}\+\d+\s*$/.test(node.textContent||'');
@@ -323,18 +335,27 @@ async function analyzeOneClaim(claim,mode,chatKey){
   delete state.errors[claim];render();
   let status='ok';
   try{
-    const sources=await fetchOpenAlex(claim);
+    const resolved=researchClaim(claim,state.claims);
+    if(!resolved)throw new Error('The subject of this sentence is unclear. A preceding explicit claim is needed before it can be checked.');
+    const sources=await fetchOpenAlex(resolved);
     if(state.chatKey!==chatKey||!state.claims.includes(claim))return 'cancelled';
-    const results=await assessSources(claim,sources,mode);
+    const results=await assessSources(resolved,sources,mode);
     if(state.chatKey!==chatKey||!state.claims.includes(claim))return 'cancelled';
-    state.cache.sources[hashClaim(claim)]=sources;
-    for(const source of sources)state.cache.evaluations[assessmentKey(claim,source.id)]=results[source.id]||heuristicAssessment(claim,source);
+    const relevant=sources.filter(source=>results[source.id]?.status!=='irrelevant');
+    state.cache.sources[hashClaim(claim)]=relevant;
+    for(const source of relevant)state.cache.evaluations[assessmentKey(claim,source.id)]=results[source.id]||heuristicAssessment(resolved,source);
     await persistCache();
   }catch(error){
     state.errors[claim]=error?.message||'Search failed';
+    if(error?.code==='OPENALEX_RATE_LIMIT')setResearchCooldown(error.retryAfterSeconds);
     status=error?.code==='OPENALEX_RATE_LIMIT'?'rate_limited':'failed';
   }
   render();return status;
+}
+function setResearchCooldown(seconds){
+  state.retryAt=Date.now()+Math.max(1,seconds)*1000;
+  clearTimeout(state.retryTimer);
+  state.retryTimer=setTimeout(()=>{state.retryAt=0;render();},Math.max(1,seconds)*1000);
 }
 async function findAndAssess(claim){
   if(state.busy||!state.chatKey)return;
@@ -343,7 +364,8 @@ async function findAndAssess(claim){
     await analyzeOneClaim(claim,support.mode,state.chatKey);
   }finally{state.busy=false;state.progress='';render();await applyHighlights();}
 }
-async function analyzeAnswer(){
+async function analyzeAnswer(options={}){
+  const resume=options.resume===true;
   if(state.busy)return;
   state.busy=true;state.demo=false;state.message='';state.progress='Reading the latest answer…';render();
   await clearHighlights();
@@ -364,11 +386,13 @@ async function analyzeAnswer(){
     // Same as Concept B: search the 8 most check-worthy, relevant claims, covering each part of the answer.
     const work=candidates.length?selectCheckworthyClaims(candidates,state.question,8)
       :selectClaimsForSearch(state.claims,state.question,8);
+    state.autoClaims=work;
+    const tasks=resume?pendingResearch(work,state.cache,hashClaim):work;
     let completed=0, rateLimited=false;
-    for(let i=0;i<work.length;i++){
-      state.progress=`Searching and checking claim ${i+1} of ${work.length}…`;
+    for(let i=0;i<tasks.length;i++){
+      state.progress=`Searching and checking claim ${i+1} of ${tasks.length}…`;
       render();
-      const outcome=await analyzeOneClaim(work[i],support.mode,key);
+      const outcome=await analyzeOneClaim(tasks[i],support.mode,key);
       if(outcome==='ok')completed++;
       if(outcome==='rate_limited'){rateLimited=true;break;}
       if(outcome==='cancelled')return;
@@ -377,6 +401,7 @@ async function analyzeAnswer(){
     let citationsInspected=0;
     if(!rateLimited)for(let i=0;i<state.citationEntries.length;i++){
       const citation=state.citationEntries[i];
+      if(resume && state.cache.citationChecks[state.answerKey+':'+hashClaim(citation.id)])continue;
       state.progress='Checking citation '+(i+1)+' of '+state.citationEntries.length+'…';
       render();
       const result=await verifyCitationMetadata(citation);
@@ -384,7 +409,7 @@ async function analyzeAnswer(){
       state.cache.citationChecks[state.answerKey+':'+hashClaim(citation.id)]=result;
       await persistCache();citationsInspected++;
     }
-    state.message+=' Completed '+completed+' of '+work.length+' selected claim searches and inspected '+citationsInspected+' citation(s).'+(rateLimited?' OpenAlex rate limit reached; unsearched claims were skipped.':'');
+    state.message+=' Completed '+completed+' of '+tasks.length+' selected claim searches and inspected '+citationsInspected+' citation(s).'+(rateLimited?' OpenAlex rate limit reached. Saved results are kept; use Continue checking when available.':'');
   }catch(error){state.message=error?.message||'Could not analyze ChatGPT. Check site permissions.';}
   finally{state.busy=false;state.progress='';render();await applyHighlights();}
 }
@@ -403,12 +428,15 @@ async function openSavedOrAnalyze(){
     // Start a fresh check when this answer has no saved search results.
     if(!claims.some(claim=>cache.sources[hashClaim(claim)])){await analyzeAnswer();return;}
     const support=await localModelMode();
+    const cooldown=await openAlexCooldown();
+    if(cooldown)setResearchCooldown(cooldown);
     if(state.busy||state.answer)return;
     Object.assign(state,{chatKey:key,answer:snapshot.answer,question:snapshot.question,answerKey:hashClaim(snapshot.answer),
-      claims,citationEntries:extractCitations(snapshot.answer,snapshot.links),cache,errors:{},aiMode:support.mode});
-    state.message=support.reason+' Showing saved results for this answer. Use Analyze to refresh.';
+      autoClaims:selectCheckworthyClaims(candidates,snapshot.question,8),claims,citationEntries:extractCitations(snapshot.answer,snapshot.links),cache,errors:{},aiMode:support.mode});
+    state.message=support.reason+' Showing saved results. Continue checking completes unfinished searches; Analyze refreshes all selected claims.';
     render();await applyHighlights();
   }catch(error){state.message=error?.message||'Could not read ChatGPT. Try again.';render();}
 }
 void openSavedOrAnalyze();
+
 

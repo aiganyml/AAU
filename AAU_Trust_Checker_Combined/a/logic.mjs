@@ -1,3 +1,4 @@
+import { researchStorageKey } from '../research-state.mjs';
 // Reusable dependency-free text helpers for Evidence Map.
 export function extractClaims(answer) {
   const lines = String(answer || '').split(/\n+/).map(line => line.trim()).filter(Boolean);
@@ -59,7 +60,7 @@ export function hashClaim(text) {
   return (hash >>> 0).toString(16);
 }
 export function assessmentKey(claim, sourceId) { return `${hashClaim(claim)}:${sourceId}`; }
-export function storageKeyForChat(url, answer = '') { return `aau-trust-checker:shared:${new URL(url).pathname}:${hashClaim(answer)}`; }
+export function storageKeyForChat(url, answer = '') { return researchStorageKey(url, answer, hashClaim); }
 
 // Shared between A and B (DECISIONS.md D24): claims from the answer's structure.
 // blocks = text of each paragraph, list item and table row in the ChatGPT
@@ -106,3 +107,4 @@ export function selectClaimsForSearch(claims, question, limit = 8) {
   return claims.map((claim,i)=>({claim,i,score:importanceScore(claim,question).score}))
     .sort((a,b)=>b.score-a.score||a.i-b.i).slice(0,limit).map(x=>x.claim);
 }
+

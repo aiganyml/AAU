@@ -9,17 +9,17 @@ Both use the same claim extraction, OpenAlex title-and-abstract retrieval, sourc
 
 ## Install and use
 
-1. Download the `a-uses-b-claim-selection` branch ZIP, unzip it and open `chrome://extensions` in Chrome.
+1. Download the `fix-shared-claim-sentences` branch ZIP, unzip it and open `chrome://extensions` in Chrome.
 2. Enable **Developer mode**, remove/disable any older versions, select **Load unpacked**, and choose the `AAU_Trust_Checker_Combined` folder.
 3. Reload the ChatGPT tab after installing or updating the extension.
 4. Open a completed answer on `chatgpt.com`; click the blue **Verify this answer** launcher (or the toolbar shield).
 5. Choose Concept A or B to check the latest ChatGPT answer. Saved results for the same answer open immediately when available.
-6. Use **Analyze latest ChatGPT answer** to refresh the results and **Back to options** to switch concepts.
+6. Use **Continue checking** to finish missing selected claims after an interruption. It is temporarily disabled during OpenAlex cooldown. **Analyze latest ChatGPT answer** deliberately refreshes all selected claims; **Back to options** switches concepts.
 7. Click a numbered in-answer highlight to jump to its card; click **Show in answer ↗** on a card to flash the text in ChatGPT.
 
 The shared claim filter skips setup instructions, grammar corrections, and status reports about the extension (including PR and button descriptions), while retaining empirical research claims. This is a heuristic, not a complete fact-versus-instruction classifier. Claims with too little meaningful English search terminology do not trigger OpenAlex; generic GitHub pull-request links are not scientific citations.
 
-Only the selected claim sentences go to OpenAlex for research retrieval. A publication match or DOI metadata match **does not prove** the claim. Without on-device Chrome AI the publication evidence stays grey, marked not assessed. Concept B can still assign its independent checking priorities.
+Only the selected research sentences go to OpenAlex for retrieval. For a dependent sentence such as “It can help…”, a conservative subject resolver uses the preceding claim’s explicit subject. The original sentence and number remain unchanged on screen. Ambiguous subjects are left unchecked rather than guessed. A publication match or DOI metadata match **does not prove** the claim. Without on-device Chrome AI the publication evidence stays grey, marked not assessed. Concept B can still assign its independent checking priorities.
 
 ## Code map
 
@@ -37,3 +37,13 @@ Previous concept-specific storage keys are not migrated automatically; installin
 OpenAlex can return irrelevant or missing papers, and the conservative topical filter may omit relevant research. The search is an exploratory aid, not an independent scientific verifier. On OpenAlex HTTP 429 the extension stops and delays repeated requests.
 
 Code-level unit and mock tests can run with Node (e.g. `node --test AAU_Trust_Checker_Combined/{a,b,test}/**/*.test.mjs` as appropriate for the shell). Browser interactions, Chrome AI availability and live OpenAlex must also be tested manually before the HCI user study.
+
+
+## Version 1.0.1: contextual research and interrupted checks
+
+- Shared `research-context.mjs` supplies an explicit subject to search and evidence assessment. It handles simple pronoun chains, not general coreference or arbitrary languages.
+- Retrieval keeps only non-retracted article/review records in venues identified as journals or conferences, rejecting known blog/news/editorial titles. Missing venue/type metadata is excluded conservatively. OpenAlex metadata does **not** guarantee peer review or evidence quality.
+- `evidence-engine.mjs` is shared by both views. The AI must assess the same relationship and the entire claim. Sources marked irrelevant are excluded from evidence. Green/red verdicts require a real excerpt containing the subject; red also requires an explicit opposing direction. These conservative guards can miss valid evidence and cannot guarantee correct scientific judgments.
+- Saved results use a new, shared versioned namespace. Previous results remain stored but are not reused under the new rules. Injected number badges do not affect the answer identity.
+- Continue checking skips searches already completed, including searches returning no relevant papers. Search and model calls have time limits. OpenAlex’s provider limits remain in force; the button does not bypass them or retry automatically.
+- Local automated tests use controlled API/model/Chrome dependencies. Live ChatGPT DOM behavior, actual OpenAlex retrieval and Chrome’s real on-device model still require a pilot in installed Chrome.

@@ -14,7 +14,7 @@ const ev = (status, method = 'on-device-ai', reason = '') => ({ status, method, 
 // D4: B must label evidence exactly like Concept A. Load A's claimStatus() from A's own file.
 function conceptAClaimStatus() {
   const code = readFileSync(new URL('../../a/app.mjs', import.meta.url), 'utf8');
-  const body = code.slice(code.indexOf('function claimStatus'), code.indexOf('function summaryStats'));
+  const body = code.slice(code.indexOf('function claimStatus'), code.indexOf('function render'));
   return new Function('statusDisplay', 'sourceList', 'evaluation', body + 'return claimStatus;');
 }
 test('evidence labels match Concept A whenever on-device AI assessed the sources', () => {
@@ -166,3 +166,4 @@ test('A and B read exactly the same cache for the same ChatGPT answer',()=>{
   assert.equal(storageKeyA(url,answer),storageKeyB(url,answer));
   assert.notEqual(storageKeyA(url,answer),storageKeyB(url,'Another answer in the same chat.'));
 });
+

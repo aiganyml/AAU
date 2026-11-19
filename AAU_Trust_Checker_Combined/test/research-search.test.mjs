@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { researchQuery, rankTopicalMatches, searchScientificWorks } from '../research-search.mjs';
 
 const claim='Getting enough sleep helps your body recover, supports your immune system, and helps you focus.';
-const related={id:'W1',title:'Sleep and the immune system',abstract:'Sleep and immune responses are related.'};
+const related={id:'W1',type:'article',primary_location:{source:{type:'journal'}},title:'Sleep and the immune system',abstract:'Sleep and immune responses are related.'};
 const disaster={id:'W2',title:'How to Help Your Community Recover from Disaster',abstract:'Emergency disaster management and planning.'};
 const oneTerm={id:'W3',title:'Sleep in athletes',abstract:'Sleep can assist recovery after an event.'};
 
@@ -61,3 +61,4 @@ test('project UI description must not retrieve a vaguely matching book', async (
   assert.equal(count,0);
   assert.deepEqual(result,[]);
 });
+

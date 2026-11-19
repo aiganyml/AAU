@@ -15,7 +15,7 @@ export const TIERS = {
 // Same rules as Concept A's claimStatus() in AAU_Trust_Checker_A/app.mjs (D4),
 // plus one extra case for keyword-only matches (D20).
 export function evidenceStatus(sources, evaluations) {
-  if (!sources) return { key: 'not-searched', label: 'Not searched', tone: 'neutral' };
+  if (!sources) return { key: 'not-searched', label: 'Not checked yet', tone: 'neutral' };
   if (!sources.length) return { key: 'none', label: 'No sources found', tone: 'neutral' };
   const tones = evaluations.map(e => statusDisplay(e).tone);
   if (tones.some(t => t === 'danger')) return { key: 'contradiction', label: 'Possible contradiction', tone: 'danger' };
@@ -138,3 +138,4 @@ export function citationWarnings(checks) {
   if (unverified) out.push({ tone: 'warning', text: `${unverified} citation${unverified === 1 ? '' : 's'} could not be matched to a publication record.` });
   return out;
 }
+
