@@ -1,5 +1,5 @@
 import { extractClaims, extractClaimsFromBlocks, normalizeWork, hashClaim, assessmentKey, storageKeyForChat } from './logic.mjs';
-import { assessSources, heuristicAssessment, localModelMode, statusDisplay } from './evidence-engine.mjs';
+import { assessSources, heuristicAssessment, localModelMode, statusDisplay, assessmentProgressText } from './evidence-engine.mjs';
 import { extractCitations, verifyCitationMetadata, citationLabel } from './citation-checker.mjs';
 import { searchScientificWorks, openAlexCooldown } from '../research-search.mjs';
 import { researchClaim } from '../research-context.mjs';
@@ -121,6 +121,7 @@ function render() {
     body.append(warn);
   }
   if(state.message.trim()){const msg=el('p','evidence-message',state.message.trim());msg.setAttribute('role','status');body.append(msg);}
+  if(!state.demo && state.answer){const summary=assessmentProgressText(state.claims,sourceList,evaluation);if(summary)body.append(el('p','assessment-progress',summary));}
   if(!state.demo&&state.answer)for(const w of citationWarnings(currentCitationChecks())){
     const p=el('p',`citation-warning status-${w.tone}`,w.text);p.setAttribute('role','alert');body.append(p);}
 

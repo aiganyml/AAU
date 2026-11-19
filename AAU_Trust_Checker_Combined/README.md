@@ -53,3 +53,13 @@ Code-level unit and mock tests can run with Node (e.g. `node --test AAU_Trust_Ch
 The demo interface has no API-key controls. An existing key in this Chrome profile is still used automatically.
 
 To configure a key directly in the unpacked extension folder, copy `openalex-local.example.json` to `openalex-local.json` and put your own key between the quotes after `apiKey`. Keep that file on your computer; it is excluded by this folder’s .gitignore. Reload the extension and the ChatGPT tab. A nonempty local key takes precedence over a previously saved profile key. Never commit or send the populated file to GitHub. Keyed requests still have provider limits.
+
+## Outcome-aware evidence rules (version 1.0.4)
+
+Both views use subject-plus-outcome queries and a local outcome gate. A paper matching aerobic exercise alone is excluded when it does not mention a sleep outcome. Pronouns are resolved for research while original claim text and numbering remain unchanged.
+
+A preliminary green result additionally requires every extracted outcome term in the model's exact result quote, as well as the existing same-relationship and whole-claim model checks. A result about sleep quality alone cannot cover a claim that also asserts deeper sleep. These English lexical gates are necessary conditions, not semantic verification: unfamiliar paraphrases can conservatively remain limited or be omitted. Population, causality and direction still depend on the model and human review.
+
+The panel reports assessed versus unassessed claim–paper matches separately from completed searches. The same paper used for two claims counts twice. Missing model responses stay grey. The shared evidence cache namespace was changed to v3 so previous incorrectly green results are not restored; stored API credentials are unaffected. Run Analyze after installing this version.
+
+Validation: 101 Node unit/mock tests, including the screenshot claims and unrelated mood, blood-pressure and heart-rate papers, compound outcomes, another subject (dietary fiber/LDL), and partial AI responses. Actual Chrome model behavior and live retrieval still need an installed-browser pilot.

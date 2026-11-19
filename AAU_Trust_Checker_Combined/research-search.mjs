@@ -1,3 +1,4 @@
+import {claimOutcomes, outcomeMatches} from './evidence-outcomes.mjs';
 import {openAlexHeaders} from './openalex-auth.mjs';
 import { subjectMatches, claimSubject } from './research-context.mjs';
 // Shared OpenAlex search for both evidence views.
@@ -40,6 +41,12 @@ export function researchQuery(claim) {
   // Require at least two informative English terms; otherwise a vague
   // fragment such as "Concept A" can match an unrelated book about "concept".
   if(words.length<2)return '';
+  const subject=keyConcepts(claimSubject(claim)).filter(w=>w!=='consistent');
+  const outcomes=claimOutcomes(claim);
+  if(subject.length && outcomes.length){
+    const head=subject.slice(-2);
+    return [...new Set([...head,...outcomes.map(w=>w==='insomnia'?'sleep':w)])].slice(0,3).join(' ');
+  }
   return words.slice(0,3).join(' ');
 }
 function wordsIn(text){
@@ -55,7 +62,7 @@ function wordsIn(text){
 }
 export function rankTopicalMatches(claim, works, limit=3){
   const concepts=keyConcepts(claim);
-  const primary=concepts.slice(0,3);
+  const primary=researchQuery(claim).split(/\s+/).filter(Boolean);
   // No reliable topical anchor: do not present an unrelated publication.
   if(primary.length<2)return [];
   const ranked=[];
@@ -68,7 +75,7 @@ export function rankTopicalMatches(claim, works, limit=3){
     const hits=primary.filter(w=>titleWords.has(w)||abstractWords.has(w));
     if(!hits.includes(primary[0]))continue;
     if(hits.length<Math.min(2,primary.length))continue;
-    if(claimSubject(claim) && !subjectMatches(claim, `${work.title} ${work.abstract || ''}`))continue;
+    if(claimSubject(claim) && (!subjectMatches(claim, `${work.title} ${work.abstract || ''}`) || !outcomeMatches(claim, `${work.title} ${work.abstract || ''}`)))continue;
     const count=concepts.filter(w=>titleWords.has(w)||abstractWords.has(w)).length;
     const titleHits=concepts.filter(w=>titleWords.has(w)).length;
     ranked.push({work,score:count+titleHits*2});

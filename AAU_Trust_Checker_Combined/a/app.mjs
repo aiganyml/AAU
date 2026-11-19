@@ -1,7 +1,7 @@
 import { extractClaims, selectClaimsForSearch, normalizeWork, hashClaim, assessmentKey, storageKeyForChat } from './logic.mjs';
 // Shared with Concept B so both views check exactly the same claims.
 import { candidateClaims, selectClaimsForSearch as selectCheckworthyClaims } from '../b/claim-selection.mjs';
-import { assessSources, heuristicAssessment, localModelMode, statusDisplay } from './evidence-engine.mjs';
+import { assessSources, heuristicAssessment, localModelMode, statusDisplay, assessmentProgressText } from './evidence-engine.mjs';
 import { extractCitations, verifyCitationMetadata, citationLabel } from './citation-checker.mjs';
 import { searchScientificWorks, openAlexCooldown } from '../research-search.mjs';
 import { researchClaim } from '../research-context.mjs';
@@ -110,6 +110,7 @@ if(counts.pending)  summary.append(badge(`${counts.pending} not checked yet`,'ne
   intro.append(summary);body.append(intro);
   if(state.progress){const progress=el('p','evidence-message',state.progress);progress.setAttribute('role','status');body.append(progress);}
   if(state.message){const msg=el('p','evidence-message',state.message);msg.setAttribute('role','status');body.append(msg);}
+  if(!state.demo && state.answer){const summary=assessmentProgressText(state.claims,sourceList,evaluation);if(summary)body.append(el('p','assessment-progress',summary));}
   body.append(el('h2','claims-heading',`Key claims and sources · ${claims.length} claims  ⓘ`));
   if(!state.demo&&state.answer&&state.highlighted?.count) body.append(el('p','claim-highlight-hint','Claims are highlighted in the ChatGPT answer. Click a highlight to jump to its evidence card.'));
   const list=el('div','evidence-list');
