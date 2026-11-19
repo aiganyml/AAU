@@ -104,3 +104,8 @@ Association words in an abstract no longer force Check first. Priority still fol
 Routine search/AI counts are under Analysis details; errors open that section automatically. In-progress status and retry actions stay visible. Selection/cache version v5 prevents old automatic sets from being silently restored; Analyze the answer again after upgrading. A/B switching then reuses the new saved snapshot without rerunning analysis.
 
 Validation: Node unit/mock and injected-text-node regression tests; see RELEASE_CHECKLIST.md. Installed Chrome appearance, Gemini Nano execution and OpenAlex response quality still require a live pilot. Do not describe this release candidate as a completed user evaluation or fully verified scientific checker.
+
+
+## One-run result presentation (1.0.9)
+
+While a check is running, both panels show progress instead of interim counts, cards and colored highlights. After the run ends, they display its results with an explicit finished or incomplete-search summary. A partially saved run resumes unfinished selected searches automatically on view opening/switching when no API cooldown is active; completed searches are preserved. A/B reuse a completed saved snapshot without searching again. External API failures cannot be hidden or treated as a finished check: Retry unfinished checks is shown only for remaining failed/blocked searches after the run, never as a required normal step. Completion refers to searches, not to independently verified findings or guaranteed full AI coverage. Native Chrome/network verification remains required.

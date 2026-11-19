@@ -68,6 +68,14 @@ function render() {
   icon.src='assets/cc754.svg';icon.alt='';icon.width=21;icon.height=21;
   shield.append(icon);brand.append(shield,el('span','','AAU Trust Checker'));body.append(brand);
 
+  if(state.busy){
+    body.append(el('h1','','Checking your answer…'));
+    const progress=el('p','evidence-message checking',state.progress||'Preparing the check…');
+    progress.setAttribute('role','status');progress.setAttribute('aria-live','polite');body.append(progress);
+    body.append(el('p','','Selected claims are being checked automatically. Results will appear when this run finishes.'));
+    root.replaceChildren(panel);return;
+  }
+
   if(!state.answer&&!state.demo){
     if(!state.busy && state.message){
       const retry=el('button','evidence-back','Analyze latest ChatGPT answer');
@@ -84,10 +92,10 @@ function render() {
   const actions=el('div','action-row');
   const run=el('button','evidence-back',state.busy?'Analyzing…':'Analyze latest ChatGPT answer');
   run.type='button';run.disabled=state.busy;run.addEventListener('click',analyzeAnswer);actions.append(run);
-  if(!state.demo && pendingResearch(state.autoClaims,state.cache,hashClaim).length){
+  if(!state.demo && !state.busy && pendingResearch(state.autoClaims,state.cache,hashClaim).length){
     const cooling=Date.now()<state.retryAt;
     const remaining=pendingResearch(state.autoClaims,state.cache,hashClaim).length;
-    const next=el('button','evidence-back',cooling?'OpenAlex temporarily unavailable':`Continue checking (${remaining} remaining)`);
+    const next=el('button','evidence-back',cooling?'OpenAlex temporarily unavailable':`Retry unfinished checks (${remaining})`);
     next.type='button';next.disabled=state.busy||cooling;
     next.addEventListener('click',()=>analyzeAnswer({resume:true}));actions.append(next);
   }
@@ -128,7 +136,7 @@ function render() {
   if(!state.demo && state.answer)body.append(el('p','selection-summary',`Selected ${state.autoClaims.length} of ${state.claims.length} candidate claims for automatic checking. Open a card to inspect evidence.`));
   if(state.message || (!state.demo && state.answer)){
     const details=el('details','analysis-details');
-    details.open=/limit reached|temporarily unavailable|could not|failed|error|timeout|no checkable|not found/i.test(state.message||'');
+    details.open=/limit reached|temporarily unavailable|could not|failed|error|timeout|no checkable|not found|incomplete check/i.test(state.message||'');
     details.append(el('summary','','Analysis details'));
     if(state.message){const msg=el('p','evidence-message',state.message);details.append(msg);}
     if(!state.demo && state.answer){const summary=assessmentProgressText(state.claims,sourceList,evaluation);if(summary)details.append(el('p','assessment-progress',summary));}
@@ -511,7 +519,12 @@ async function analyzeAnswer(options={}){
       state.cache.citationChecks[state.answerKey+':'+hashClaim(citation.id)]=result;
       await persistCache();citationsInspected++;
     }
-    state.message+=' Completed '+completed+' of '+tasks.length+' selected claim searches'+(state.claims.length>work.length?' (of '+state.claims.length+' claims found)':'')+' and inspected '+citationsInspected+' citation(s).'+(rateLimited?' OpenAlex rate limit reached. Saved results are kept; use Continue checking when available.':'');
+    const remaining=pendingResearch(work,state.cache,hashClaim).length;
+    state.message=(remaining
+      ? `Incomplete check: ${work.length-remaining} of ${work.length} selected claim searches completed. Saved results are kept. `
+      : `Check finished: all ${work.length} selected claim searches completed. `)
+      +`Inspected ${citationsInspected} citation(s) in this run. `
+      +(rateLimited?'OpenAlex rate limit reached. Retry unfinished checks when the service is available.':remaining?'Some searches failed; inspect the card errors before retrying.':'Open a card to inspect the preliminary evidence.');
   }catch(error){state.message=error?.message||'Could not analyze ChatGPT. Check site permissions.';}
   finally{state.busy=false;state.progress='';render();await applyHighlights();}
 }
@@ -537,7 +550,11 @@ async function openSavedOrAnalyze(){
     if(state.busy||state.answer)return;
     Object.assign(state,{chatKey:key,answer:snapshot.answer,question:snapshot.question,answerKey:hashClaim(snapshot.answer),
       autoClaims:selectClaimsForSearch(candidates,snapshot.question,8),claims,citationEntries:extractCitations(snapshot.answer,snapshot.links),cache,errors:{},aiMode:support.mode,aiReason:support.reason});
-    state.message='Showing saved results. Continue checking completes unfinished searches; Analyze refreshes all selected claims.';
+    const remaining=pendingResearch(state.autoClaims,state.cache,hashClaim).length;
+    if(remaining && !cooldown){await analyzeAnswer({resume:true});return;}
+    state.message=remaining
+      ? `Incomplete check: ${remaining} selected searches are waiting. OpenAlex temporarily unavailable. Saved results are kept; retry when available.`
+      : 'Showing completed saved searches for this answer. Evidence assessments remain preliminary; inspect the cards and analysis details.';
     render();await applyHighlights();
   }catch(error){state.message=error?.message||'Could not read ChatGPT. Try again.';render();}
 }
