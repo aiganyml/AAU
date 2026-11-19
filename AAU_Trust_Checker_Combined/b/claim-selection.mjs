@@ -173,7 +173,7 @@ export function claimNumber(claims,selected,claim){
   return ordered.indexOf(claim)+1;
 }
 export function numberBadge(number){
-  return number>=1&&number<=20?String.fromCodePoint(0x2460+number-1):`(${number})`;
+  return String(number);
 }
 
 // Keep original numbers even when intervening candidates are not selected.

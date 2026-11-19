@@ -122,3 +122,8 @@ Prompt API requests use independent clones of the never-prompted warm base, then
 Depth is unchanged: up to three selected claims for 4–10 candidates, up to three relevant papers per claim, up to 1,500 abstract characters, the same schema/quote/outcome/population checks, 12-second per-request and 30-second per-claim AI budgets, and one individual recovery attempt per incomplete paper. OpenAlex retains its 20-second request timeout. AI inference remains sequential. No new cloud AI service or account is introduced.
 
 Tests confirm overlap, request deduplication, independent clone lifecycle/fallback, preserved recovery/depth, and matching display numbers/navigation. These are controlled tests, not a measured Chrome/Gemini Nano speedup. Run the live pilot on the same answers and record elapsed time and assessed-paper counts before claiming a percentage improvement.
+
+
+## Number badge appearance (1.0.11)
+
+Restore plain decimal digits inside the existing styled page markers and card badges. Circled Unicode glyphs are no longer nested inside a second visual badge. Consecutive display numbering (1, 2, 3), shared A/B mapping, navigation and all search/session optimizations from 1.0.10 remain unchanged. This appearance revision supersedes the circled-glyph examples above.

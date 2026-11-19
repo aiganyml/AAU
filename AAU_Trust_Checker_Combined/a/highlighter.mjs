@@ -137,7 +137,7 @@ export function pageHighlight(items) {
   let count = 0;
   for (const [item, mark] of lastMark) {
     const num = document.createElement('sup');
-    num.className = 'aau-a-num'; num.dataset.tier = item.tier; const display=item.displayNumber||item.number;num.textContent = display>=1&&display<=20?String.fromCodePoint(0x2460+display-1):`(${display})`;
+    num.className = 'aau-a-num'; num.dataset.tier = item.tier; const display=item.displayNumber||item.number;num.textContent = String(display);
     num.title = `${item.label} — click to see why`;
     num.addEventListener('click', () => chrome.runtime.sendMessage({ type: 'aau-a-open-claim', number: item.number }));
     mark.after(num);

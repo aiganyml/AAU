@@ -9,13 +9,13 @@ import {researchQuery,searchScientificWorks,rankTopicalMatches} from '../researc
 const deferred=()=>{let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b;});return {promise,resolve,reject};};
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 
-test('selected claims 3/4/6 display as ①/②/③ in text order, independent of priority order',()=>{
+test('selected claims 3/4/6 display as 1/2/3 in text order, independent of priority order',()=>{
  const claims=['one','two','three','four','five','six','seven'];const chosen=['six','three','four'];
  assert.deepEqual(claims.map(c=>claimNumber(claims,chosen,c)),[4,5,1,2,6,3,7]);
  const items=claims.map((claim,index)=>({claim,number:index+1})).reverse();
  const marks=selectedHighlightItems(items,chosen);
  assert.deepEqual(marks.map(m=>[m.number,m.displayNumber]),[[6,3],[4,2],[3,1]]);
- assert.deepEqual([1,2,3].map(numberBadge),['①','②','③']);
+ assert.deepEqual([1,2,3].map(numberBadge),['1','2','3']);
  const manual=selectedHighlightItems(items,chosen,2);
  assert.equal(manual.find(m=>m.number===2).displayNumber,5);
  assert.equal(manual.find(m=>m.number===3).displayNumber,1);
@@ -107,7 +107,7 @@ for(const view of ['a','b'])test(`${view}: actual card displays consecutive numb
   card=fn(el,badge,state,()=>false,{pending:{label:'Not checked yet',tone:'neutral'}},numberBadge,claimNumber,()=>claims)({claim:'selected',index:2,tier:'pending',status:{label:'Not checked yet',tone:'neutral'}});
  }
  const text=n=>[n.text,...n.children.map(text)].join(' ');
- assert.equal(card.id,'claim-3');assert.match(text(card),/①/);
+ assert.equal(card.id,'claim-3');assert.match(text(card),/1/);assert.doesNotMatch(text(card),/[①②③]/);
 });
 
 test('warm clones retain the same bounded per-source recovery after an incomplete batch',async()=>{
