@@ -20,14 +20,26 @@ export function claimSubject(claim) {
   if (subject.length > 100 || /\b(?:and|or)\b/i.test(subject) || DEPENDENT.test(subject)) return '';
   return subject;
 }
-export function researchClaim(claim, claims) {
-  const text = withoutLabel(claim);
-  if (!DEPENDENT.test(text)) return text;
-  const index = claims.indexOf(claim);
-  if (index <= 0) return null;
-  const previous = researchClaim(claims[index - 1], claims.slice(0, index));
-  const subject = previous && claimSubject(previous);
-  return subject ? text.replace(DEPENDENT, subject) : null;
+export function researchClaim(claim, claims, question='') {
+  let text = withoutLabel(claim);
+  if (DEPENDENT.test(text)) {
+    const index = claims.indexOf(claim);
+    if (index <= 0) return null;
+    // Resolve the referent before attaching question population context.
+    const previous = researchClaim(claims[index - 1], claims.slice(0, index));
+    const subject = previous && claimSubject(previous);
+    if(!subject)return null;
+    text=text.replace(DEPENDENT,subject);
+  }
+  const explicit=populationScope(text),context=populationScope(question);
+  // Never rewrite an explicit child/animal population into an adult claim.
+  // Broad human wording can inherit the question's more specific age group.
+  if((!explicit || explicit==='human') && ['adult','child','human'].includes(context)
+      && explicit!==context){
+    const label={adult:'adults',child:'children',human:'humans'}[context];
+    text=text.replace(/[.!?]$/,'')+` in ${label}.`;
+  }
+  return text;
 }
 
 // Conservative lexical guard; it never establishes support or contradiction.
@@ -51,11 +63,45 @@ export function subjectMatches(claim, text) {
   return words.every(word=>sourceWords.has(word));
 }
 
-// Only explicit population clashes are rejected; unknown groups remain unknown.
-export function populationCompatible(claim,text){
-  const adult=/\badults?\b/i,child=/\b(?:children|adolescents|infants|pediatric)\b/i;
-  if(adult.test(claim)&&child.test(text)&&!adult.test(text))return false;
-  if(child.test(claim)&&adult.test(text)&&!child.test(text))return false;
-  if(adult.test(claim)&&/\b(?:rats|mice|murine|rodents)\b/i.test(text)&&!adult.test(text))return false;
+// Conservative population gates. Lexical scope is not proof of a study design.
+const ADULT=/\b(?:adults?|men|women|elderly|older people|college students|university students)\b/i;
+const CHILD=/\b(?:children|child|adolescents?|infants?|toddlers?|pediatric|paediatric|teenagers?|teens?)\b/i;
+const HUMAN=/\b(?:humans?|people|persons?|patients?|participants?|volunteers?|subjects?)\b/i;
+const ANIMAL=/\b(?:guinea[ -]pigs?|cavia porcellus|rats?|rattus|mice|mouse|mus musculus|murine|rodents?|rabbits?|hamsters?|gerbils?|pigs?|porcine|swine|zebrafish|drosophila|dogs?|canine|cats?|feline|macaques?|monkeys|non[ -]?human primates|animal models?)\b/i;
+const LAB=/\b(?:in vitro|cell cultures?|cultured cells?|cell lines?)\b/i;
+// Evidence that humans were the actual study participants, not background
+// wording such as "fiber lowers cholesterol in humans and animals".
+const HUMAN_STUDY=/\b(?:\d+\s+(?:(?:healthy|older|young|adult|male|female|human)\s+){0,3}(?:adults?|men|women|patients?|participants?|volunteers?|subjects?|children)|(?:recruited|enrolled|randomi[sz]ed|assigned)\s+(?:(?:\d+|healthy|older|young|adult|male|female|human)\s+){0,4}(?:adults?|men|women|patients?|participants?|volunteers?|subjects?|children)|(?:adults?|men|women|patients?|participants?|volunteers?|subjects?|children)\s+(?:were\s+)?(?:recruited|enrolled|randomi[sz]ed|assigned))\b/i;
+export function populationScope(text){
+  const adult=ADULT.test(text),child=CHILD.test(text);
+  if(adult&&child)return 'human';
+  if(adult)return 'adult';
+  if(child)return 'child';
+  if(ANIMAL.test(text)||LAB.test(text))return 'animal';
+  return HUMAN.test(text)?'human':null;
+}
+export function populationCompatible(claim,text,title=''){
+  const target=populationScope(claim);
+  if(!['adult','child','human'].includes(target))return true;
+  // An explicitly animal/lab-titled paper is excluded even when its abstract
+  // mentions humans in the introduction. Conservative: mixed reviews may drop.
+  if(ANIMAL.test(title)||LAB.test(title))return false;
+  const actualHuman=HUMAN_STUDY.test(text);
+  if((ANIMAL.test(text)||LAB.test(text))&&!actualHuman)return false;
+  if(target==='adult'&&CHILD.test(title)&&!ADULT.test(title))return false;
+  if(target==='child'&&ADULT.test(title)&&!CHILD.test(title))return false;
+  if(target==='adult'&&CHILD.test(text)&&!ADULT.test(text))return false;
+  if(target==='child'&&ADULT.test(text)&&!CHILD.test(text))return false;
+  return true;
+}
+
+// Unknown population can remain a candidate but cannot establish whole-claim
+// support/opposition for a specific human target. The model must still agree.
+export function populationEstablished(claim,text,title=''){
+  if(!populationCompatible(claim,text,title))return false;
+  const target=populationScope(claim);
+  if(target==='adult')return ADULT.test(text);
+  if(target==='child')return CHILD.test(text);
+  if(target==='human')return ADULT.test(text)||CHILD.test(text)||HUMAN.test(text);
   return true;
 }

@@ -1,5 +1,5 @@
 import {outcomeMatches, entireOutcomePresent} from './evidence-outcomes.mjs';
-import { claimSubject, subjectMatches, populationCompatible } from './research-context.mjs';
+import { claimSubject, subjectMatches, populationCompatible, populationEstablished } from './research-context.mjs';
 // Conservative automatic evidence triage. No user votes, no false "verified" claims.
 const STOP = new Set(('the a an and or with without that this those these from into your their our its for of to in on by as at is are can may be been being will do does did shows show both than which when where has have had help helps support supports improved improve strengthening strengthen stronger strength regular exercise exercises activity physical effect effects result study studies among about after during under only people person health healthy review').split(' '));
 const STEMS = [
@@ -95,11 +95,11 @@ export function validateAssessment(claim, source, item) {
   const abstract = (source.abstract || '').slice(0, 1500);
   const quoteOk = exactQuotePresent(item.quote, abstract);
   const relationshipOk = !claimSubject(claim) || (subjectMatches(claim, `${source.title} ${abstract}`) && outcomeMatches(claim, `${source.title} ${abstract}`));
-  if (item.status === 'irrelevant' || !populationCompatible(claim, `${source.title} ${abstract}`) || !relationshipOk || item.sameRelationship === false) {
+  if (item.status === 'irrelevant' || !populationCompatible(claim, `${source.title} ${source.abstract||''}`,source.title) || !relationshipOk || item.sameRelationship === false) {
     return { status:'irrelevant', method:'on-device-ai', reason:'This source does not examine the claim’s subject and relationship.', quote:'' };
   }
   let status = 'limited';
-  if (quoteOk && item.sameRelationship === true) {
+  if (quoteOk && item.sameRelationship === true && populationEstablished(claim,`${source.title} ${source.abstract||''}`,source.title)) {
     const subjectInQuote = subjectMatches(claim, item.quote);
     if (item.status === 'supports' && item.entireClaim === true && subjectInQuote && entireOutcomePresent(claim, item.quote)) status = 'found';
     // Unrelated adverse findings and non-significant associations are not contradictions.

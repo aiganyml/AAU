@@ -8,7 +8,7 @@ const STOP = new Set(('a an the and or but for from of on in at to with after be
   'increase increases increased increasing decrease decreases decreased decreasing lower lowers lowered '+
   'support supports supported supporting affect affects affected benefit benefits beneficial '+
   'enhance enhances enhanced impair impairs impaired worsen worsens worsened disrupt disrupted '+
-  'people adults adult person participants subjects patient patients their your our body '+
+  'people adults adult person participants subjects patient patients humans human children child adolescents infants toddlers men women elderly their your our body '+
   'more less overall total regular consistent significantly significant symptoms symptom '+
   'get getting enough recover recovery also especially compared control group associated association correlated correlation modest meaningful greater higher regularly consuming produces produce average approximately additional each grams gram per day reduction reductions benefits intakes intake').split(/\s+/));
 export function outcomeWords(text) {

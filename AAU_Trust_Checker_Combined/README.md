@@ -127,3 +127,14 @@ Tests confirm overlap, request deduplication, independent clone lifecycle/fallba
 ## Number badge appearance (1.0.11)
 
 Restore plain decimal digits inside the existing styled page markers and card badges. Circled Unicode glyphs are no longer nested inside a second visual badge. Consecutive display numbering (1, 2, 3), shared A/B mapping, navigation and all search/session optimizations from 1.0.10 remain unchanged. This appearance revision supersedes the circled-glyph examples above.
+
+
+## Population-aware source selection (1.0.12)
+
+For research only, each selected claim can inherit an explicit adult/child/human population from the user's question when the claim omits it or uses broad human wording. Explicit populations in the claim are preserved. Display text, selection, numbers, cache identities within a version and A/B evidence sharing remain unchanged.
+
+Retrieval and assessment now exclude explicitly animal/laboratory-titled papers for human claims, including guinea pigs and additional common species, even when the abstract's introduction refers to humans. Pediatric-only and adult-only titles are distinguished. A human trial can survive animal-background mentions if actual human enrollment/randomization is detectable. A source with unknown population can remain a topic candidate, but it cannot receive whole-claim support/opposition for a specific human target without population evidence in its record. Model judgments and existing intervention/outcome/quote guards are still required.
+
+These are conservative lexical gates, not a complete biomedical population classifier. They can miss unfamiliar species/phrases and exclude mixed human/animal reviews or papers whose participants are only described in full text. Age, conditions, dose and generalization still need source/model/human review. A relevant human trial is not automatically sufficient evidence; labels remain preliminary.
+
+Cache v6 intentionally discards prior saved source/evidence snapshots so the animal-paper result cannot reappear from the old cache. Analyze once after upgrade, then reuse that saved snapshot for both study conditions. API-key settings are unchanged. Three selected claims, up to three articles per claim, review depth and the performance optimizations remain unchanged. Controlled regression tests cover the screenshot's guinea-pig example, adult/child mismatches, human trials with animal background, unknown-population abstention and actual A/B question-context orchestration. Live Chrome/OpenAlex accuracy still requires a pilot.

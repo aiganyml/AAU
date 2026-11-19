@@ -1,6 +1,6 @@
 # Implementation and evaluation-plan review — 19 November 2026
 
-Reviewed build: 1.0.10 on `fix-shared-claim-sentences`.
+Reviewed build: 1.0.12 on `fix-shared-claim-sentences`.
 Sources: `HCI-ProjectImplementationEvaluation-Fall26 (1).pdf` (assignment, pp. 1–3) and `annotated-HCI_Project_Implementation_ACM_Format_Group_AAU-1.pdf` (team report, sections 2–5). Reported critique points come from the team's section 2.2; no separate instructor critique document was available. This is a review, not a grade or a claim that all requirements have passed live validation.
 
 ## Color/status contract from the report
@@ -68,3 +68,10 @@ Build 1.0.6 replaces A's priority counters with claim-evidence counters, adds ex
 The display now numbers selected claims consecutively in answer order (①/②/③), with the same identifiers across A/B and highlights; card priority order is separate. Source/candidate IDs are internal. Update figure captions if they show skipped display numbers. The report describes linked numbered badges, rather than prescribing skipped candidate numbering.
 
 Technical replication text should now mention bounded two-job search preparation, per-run raw-query deduplication, model prewarming and independent clean session clones with fresh-session fallback. AI remains sequential. The three-claim focus for short answers, three-paper depth, abstract truncation, schema/validation and retry/time budgets are unchanged. Performance improvement on the user's actual browser has not been measured; do not add a speedup percentage to the report without paired timing/completion measurements. Historical version notes above describe earlier builds.
+
+
+## Population correction 1.0.12
+
+The question population now reaches each researched claim without rewriting the displayed claim. Known animal/laboratory studies are filtered from human evidence before assessment, with a title-level guard against misleading human background text (including the screenshot's guinea-pig paper). Explicit age-group mismatches are rejected. Unknown population prevents green whole-claim support or red opposition for specific human targets. Original selection/numbering, shared A/B data and evidence depth are preserved. Cache v6 requires a fresh run after upgrading.
+
+This corrects a tested failure; it is not evidence of complete semantic relevance or clinical validity. The report should explain question-to-claim population context, conservative lexical filtering, remaining unknown/mixed-population limits and the actual version. It must not claim automatic scientific verification or that all possible species/populations are covered. The ACM PDF has not been rewritten by this code update.

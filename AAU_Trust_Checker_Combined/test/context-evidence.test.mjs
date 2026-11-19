@@ -66,7 +66,7 @@ test('support requires a real result about the entire contextual claim',()=>{
 test('A/B use the identical assessment function and versioned cache',()=>{
   assert.equal(assessA,assessB);
   assert.equal(keyA('https://chatgpt.com/c/test',first),keyB('https://chatgpt.com/c/test',first));
-  assert.match(keyA('https://chatgpt.com/c/test',first),/context-evidence-v5/);
+  assert.match(keyA('https://chatgpt.com/c/test',first),/context-evidence-v6/);
 });
 test('resume skips completed searches including completed empty results',()=>{
   const claims=[first,second,'Regular exercise increases sleep duration.'];

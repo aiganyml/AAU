@@ -68,7 +68,7 @@ export function rankTopicalMatches(claim, works, limit=3){
   const ranked=[];
   for(const work of works||[]){
     if(!work?.id||!work?.title)continue;
-    if(!populationCompatible(claim,`${work.title} ${work.abstract||''}`))continue;
+    if(!populationCompatible(claim,`${work.title} ${work.abstract||''}`,work.title))continue;
     const titleWords=wordsIn(work.title);
     const abstractWords=wordsIn(work.abstract||'');
     // Anchor must appear in the article's *title or abstract*. A search hit

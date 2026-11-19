@@ -1,4 +1,4 @@
-# Release candidate 1.0.10 — acceptance checklist
+# Release candidate 1.0.12 — acceptance checklist
 
 ## Automated verification
 
@@ -12,7 +12,7 @@ The suite covers shared selection/cache, contextual retrieval, evidence guards, 
 
 ## Install and live pilot
 
-1. Download the `fix-shared-claim-sentences` branch and select its AAU_Trust_Checker_Combined directory in Chrome's Load unpacked dialog. Confirm version 1.0.10. Keep the existing private key configuration on the local computer; do not commit or screenshot the key.
+1. Download the `fix-shared-claim-sentences` branch and select its AAU_Trust_Checker_Combined directory in Chrome's Load unpacked dialog. Confirm version 1.0.12. Keep the existing private key configuration on the local computer; do not commit or screenshot the key.
 2. Reload the ChatGPT page after reloading the extension. Run Analyze once to create the new v5 snapshot. Previous saved automatic choices are intentionally invalidated.
 3. Test an extended answer on exercise/sleep, fiber/LDL and sleep/memory, including factual quantities, qualifiers and advice. For 4–10 eligible candidates expect at most 3 automatic checks; remaining cards must be accessible individually. Three distinct short facts can all be selected. Counts/colors must reflect actual assessment, not a required balance of red/yellow/green.
 4. Check highlights retain quantities, negation, populations and limitations. Example introductions can remain uncolored. Complex sentences may remain whole. Clicking a mark opens its matching-numbered card; Show in answer works for an unselected card. If the answer text changes, an old approximate prefix must not be colored.
@@ -28,6 +28,14 @@ Update the ACM report's System/Replication/Status sections to this branch/build 
 
 ## Numbering/performance acceptance
 
-- For the fiber example, the previously selected candidates 3/4/6 now display ①/②/③ in text order. B can reorder these cards by priority without changing their identifiers. Opening another candidate assigns its existing subsequent display number.
+- For the fiber example, the previously selected candidates 3/4/6 now display 1/2/3 in text order. B can reorder these cards by priority without changing their identifiers. Opening another candidate assigns its existing subsequent display number.
 - Run the same three-claim answer before/after upgrading and record wall time, unique OpenAlex queries, papers found and papers AI-assessed. Keep the key/device/browser and study conditions the same. Do not infer a guaranteed speedup from synthetic delays or tests alone.
 - Confirm all three papers per eligible claim are still considered, bounded individual retries remain, and fallback works when session cloning is unavailable. A 429 must pause queued research; concurrency must not become an unbounded request burst.
+
+
+## Population regression acceptance
+
+- Analyze the same fiber/LDL-in-adults answer afresh under cache v6. Its displayed three-claim text and 1/2/3 numbering must stay unchanged. The guinea-pig article must not appear as a source for those adult-context claims.
+- Include a human randomized trial, a child-only paper, an animal paper mentioning humans in its background and a paper with unstated population. Retain relevant human work, reject explicit mismatches and do not convert unknown population into full support/opposition.
+- Compare A/B on the same saved v6 result. Do not rerun one condition alone. Record and inspect source IDs, population, intervention, outcomes and AI coverage; a matched human population alone is not proof of support.
+- Missing information, mixed reviews, unfamiliar wording, dosage and disease-specific/general-adult differences remain limitations for the live pilot and report.

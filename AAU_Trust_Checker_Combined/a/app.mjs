@@ -363,7 +363,7 @@ async function analyzeOneClaim(claim,mode,chatKey,prepared){
   delete state.errors[claim];render();
   let status='ok';
   try{
-    const resolved=researchClaim(claim,state.claims);
+    const resolved=researchClaim(claim,state.claims,state.question);
     if(!resolved)throw new Error('The subject of this sentence is unclear. A preceding explicit claim is needed before it can be checked.');
     if(prepared?.error)throw prepared.error;
     const sources=prepared?.sources ?? await fetchOpenAlex(resolved);
@@ -398,7 +398,7 @@ async function retryAIOnly(claim=null){
     const support=await localModelMode();state.aiMode=support.mode;state.aiReason=support.reason;
     if(support.mode!=='ai'){state.message=support.reason;return;}
     for(const target of targets){
-      const sources=sourceList(target)||[],resolved=researchClaim(target,state.claims);
+      const sources=sourceList(target)||[],resolved=researchClaim(target,state.claims,state.question);
       if(!resolved)continue;
       const previous=Object.fromEntries(sources.map(source=>[source.id,evaluation(target,source)]));
       const results=await assessPendingSources(resolved,sources,previous,support.mode);
@@ -449,7 +449,7 @@ async function analyzeAnswer(options={}){
       state.aiSessions=createAssessmentSessions();state.aiSessions.warm().catch(()=>{});
     }
     preparedSearches=prefetchResearch(tasks,async claim=>{
-      const resolved=researchClaim(claim,state.claims);
+      const resolved=researchClaim(claim,state.claims,state.question);
       if(!resolved)throw new Error('The subject of this sentence is unclear. A preceding explicit claim is needed before it can be checked.');
       return fetchOpenAlex(resolved);
     });

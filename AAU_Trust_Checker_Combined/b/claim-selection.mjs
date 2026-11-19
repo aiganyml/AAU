@@ -1,4 +1,4 @@
-import {claimSubject} from '../research-context.mjs';
+import {claimSubject,populationScope} from '../research-context.mjs';
 import {claimOutcomes} from '../evidence-outcomes.mjs';
 // Claim selection: which sentences become claims, and which get checked first.
 // DECISIONS.md D29–D31, with the shared research-context/outcome helpers.
@@ -138,6 +138,7 @@ export function candidateClaims(blocks, parts = [], max = 30) {
 
 // Which claims to search automatically (limit = 8), most useful first.
 export function nearDuplicateClaim(a,b) {
+  if(populationScope(a)!==populationScope(b))return false;
   // Deliberately lexical: preserve new outcomes, populations, numbers,
   // negation and opposing directions rather than guessing semantic identity.
   const qualifiers=text=>(text.toLowerCase().match(/\d+(?:\.\d+)?|\b(?:not|no|never|always|every|all|increas\w*|decreas\w*|reduc\w*|lower\w*|rais\w*)\b/g)||[]).join('|');
