@@ -6,7 +6,7 @@ import { researchClaim } from '../research-context.mjs';
 import { pendingResearch } from '../research-state.mjs';
 import { rankClaims, tierCounts, evidenceStatus, citationWarnings, importanceScore, TIERS } from './priority.mjs';
 import { pageHighlight, pageScrollTo, pageClear } from './highlighter.mjs';
-import { candidateClaims, selectClaimsForSearch } from './claim-selection.mjs';
+import { candidateClaims, selectClaimsForSearch, selectedHighlightItems } from './claim-selection.mjs';
 
 const FEEDBACK_KEY = 'aau-trust-checker-b:label-feedback';
 
@@ -121,12 +121,13 @@ function render() {
     body.append(warn);
   }
   if(state.message.trim()){const msg=el('p','evidence-message',state.message.trim());msg.setAttribute('role','status');body.append(msg);}
+  if(!state.demo && state.answer)body.append(el('p','selection-summary',`Automatically selected ${state.autoClaims.length} of ${state.claims.length} candidate claims. Other candidates can be checked individually.`));
   if(!state.demo && state.answer){const summary=assessmentProgressText(state.claims,sourceList,evaluation);if(summary)body.append(el('p','assessment-progress',summary));}
   if(!state.demo&&state.answer)for(const w of citationWarnings(currentCitationChecks())){
     const p=el('p',`citation-warning status-${w.tone}`,w.text);p.setAttribute('role','alert');body.append(p);}
 
   if(!state.demo&&state.highlighted)body.append(el('p','highlight-note',state.highlighted.count===state.highlighted.total
-    ?'Claims are highlighted in the ChatGPT answer. Click a highlight to jump to its card.'
+    ?'Only selected claims are highlighted automatically. Other candidates remain available below; Show in answer reveals an individual claim.'
     :`${state.highlighted.count} of ${state.highlighted.total} claims are highlighted in the ChatGPT answer. Click a highlight to jump to its card.`));
   const list=el('div','evidence-list');
   if(!ranked.length) list.append(el('p','evidence-empty','No candidate claims detected; short or complex answers may be missed by this prototype.'));
@@ -236,7 +237,7 @@ async function flagLabel(r){
 // Highlights inside the ChatGPT answer (DECISIONS.md D22).
 async function applyHighlights(){
   if(state.demo||!state.tabId||!chrome.scripting?.executeScript)return;
-  const items=ranking().map(r=>({claim:r.claim,number:r.index+1,tier:r.tier,label:TIERS[r.tier].label}));
+  const items=selectedHighlightItems(ranking().map(r=>({claim:r.claim,number:r.index+1,tier:r.tier,label:TIERS[r.tier].label})),state.autoClaims);
   try{
     const [res]=await chrome.scripting.executeScript({target:{tabId:state.tabId},func:pageHighlight,args:[items]});
     state.highlighted={count:res?.result?.count||0,total:items.length,numbers:res?.result?.numbers||[]};
@@ -256,7 +257,7 @@ async function scrollAnswerTo(number){
     if(first?.result)return true;
     // ChatGPT can re-render the answer and remove our old markers.
     // Restore the current concept's highlights once, then retry the jump.
-    const items=ranking().map(r=>({claim:r.claim,number:r.index+1,tier:r.tier,label:TIERS[r.tier].label}));
+    const items=selectedHighlightItems(ranking().map(r=>({claim:r.claim,number:r.index+1,tier:r.tier,label:TIERS[r.tier].label})),state.autoClaims,number);
     const [highlight]=await chrome.scripting.executeScript({target,func:pageHighlight,args:[items]});
     state.highlighted={count:highlight?.result?.count||0,total:items.length,numbers:highlight?.result?.numbers||[]};
     const [second]=await chrome.scripting.executeScript({target,func:pageScrollTo,args:[number]});
@@ -438,7 +439,7 @@ async function analyzeAnswer(options={}){
     if(!state.claims.length && !state.citationEntries.length){state.message='No research-oriented claims or scientific citation identifiers detected. Setup instructions and interface-status messages were skipped.';return;}
     const support=state.claims.length ? await localModelMode() : {mode:'topic-only',reason:'Citation metadata lookup only.'};
     state.aiMode=support.mode;state.aiReason=support.reason;state.message=support.mode==='ai'?support.reason:'';
-    // One user click initiates at most six research queries, using claim text only.
+    // A shared focus set limits automatic research and page highlights.
     // D30–D31: search the 8 most check-worthy, relevant claims, covering each part of the answer.
     const work=candidates.length?selectClaimsForSearch(candidates,state.question,8)
       :state.claims.map((claim,i)=>({claim,i,score:importanceScore(claim,state.question).score}))

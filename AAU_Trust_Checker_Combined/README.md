@@ -63,3 +63,13 @@ A preliminary green result additionally requires every extracted outcome term in
 The panel reports assessed versus unassessed claim–paper matches separately from completed searches. The same paper used for two claims counts twice. Missing model responses stay grey. The shared evidence cache namespace was changed to v3 so previous incorrectly green results are not restored; stored API credentials are unaffected. Run Analyze after installing this version.
 
 Validation: 101 Node unit/mock tests, including the screenshot claims and unrelated mood, blood-pressure and heart-rate papers, compound outcomes, another subject (dietary fiber/LDL), and partial AI responses. Actual Chrome model behavior and live retrieval still need an installed-browser pilot.
+
+## Selective highlighting (version 1.0.5)
+
+Both panels automatically highlight only the shared research focus set, preserving the original candidate numbers (gaps are expected). All candidate cards remain available. Show in answer can explicitly reveal one extra candidate; marker recovery uses the same filter, so a jump cannot accidentally restore highlights across the whole paragraph.
+
+Selection keeps the existing eligibility, check-worthiness, question relevance and answer-part coverage rules. The automatic budget is now min(requested maximum, max(3, ceil(candidate count / 2))), capped at eight by both panels. Thus a five-candidate answer selects at most three; a three-candidate factual answer can still select all three. Broad unquantified qualifications are downweighted; research/statistical qualifications keep their original weight.
+
+Conservative lexical near-duplicate suppression requires matching subject and outcome terms and high word overlap. Different numeric values, directions, negation, outcomes and population terms are preserved. It does not perform full semantic paraphrase detection. API credentials and evidence assessment rules are unchanged.
+
+Validation: 110 Node tests pass, including the five-sentence screenshot, distinct versus repeated outcomes, original numbering, explicit reveal, and actual A/B highlight and jump-recovery functions with mocked Chrome scripting. Installed-browser behavior remains to be checked in Chrome.

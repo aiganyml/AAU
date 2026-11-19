@@ -1,6 +1,8 @@
+import {claimSubject} from '../research-context.mjs';
+import {claimOutcomes} from '../evidence-outcomes.mjs';
 // Claim selection: which sentences become claims, and which get checked first.
-// DECISIONS.md D29–D31. Self-contained and dependency-free, so Concept A can
-// copy this one file and both concepts pick exactly the same claims.
+// DECISIONS.md D29–D31, with the shared research-context/outcome helpers.
+// Both concepts import this module to select exactly the same claims.
 //
 //  1. Filter out non-claims   (advice, personal suggestions, greetings, lead-ins)
 //  2. Score check-worthiness  (numbers, cause-and-effect, comparisons, studies…)
@@ -127,23 +129,51 @@ export function candidateClaims(blocks, parts = [], max = 30) {
 }
 
 // Which claims to search automatically (limit = 8), most useful first.
+export function nearDuplicateClaim(a,b) {
+  // Deliberately lexical: preserve new outcomes, populations, numbers,
+  // negation and opposing directions rather than guessing semantic identity.
+  const qualifiers=text=>(text.toLowerCase().match(/\d+(?:\.\d+)?|\b(?:not|no|never|always|every|all|increas\w*|decreas\w*|reduc\w*|lower\w*|rais\w*)\b/g)||[]).join('|');
+  if(qualifiers(a)!==qualifiers(b))return false;
+  const subject=text=>words(claimSubject(text)).filter(w=>!['regular','consistent','adequate'].includes(w)).sort().join('|');
+  if(!subject(a)||subject(a)!==subject(b))return false;
+  const outcomes=text=>[...claimOutcomes(text)].sort().join('|');
+  if(!outcomes(a)||outcomes(a)!==outcomes(b))return false;
+  const first=new Set(words(a)),second=new Set(words(b));
+  const intersection=[...first].filter(w=>second.has(w)).length;
+  return intersection/(first.size+second.size-intersection)>=0.65;
+}
+
+// Keep original numbers even when intervening candidates are not selected.
+// An explicit Show in answer request may reveal one additional candidate.
+export function selectedHighlightItems(items,selected,requestedNumber=null) {
+  const chosen=new Set(selected);
+  return items.filter(item=>chosen.has(item.claim)||item.number===requestedNumber);
+}
+
 export function selectClaimsForSearch(candidates, question, limit = 8, minWorth = 0.3) {
+  // Short answers need a focus set too: five candidates produce at most three
+  // automatic checks. Longer answers still have a hard maximum of eight.
+  const budget=Math.min(limit,Math.max(3,Math.ceil(candidates.length/2)));
+  const focusWeight=c=> /\b(?:benefits? vary|effects? vary|depends? on|depending on|can vary|may vary)\b/i.test(c.text)
+    && !c.worth.reasons.includes('numbers or statistics') && !c.worth.reasons.includes('refers to research') ? 0.65 : 1;
   const scored = candidates
     .filter(c => c.worth.score >= minWorth)
-    .map(c => ({ ...c, value: +(c.worth.score * relevance(c.text, question)).toFixed(3) }))
+    .map(c => ({ ...c, value: +(c.worth.score * relevance(c.text, question) * focusWeight(c)).toFixed(3) }))
     .sort((a, b) => b.value - a.value || a.order - b.order);
   const chosen = [];
+  const repeated=c=>chosen.some(previous=>nearDuplicateClaim(c.text,previous.text));
   // First pass: the best claim from each part of the answer, best parts first.
   const seenParts = new Set();
   for (const c of scored) {
-    if (chosen.length >= limit) break;
-    if (!seenParts.has(c.part)) { seenParts.add(c.part); chosen.push(c); }
+    if (chosen.length >= budget) break;
+    if (!seenParts.has(c.part) && !repeated(c)) { seenParts.add(c.part); chosen.push(c); }
   }
   // Second pass: fill the remaining places by score.
   for (const c of scored) {
-    if (chosen.length >= limit) break;
-    if (!chosen.includes(c)) chosen.push(c);
+    if (chosen.length >= budget) break;
+    if (!chosen.includes(c) && !repeated(c)) chosen.push(c);
   }
   return chosen.map(c => c.text);
 }
+
 

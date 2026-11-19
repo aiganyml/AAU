@@ -1,6 +1,6 @@
 import { extractClaims, selectClaimsForSearch, normalizeWork, hashClaim, assessmentKey, storageKeyForChat } from './logic.mjs';
 // Shared with Concept B so both views check exactly the same claims.
-import { candidateClaims, selectClaimsForSearch as selectCheckworthyClaims } from '../b/claim-selection.mjs';
+import { candidateClaims, selectClaimsForSearch as selectCheckworthyClaims, selectedHighlightItems } from '../b/claim-selection.mjs';
 import { assessSources, heuristicAssessment, localModelMode, statusDisplay, assessmentProgressText } from './evidence-engine.mjs';
 import { extractCitations, verifyCitationMetadata, citationLabel } from './citation-checker.mjs';
 import { searchScientificWorks, openAlexCooldown } from '../research-search.mjs';
@@ -110,9 +110,10 @@ if(counts.pending)  summary.append(badge(`${counts.pending} not checked yet`,'ne
   intro.append(summary);body.append(intro);
   if(state.progress){const progress=el('p','evidence-message',state.progress);progress.setAttribute('role','status');body.append(progress);}
   if(state.message){const msg=el('p','evidence-message',state.message);msg.setAttribute('role','status');body.append(msg);}
+  if(!state.demo && state.answer)body.append(el('p','selection-summary',`Automatically selected ${state.autoClaims.length} of ${state.claims.length} candidate claims. Other candidates can be checked individually.`));
   if(!state.demo && state.answer){const summary=assessmentProgressText(state.claims,sourceList,evaluation);if(summary)body.append(el('p','assessment-progress',summary));}
-  body.append(el('h2','claims-heading',`Key claims and sources · ${claims.length} claims  ⓘ`));
-  if(!state.demo&&state.answer&&state.highlighted?.count) body.append(el('p','claim-highlight-hint','Claims are highlighted in the ChatGPT answer. Click a highlight to jump to its evidence card.'));
+  body.append(el('h2','claims-heading',`Key claims and sources · ${claims.length} candidates  ⓘ`));
+  if(!state.demo&&state.answer&&state.highlighted?.count) body.append(el('p','claim-highlight-hint','Only selected claims are highlighted automatically. Other candidates remain available below; Show in answer reveals an individual claim.'));
   const list=el('div','evidence-list');
   if(!visibleClaims().length) list.append(el('p','evidence-empty','No candidate claims detected; short or complex answers may be missed by this prototype.'));
   visibleClaims().forEach((claim,i)=>list.append(buildClaimCard(claim,i)));
@@ -218,9 +219,9 @@ function highlightTier(claim){
 }
 async function applyHighlights(){
   if(state.demo||!state.tabId||!chrome.scripting?.executeScript)return;
-  const items=state.claims.map((claim,index)=>({
+  const items=selectedHighlightItems(state.claims.map((claim,index)=>({
     claim,number:index+1,tier:highlightTier(claim),label:claimStatus(claim).label
-  }));
+  })),state.autoClaims);
   try{
     const [res]=await chrome.scripting.executeScript({
       target:{tabId:state.tabId},func:pageHighlight,args:[items]
@@ -242,7 +243,7 @@ async function scrollAnswerTo(number){
     if(first?.result)return true;
     // ChatGPT can re-render the answer and remove our old markers.
     // Restore the current concept's highlights once, then retry the jump.
-    const items=state.claims.map((claim,index)=>({claim,number:index+1,tier:highlightTier(claim),label:claimStatus(claim).label}));
+    const items=selectedHighlightItems(state.claims.map((claim,index)=>({claim,number:index+1,tier:highlightTier(claim),label:claimStatus(claim).label})),state.autoClaims,number);
     const [highlight]=await chrome.scripting.executeScript({target,func:pageHighlight,args:[items]});
     state.highlighted={count:highlight?.result?.count||0,total:items.length,numbers:highlight?.result?.numbers||[]};
     const [second]=await chrome.scripting.executeScript({target,func:pageScrollTo,args:[number]});
