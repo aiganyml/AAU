@@ -47,3 +47,9 @@ Code-level unit and mock tests can run with Node (e.g. `node --test AAU_Trust_Ch
 - Saved results use a new, shared versioned namespace. Previous results remain stored but are not reused under the new rules. Injected number badges do not affect the answer identity.
 - Continue checking skips searches already completed, including searches returning no relevant papers. Search and model calls have time limits. OpenAlex’s provider limits remain in force; the button does not bypass them or retry automatically.
 - Local automated tests use controlled API/model/Chrome dependencies. Live ChatGPT DOM behavior, actual OpenAlex retrieval and Chrome’s real on-device model still require a pilot in installed Chrome.
+
+## Personal OpenAlex key (version 1.0.2)
+
+Open **OpenAlex key** in the chooser or either view (or the extension’s Options in chrome://extensions). Sign in to OpenAlex, verify your email and copy the free API key from Settings → API key. Paste it into the password field and choose **Check and save key**. Validation calls only OpenAlex’s rate-limit endpoint; the old key is preserved if validation fails. Reopen the panel before continuing an interrupted check.
+
+Both scientific searches and citation lookups send the saved key in an Authorization header to api.openalex.org. Keys are stored only in chrome.storage.local for this profile, separate from evidence caches; the settings page never renders the saved value. Removing a key restores anonymous access. Saving/removing a key clears the previous local cooldown because the authentication context changed; server-side limits still apply. No keys belong in this repository or chat. A free key does not guarantee unlimited or uninterrupted service.

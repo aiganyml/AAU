@@ -1,3 +1,4 @@
+import {openAlexHeaders} from '../openalex-auth.mjs';
 // Inspect citation identifiers from the *latest* ChatGPT answer.
 // Finding a publication in OpenAlex is not proof that it supports any claim.
 const MAX_CITATIONS = 12;
@@ -95,7 +96,7 @@ export async function verifyCitationMetadata(citation, fetchImpl = fetch) {
   }
   try {
     const res = await fetchImpl('https://api.openalex.org/works/' + path, {
-      headers: { Accept: 'application/json' }
+      headers: await openAlexHeaders(), credentials:'omit', redirect:'error'
     });
     if (res.status === 404) return {
       status: 'not_indexed',
@@ -133,3 +134,4 @@ export function citationLabel(result) {
     default: return {label:'Link not verified', tone:'neutral'};
   }
 }
+

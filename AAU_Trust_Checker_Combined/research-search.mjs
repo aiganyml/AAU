@@ -1,3 +1,4 @@
+import {openAlexHeaders} from './openalex-auth.mjs';
 import { subjectMatches, claimSubject } from './research-context.mjs';
 // Shared OpenAlex search for both evidence views.
 // Conservative topical retrieval only. A matching paper is NOT proof of a claim.
@@ -104,7 +105,7 @@ export async function searchScientificWorks(claim,normalizeWork,{
   const timeout=setTimeout(()=>controller.abort(),timeoutMs);
   try {
   const response=await fetchImpl('https://api.openalex.org/works?'+params.toString(),{
-    signal:controller.signal, headers:{Accept:'application/json'}
+    signal:controller.signal, headers:await openAlexHeaders(storage), credentials:'omit', redirect:'error'
   });
   if(response.status===429){
     const retry=Number(response.headers?.get?.('Retry-After'));
@@ -112,6 +113,7 @@ export async function searchScientificWorks(claim,normalizeWork,{
     try{await storage?.set({[THROTTLE_KEY]:now()+seconds*1000});}catch{/* keep current error */}
     throw throttleError(seconds);
   }
+  if(response.status===401 || response.status===403)throw new Error('OpenAlex did not accept the API key. Open OpenAlex key settings and check the key and email activation.');
   if(!response.ok)throw new Error('OpenAlex search failed (HTTP '+response.status+'). Please retry later.');
   const json=await response.json();
   const normalized=(json.results||[]).filter(scholarlyWork).map(normalizeWork).filter(Boolean);

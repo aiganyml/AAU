@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OpenAlex key — AAU Trust Checker</title>
+  <link rel="stylesheet" href="openalex-settings.css">
+</head>
+<body>
+  <main>
+    <a href="index.html">‹ Back to options</a>
+    <h1>OpenAlex API key</h1>
+    <p>A free personal key lets research requests use your OpenAlex allowance instead of anonymous access. Your key is used by both views.</p>
+    <ol>
+      <li><a href="https://openalex.org/settings/api-key" target="_blank" rel="noopener noreferrer">Open OpenAlex settings</a>, sign in or create a free account, and verify your email.</li>
+      <li>Copy your API key and paste it below.</li>
+    </ol>
+    <form id="key-form">
+      <label for="api-key">Your OpenAlex API key</label>
+      <input id="api-key" name="api-key" type="password" autocomplete="off" spellcheck="false" maxlength="512" aria-describedby="key-help">
+      <p id="key-help">Stored only in this Chrome profile. Sent only to the OpenAlex API. Never included in GitHub or shared evidence results. A free key still has usage limits.</p>
+      <button id="save-key" type="submit">Check and save key</button>
+      <button id="remove-key" type="button">Remove saved key</button>
+    </form>
+    <p id="key-status" role="status" aria-live="polite"></p>
+  </main>
+  <script type="module" src="openalex-settings.mjs"></script>
+</body>
+</html>

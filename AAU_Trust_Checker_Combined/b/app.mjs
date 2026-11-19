@@ -93,6 +93,8 @@ function render() {
   const demo=el('button','evidence-back demo-link',state.demo?'Back to real results':'Preview 3 colors (demo)');
   demo.type='button';demo.disabled=state.busy;
   demo.addEventListener('click',async()=>{state.demo=!state.demo;if(state.demo)await clearHighlights();else if(state.answer)await applyHighlights();state.message=state.demo?'DEMO MODE: all three examples and evaluations are simulated, not scientific findings.':'';render();});actions.append(demo);
+  const keySettings=el('a','evidence-back','OpenAlex key');
+  keySettings.href='../openalex-settings.html';actions.append(keySettings);
   body.append(actions);
 
   const ranked=ranking(), counts=tierCounts(ranked);

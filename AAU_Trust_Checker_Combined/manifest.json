@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "AAU Trust Checker",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Check the claims in a ChatGPT answer with Evidence Map (Concept A) or Verification Priority (Concept B). Not scientific verification.",
   "permissions": [
     "sidePanel",
@@ -53,5 +53,9 @@
         "https://chatgpt.com/*"
       ]
     }
-  ]
+  ],
+  "options_ui": {
+    "page": "openalex-settings.html",
+    "open_in_tab": true
+  }
 }
