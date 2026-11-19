@@ -1,6 +1,6 @@
 # Implementation and evaluation-plan review — 19 November 2026
 
-Reviewed build: 1.0.12 on `fix-shared-claim-sentences`.
+Reviewed build: 1.0.13 on `fix-shared-claim-sentences`.
 Sources: `HCI-ProjectImplementationEvaluation-Fall26 (1).pdf` (assignment, pp. 1–3) and `annotated-HCI_Project_Implementation_ACM_Format_Group_AAU-1.pdf` (team report, sections 2–5). Reported critique points come from the team's section 2.2; no separate instructor critique document was available. This is a review, not a grade or a claim that all requirements have passed live validation.
 
 ## Color/status contract from the report
@@ -75,3 +75,8 @@ Technical replication text should now mention bounded two-job search preparation
 The question population now reaches each researched claim without rewriting the displayed claim. Known animal/laboratory studies are filtered from human evidence before assessment, with a title-level guard against misleading human background text (including the screenshot's guinea-pig paper). Explicit age-group mismatches are rejected. Unknown population prevents green whole-claim support or red opposition for specific human targets. Original selection/numbering, shared A/B data and evidence depth are preserved. Cache v6 requires a fresh run after upgrading.
 
 This corrects a tested failure; it is not evidence of complete semantic relevance or clinical validity. The report should explain question-to-claim population context, conservative lexical filtering, remaining unknown/mixed-population limits and the actual version. It must not claim automatic scientific verification or that all possible species/populations are covered. The ACM PDF has not been rewritten by this code update.
+
+
+## Live-failure follow-up 1.0.13
+
+Later user screenshots still showed a guinea-pig source, but did not display the installed version or captured question. No specific live root cause is established by screenshots alone. Code inspection identified a missing-context path: absent or generic question text previously prevented population inheritance. A controlled regression now covers full-answer fallback in actual A/B assessment handlers. Running-manifest/question diagnostics are available in Analysis details for verification. Childhood is recognized as child population. Cache v7 invalidates previous source snapshots. Live source exclusion still needs to be checked after installing the build and analyzing again.

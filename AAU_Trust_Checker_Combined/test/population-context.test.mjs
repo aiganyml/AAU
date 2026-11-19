@@ -73,7 +73,7 @@ for(const view of ['a','b'])test(`${view}: main assessment passes the question p
  assert.deepEqual(state.claims,[claim]);assert.deepEqual(state.cache.sources[hashClaim(claim)].map(s=>s.id),['human']);
 });
 test('new population rules invalidate older saved source lists',()=>{
- assert.match(storageKeyForChat('https://chatgpt.com/c/test','answer'),/context-evidence-v6/);
+ assert.match(storageKeyForChat('https://chatgpt.com/c/test','answer'),/context-evidence-v7/);
 });
 
 test('unknown population cannot become green or red for an adult question',()=>{
@@ -82,4 +82,45 @@ test('unknown population cannot become green or red for an adult question',()=>{
  assert.equal(validateAssessment(resolved,unknown,item(unknown)).status,'limited');
  const opposite={...unknown,abstract:'Soluble fiber increases LDL cholesterol compared with control.'};
  assert.equal(validateAssessment(resolved,opposite,{...item(opposite),status:'contradicts',explicitOpposition:true}).status,'limited');
+});
+
+test('missing or generic follow-up question uses explicit population from the complete answer',()=>{
+ const answer='Dietary soluble fiber can lower LDL cholesterol in adults. '+claim;
+ for(const q of ['', 'Answer broadly']){
+  const resolved=researchClaim(claim,[claim],q,answer);
+  assert.match(resolved,/in adults\.$/);
+  assert.deepEqual(rankTopicalMatches(resolved,[animal,human]).map(s=>s.id),['human']);
+ }
+});
+test('explicit question population takes precedence over discussion of other groups in an answer',()=>{
+ const resolved=researchClaim('Soluble fiber lowers LDL cholesterol.',[],question,'Studies have also examined children and animals.');
+ assert.match(resolved,/in adults\.$/);
+});
+test('a childhood-titled study cannot use adult background to pass the age-group gate',()=>{
+ const childhood={id:'child',title:'Soluble fiber enhances the hypocholesterolemic effect of the step I diet in childhood.',abstract:'Psyllium lowers LDL cholesterol in studies of adults. A small number of studies in children have tested soluble fiber.'};
+ const resolved=researchClaim(claim,[claim],question);
+ assert.deepEqual(rankTopicalMatches(resolved,[childhood]),[]);
+ assert.equal(validateAssessment(resolved,childhood,item(childhood)).status,'irrelevant');
+});
+for(const view of ['a','b'])test(`${view}: actual search/assessment still gets adult scope when question capture is empty`,async()=>{
+ const code=readFileSync(new URL(`../${view}/app.mjs`,import.meta.url),'utf8');
+ const start=code.indexOf('async function analyzeOneClaim('),end=code.indexOf('function setResearchCooldown',start);
+ const state={claims:[claim],question:'',answer:'Soluble fiber lowers LDL cholesterol in adults. '+claim,chatKey:'key',cache:{sources:{},evaluations:{}},errors:{}};
+ let resolved;
+ const factory=new Function('state','render','researchClaim','fetchOpenAlex','assessSources','hashClaim','assessmentKey','heuristicAssessment','persistCache','setResearchCooldown',code.slice(start,end)+'return analyzeOneClaim;');
+ const run=factory(state,()=>{},researchClaim,async text=>{resolved=text;return rankTopicalMatches(text,[animal,human]);},async(text,sources)=>{assert.deepEqual(sources.map(s=>s.id),['human']);return {human:{status:'limited',method:'on-device-ai'}};},hashClaim,assessmentKey,()=>{},async()=>{},()=>{});
+ assert.equal(await run(claim,'ai','key'),'ok');assert.match(resolved,/in adults\.$/);
+});
+
+for(const view of ['a','b'])test(`${view}: diagnostics expose the actual manifest version and captured/missing question`,()=>{
+ const code=readFileSync(new URL(`../${view}/app.mjs`,import.meta.url),'utf8');
+ const start=code.indexOf('  if(state.message || (!state.demo && state.answer))'),end=code.indexOf('\n  }',start)+4;
+ const factory=new Function('state','el','body','assessmentProgressText','sourceList','evaluation','chrome',code.slice(start,end));
+ for(const questionRead of [question,'']){
+  const nodes=[];const el=(tag,cls='',text='')=>({tag,cls,text,children:[],append(...xs){this.children.push(...xs);}});
+  factory({message:'Saved',answer:'answer',question:questionRead,claims:[],demo:false},el,{append:n=>nodes.push(n)},()=>'',()=>[],()=>null,{runtime:{getManifest:()=>({version:'1.0.13'})}});
+  const flatten=n=>[n.text,...n.children.map(flatten)].join(' ');const text=nodes.map(flatten).join(' ');
+  assert.match(text,/Extension version: 1\.0\.13/);
+  assert.ok(text.includes(questionRead||'Not captured; population context falls back to the answer.'));
+ }
 });

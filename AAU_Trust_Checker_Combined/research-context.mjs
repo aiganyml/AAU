@@ -20,7 +20,7 @@ export function claimSubject(claim) {
   if (subject.length > 100 || /\b(?:and|or)\b/i.test(subject) || DEPENDENT.test(subject)) return '';
   return subject;
 }
-export function researchClaim(claim, claims, question='') {
+export function researchClaim(claim, claims, question='', answer='') {
   let text = withoutLabel(claim);
   if (DEPENDENT.test(text)) {
     const index = claims.indexOf(claim);
@@ -31,7 +31,7 @@ export function researchClaim(claim, claims, question='') {
     if(!subject)return null;
     text=text.replace(DEPENDENT,subject);
   }
-  const explicit=populationScope(text),context=populationScope(question);
+  const explicit=populationScope(text),context=populationScope(question)||populationScope(answer);
   // Never rewrite an explicit child/animal population into an adult claim.
   // Broad human wording can inherit the question's more specific age group.
   if((!explicit || explicit==='human') && ['adult','child','human'].includes(context)
@@ -65,7 +65,7 @@ export function subjectMatches(claim, text) {
 
 // Conservative population gates. Lexical scope is not proof of a study design.
 const ADULT=/\b(?:adults?|men|women|elderly|older people|college students|university students)\b/i;
-const CHILD=/\b(?:children|child|adolescents?|infants?|toddlers?|pediatric|paediatric|teenagers?|teens?)\b/i;
+const CHILD=/\b(?:children|childhood|child|adolescents?|infants?|toddlers?|pediatric|paediatric|teenagers?|teens?)\b/i;
 const HUMAN=/\b(?:humans?|people|persons?|patients?|participants?|volunteers?|subjects?)\b/i;
 const ANIMAL=/\b(?:guinea[ -]pigs?|cavia porcellus|rats?|rattus|mice|mouse|mus musculus|murine|rodents?|rabbits?|hamsters?|gerbils?|pigs?|porcine|swine|zebrafish|drosophila|dogs?|canine|cats?|feline|macaques?|monkeys|non[ -]?human primates|animal models?)\b/i;
 const LAB=/\b(?:in vitro|cell cultures?|cultured cells?|cell lines?)\b/i;
