@@ -1,6 +1,8 @@
+import {prefetchResearch} from '../analysis-pipeline.mjs';
+import {createAssessmentSessions} from '../assessment-sessions.mjs';
 import { extractClaims, selectClaimsForSearch, normalizeWork, hashClaim, assessmentKey, storageKeyForChat } from './logic.mjs';
 // Shared with Concept B so both views check exactly the same claims.
-import { candidateClaims, selectClaimsForSearch as selectCheckworthyClaims, selectedHighlightItems } from '../b/claim-selection.mjs';
+import { candidateClaims, selectClaimsForSearch as selectCheckworthyClaims, selectedHighlightItems, claimNumber, numberBadge } from '../b/claim-selection.mjs';
 import { assessSources, heuristicAssessment, localModelMode, statusDisplay, assessmentProgressText, unassessedSources, assessPendingSources } from './evidence-engine.mjs';
 import { extractCitations, verifyCitationMetadata, citationLabel } from './citation-checker.mjs';
 import { searchScientificWorks, openAlexCooldown } from '../research-search.mjs';
@@ -145,7 +147,7 @@ function render() {
 }
 function buildClaimCard(claim,index){
   const card=el('article','evidence-card'),row=el('div','evidence-claim-row');card.id=`claim-${index+1}`;
-  row.append(el('span','claim-number',String(index+1)));
+  row.append(el('span','claim-number',numberBadge(claimNumber(visibleClaims(),state.autoClaims,claim))));
   const body=el('div');body.append(el('strong','','Claim to check'),el('p','',claim));row.append(body);card.append(row);
   const foot=el('div','evidence-card-footer'),line=el('div','claim-status-line');
   const status=claimStatus(claim);line.append(badge(`Claim evidence: ${status.label}`,status.tone),el('small','',state.demo?'Simulated example':'Not independently verified'));
@@ -355,17 +357,18 @@ async function loadCache(key){
 }
 async function persistCache(){if(state.chatKey)await chrome.storage.local.set({[state.chatKey]:state.cache});}
 async function fetchOpenAlex(claim){
-  return searchScientificWorks(claim,normalizeWork);
+  return searchScientificWorks(claim,normalizeWork,{requestCache:state.searchRequests});
 }
-async function analyzeOneClaim(claim,mode,chatKey){
+async function analyzeOneClaim(claim,mode,chatKey,prepared){
   delete state.errors[claim];render();
   let status='ok';
   try{
     const resolved=researchClaim(claim,state.claims);
     if(!resolved)throw new Error('The subject of this sentence is unclear. A preceding explicit claim is needed before it can be checked.');
-    const sources=await fetchOpenAlex(resolved);
+    if(prepared?.error)throw prepared.error;
+    const sources=prepared?.sources ?? await fetchOpenAlex(resolved);
     if(state.chatKey!==chatKey||!state.claims.includes(claim))return 'cancelled';
-    const results=await assessSources(resolved,sources,mode);
+    const results=await assessSources(resolved,sources,mode,{sessions:state.aiSessions});
     if(state.chatKey!==chatKey||!state.claims.includes(claim))return 'cancelled';
     const relevant=sources.filter(source=>results[source.id]?.status!=='irrelevant');
     state.cache.sources[hashClaim(claim)]=relevant;
@@ -418,7 +421,9 @@ async function findAndAssess(claim){
 }
 async function analyzeAnswer(options={}){
   const resume=options.resume===true;
+  let preparedSearches;
   if(state.busy)return;
+  state.searchRequests=new Map();
   state.busy=true;state.demo=false;state.message='';state.progress='Reading the latest answer…';render();
   await clearHighlights();
   try{
@@ -440,11 +445,19 @@ async function analyzeAnswer(options={}){
       :selectClaimsForSearch(state.claims,state.question,8);
     state.autoClaims=work;
     const tasks=resume?pendingResearch(work,state.cache,hashClaim):work;
+    if(tasks.length&&support.mode==='ai'){
+      state.aiSessions=createAssessmentSessions();state.aiSessions.warm().catch(()=>{});
+    }
+    preparedSearches=prefetchResearch(tasks,async claim=>{
+      const resolved=researchClaim(claim,state.claims);
+      if(!resolved)throw new Error('The subject of this sentence is unclear. A preceding explicit claim is needed before it can be checked.');
+      return fetchOpenAlex(resolved);
+    });
     let completed=0, rateLimited=false;
     for(let i=0;i<tasks.length;i++){
       state.progress=`Searching and checking claim ${i+1} of ${tasks.length}…`;
       render();
-      const outcome=await analyzeOneClaim(tasks[i],support.mode,key);
+      const outcome=await analyzeOneClaim(tasks[i],support.mode,key,await preparedSearches.get(tasks[i]));
       if(outcome==='ok')completed++;
       if(outcome==='rate_limited'){rateLimited=true;break;}
       if(outcome==='cancelled')return;
@@ -468,7 +481,7 @@ async function analyzeAnswer(options={}){
       +`Inspected ${citationsInspected} citation(s) in this run. `
       +(rateLimited?'OpenAlex rate limit reached. Retry unfinished checks when the service is available.':remaining?'Some searches failed; inspect the card errors before retrying.':'Open a card to inspect the preliminary evidence.');
   }catch(error){state.message=error?.message||'Could not analyze ChatGPT. Check site permissions.';}
-  finally{state.busy=false;state.progress='';render();await applyHighlights();}
+  finally{preparedSearches?.stop();state.aiSessions?.close();state.aiSessions=null;state.searchRequests=null;state.busy=false;state.progress='';render();await applyHighlights();}
 }
 render();
 

@@ -1,3 +1,4 @@
+import {claimNumber,numberBadge} from '../b/claim-selection.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -70,13 +71,13 @@ for(const view of ['a','b']){
     const state={demo:false,answer:'answer',highlighted:{numbers:[]},errors:{},busy:false};
     if(view==='a'){
       const start=code.indexOf('function buildClaimCard('),end=code.indexOf('function buildSourceCard(',start);
-      const create=new Function('el','badge','state','claimStatus','sourceList','unassessedSources',code.slice(start,end)+'return buildClaimCard;');
-      const card=create(el,badge,state,()=>({label:'Not checked yet',tone:'neutral'}),()=>[],()=>[])('claim',1);
+      const create=new Function('el','badge','state','claimStatus','sourceList','unassessedSources','numberBadge','claimNumber','visibleClaims',code.slice(start,end)+'return buildClaimCard;');
+      const card=create(el,badge,state,()=>({label:'Not checked yet',tone:'neutral'}),()=>[],()=>[],numberBadge,claimNumber,()=>['claim'])('claim',1);
       assert.match(allText(card),/Claim evidence: Not checked yet/);assert.match(allText(card),/Show in answer/);
     }else{
       const start=code.indexOf('function buildPriorityCard('),end=code.indexOf('function signalRow(',start);
-      const create=new Function('el','badge','state','isExpanded','TIERS',code.slice(start,end)+'return buildPriorityCard;');
-      const card=create(el,badge,state,()=>false,{pending:{label:'Not checked yet',tone:'neutral'}})({claim:'claim',index:1,tier:'pending',status:{label:'Not checked yet',tone:'neutral'}});
+      const create=new Function('el','badge','state','isExpanded','TIERS','numberBadge','claimNumber','visibleClaims',code.slice(start,end)+'return buildPriorityCard;');
+      const card=create(el,badge,state,()=>false,{pending:{label:'Not checked yet',tone:'neutral'}},numberBadge,claimNumber,()=>['claim'])({claim:'claim',index:1,tier:'pending',status:{label:'Not checked yet',tone:'neutral'}});
       assert.match(allText(card),/Claim evidence: Not checked yet/);assert.match(allText(card),/Show in answer/);
     }
   });

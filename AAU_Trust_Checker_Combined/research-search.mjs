@@ -98,7 +98,7 @@ async function remainingCooldown(storage,now){
 }
 export async function searchScientificWorks(claim,normalizeWork,{
   fetchImpl=fetch,storage=(typeof chrome==='undefined'?null:chrome.storage?.local),
-  now=Date.now, timeoutMs=20000
+  now=Date.now, timeoutMs=20000, requestCache=null
 }={}){
   const remaining=await remainingCooldown(storage,now);
   if(remaining>0)throw throttleError(remaining/1000);
@@ -109,6 +109,7 @@ export async function searchScientificWorks(claim,normalizeWork,{
   const params=new URLSearchParams({
     'search.title_and_abstract':query,per_page:'12',filter:'has_abstract:true'
   });
+  const retrieve=async()=>{
   const controller=new AbortController();
   const timeout=setTimeout(()=>controller.abort(),timeoutMs);
   try {
@@ -125,10 +126,19 @@ export async function searchScientificWorks(claim,normalizeWork,{
   if(!response.ok)throw new Error('OpenAlex search failed (HTTP '+response.status+'). Please retry later.');
   const json=await response.json();
   const normalized=(json.results||[]).filter(scholarlyWork).map(normalizeWork).filter(Boolean);
-  return rankTopicalMatches(claim,normalized,3);
+  return normalized;
   } catch(error) {
     if(controller.signal.aborted)throw new Error('OpenAlex search timed out. Saved results are kept; continue checking to retry.');
     throw error;
   } finally {clearTimeout(timeout);}
+  };
+  // Cache only this run's raw query result, never a verdict or claim ranking.
+  // Each claim still receives its own contextual relevance filter and AI check.
+  let request=requestCache?.get(query);
+  if(!request){
+    request=retrieve();requestCache?.set(query,request);
+    request.catch(()=>{if(requestCache?.get(query)===request)requestCache.delete(query);});
+  }
+  return rankTopicalMatches(claim,await request,3);
 }
 

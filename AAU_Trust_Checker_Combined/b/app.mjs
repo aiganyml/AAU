@@ -1,3 +1,5 @@
+import {prefetchResearch} from '../analysis-pipeline.mjs';
+import {createAssessmentSessions} from '../assessment-sessions.mjs';
 import {appendColorLegend} from '../status-presentation.mjs';
 import { extractClaims, extractClaimsFromBlocks, normalizeWork, hashClaim, assessmentKey, storageKeyForChat } from './logic.mjs';
 import { assessSources, heuristicAssessment, localModelMode, statusDisplay, assessmentProgressText, unassessedSources, assessPendingSources } from './evidence-engine.mjs';
@@ -7,7 +9,7 @@ import { researchClaim } from '../research-context.mjs';
 import { pendingResearch } from '../research-state.mjs';
 import { rankClaims, tierCounts, evidenceStatus, citationWarnings, importanceScore, TIERS } from './priority.mjs';
 import { pageHighlight, pageScrollTo, pageClear } from './highlighter.mjs';
-import { candidateClaims, selectClaimsForSearch, selectedHighlightItems } from './claim-selection.mjs';
+import { candidateClaims, selectClaimsForSearch, selectedHighlightItems, claimNumber, numberBadge } from './claim-selection.mjs';
 
 const FEEDBACK_KEY = 'aau-trust-checker-b:label-feedback';
 
@@ -180,7 +182,7 @@ function buildPriorityCard(r){
   const card=el('article',`evidence-card priority-card tier-${r.tier}`);card.id=`claim-${number}`;
   const head=el('button','priority-head');head.type='button';head.setAttribute('aria-expanded',String(isExpanded(r)));
   head.addEventListener('click',()=>{state.expanded[cardKey(r)]=!isExpanded(r);render();});
-  const chip=badge(`${number} · ${tier.label}`,tier.tone);chip.classList.add('tier-chip');
+  const chip=badge(`${numberBadge(claimNumber(visibleClaims(),state.autoClaims,r.claim))} · ${tier.label}`,tier.tone);chip.classList.add('tier-chip');
   head.append(chip,el('span','priority-claim',r.claim),el('span','chevron',isExpanded(r)?'▴':'▾'));
   card.append(head);
   const line=el('div','claim-status-line');
@@ -412,17 +414,18 @@ async function loadCache(key){
 }
 async function persistCache(){if(state.chatKey)await chrome.storage.local.set({[state.chatKey]:state.cache});}
 async function fetchOpenAlex(claim){
-  return searchScientificWorks(claim,normalizeWork);
+  return searchScientificWorks(claim,normalizeWork,{requestCache:state.searchRequests});
 }
-async function analyzeOneClaim(claim,mode,chatKey){
+async function analyzeOneClaim(claim,mode,chatKey,prepared){
   delete state.errors[claim];render();
   let status='ok';
   try{
     const resolved=researchClaim(claim,state.claims);
     if(!resolved)throw new Error('The subject of this sentence is unclear. A preceding explicit claim is needed before it can be checked.');
-    const sources=await fetchOpenAlex(resolved);
+    if(prepared?.error)throw prepared.error;
+    const sources=prepared?.sources ?? await fetchOpenAlex(resolved);
     if(state.chatKey!==chatKey||!state.claims.includes(claim))return 'cancelled';
-    const results=await assessSources(resolved,sources,mode);
+    const results=await assessSources(resolved,sources,mode,{sessions:state.aiSessions});
     if(state.chatKey!==chatKey||!state.claims.includes(claim))return 'cancelled';
     const relevant=sources.filter(source=>results[source.id]?.status!=='irrelevant');
     state.cache.sources[hashClaim(claim)]=relevant;
@@ -475,7 +478,9 @@ async function findAndAssess(claim){
 }
 async function analyzeAnswer(options={}){
   const resume=options.resume===true;
+  let preparedSearches;
   if(state.busy)return;
+  state.searchRequests=new Map();
   state.busy=true;state.demo=false;state.message='';state.progress='Reading the latest answer…';render();
   await clearHighlights();
   try{
@@ -498,11 +503,19 @@ async function analyzeAnswer(options={}){
         .sort((a,b)=>b.score-a.score||a.i-b.i).slice(0,8).map(x=>x.claim);
     state.autoClaims=work;
     const tasks=resume?pendingResearch(work,state.cache,hashClaim):work;
+    if(tasks.length&&support.mode==='ai'){
+      state.aiSessions=createAssessmentSessions();state.aiSessions.warm().catch(()=>{});
+    }
+    preparedSearches=prefetchResearch(tasks,async claim=>{
+      const resolved=researchClaim(claim,state.claims);
+      if(!resolved)throw new Error('The subject of this sentence is unclear. A preceding explicit claim is needed before it can be checked.');
+      return fetchOpenAlex(resolved);
+    });
     let completed=0, rateLimited=false;
     for(let i=0;i<tasks.length;i++){
       state.progress=`Searching and checking claim ${i+1} of ${tasks.length}…`;
       render();
-      const outcome=await analyzeOneClaim(tasks[i],support.mode,key);
+      const outcome=await analyzeOneClaim(tasks[i],support.mode,key,await preparedSearches.get(tasks[i]));
       if(outcome==='ok')completed++;
       if(outcome==='rate_limited'){rateLimited=true;break;}
       if(outcome==='cancelled')return;
@@ -526,7 +539,7 @@ async function analyzeAnswer(options={}){
       +`Inspected ${citationsInspected} citation(s) in this run. `
       +(rateLimited?'OpenAlex rate limit reached. Retry unfinished checks when the service is available.':remaining?'Some searches failed; inspect the card errors before retrying.':'Open a card to inspect the preliminary evidence.');
   }catch(error){state.message=error?.message||'Could not analyze ChatGPT. Check site permissions.';}
-  finally{state.busy=false;state.progress='';render();await applyHighlights();}
+  finally{preparedSearches?.stop();state.aiSessions?.close();state.aiSessions=null;state.searchRequests=null;state.busy=false;state.progress='';render();await applyHighlights();}
 }
 // Opening the panel once means the user found the shield: hide the first-time hint (D23).
 try{chrome.storage?.local?.set({'aau-trust-checker-b:hint-done':true});}catch{/* not running as an extension */}

@@ -1,6 +1,6 @@
 # Implementation and evaluation-plan review — 19 November 2026
 
-Reviewed build: 1.0.8 on `fix-shared-claim-sentences`.
+Reviewed build: 1.0.10 on `fix-shared-claim-sentences`.
 Sources: `HCI-ProjectImplementationEvaluation-Fall26 (1).pdf` (assignment, pp. 1–3) and `annotated-HCI_Project_Implementation_ACM_Format_Group_AAU-1.pdf` (team report, sections 2–5). Reported critique points come from the team's section 2.2; no separate instructor critique document was available. This is a review, not a grade or a claim that all requirements have passed live validation.
 
 ## Color/status contract from the report
@@ -61,3 +61,10 @@ Build 1.0.6 replaces A's priority counters with claim-evidence counters, adds ex
 - Per-card reasons and distinct Database check / Automatic rule / AI estimate labels explain priority. Validator-generated downgrades are not presented as model-authored reasons.
 - Routine diagnostics are collapsed under Analysis details; error messages open automatically. Retry and live progress remain visible. Selection cache v5 requires a new analysis after upgrading, then a single saved snapshot must be reused for both study conditions.
 - This repository update does not rewrite the supplied ACM PDF, merge the branch into main, review the final video, submit peer evaluations or conduct the usability study. The report's replication steps and implementation status still need to name build 1.0.8, its actual limits and the tested branch. Refer to RELEASE_CHECKLIST.md for live acceptance checks.
+
+
+## Numbering and performance revision 1.0.10
+
+The display now numbers selected claims consecutively in answer order (①/②/③), with the same identifiers across A/B and highlights; card priority order is separate. Source/candidate IDs are internal. Update figure captions if they show skipped display numbers. The report describes linked numbered badges, rather than prescribing skipped candidate numbering.
+
+Technical replication text should now mention bounded two-job search preparation, per-run raw-query deduplication, model prewarming and independent clean session clones with fresh-session fallback. AI remains sequential. The three-claim focus for short answers, three-paper depth, abstract truncation, schema/validation and retry/time budgets are unchanged. Performance improvement on the user's actual browser has not been measured; do not add a speedup percentage to the report without paired timing/completion measurements. Historical version notes above describe earlier builds.

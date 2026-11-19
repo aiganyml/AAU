@@ -109,3 +109,16 @@ Validation: Node unit/mock and injected-text-node regression tests; see RELEASE_
 ## One-run result presentation (1.0.9)
 
 While a check is running, both panels show progress instead of interim counts, cards and colored highlights. After the run ends, they display its results with an explicit finished or incomplete-search summary. A partially saved run resumes unfinished selected searches automatically on view opening/switching when no API cooldown is active; completed searches are preserved. A/B reuse a completed saved snapshot without searching again. External API failures cannot be hidden or treated as a finished check: Retry unfinished checks is shown only for remaining failed/blocked searches after the run, never as a required normal step. Completion refers to searches, not to independently verified findings or guaranteed full AI coverage. Native Chrome/network verification remains required.
+
+
+## Consecutive numbering and overlapping preparation (1.0.10)
+
+Selected claims display ① ② ③ in their order in the answer, identically in A/B and page marks. Priority sorting moves cards without changing their numbers. Remaining candidates receive the following display numbers; revealing/checking one does not renumber the selected set. Original internal IDs/cache identities and event routing are preserved. This supersedes earlier versions' display of source-candidate numbers such as 3/4/6.
+
+The main analysis starts up to two searches concurrently and prewarms an unprompted model base while search runs. Later searches overlap sequential AI inference. Identical title/abstract queries share a raw publication-result promise within the current run, but each contextual claim still runs its own relevance filter and independent assessment. Failed queries are not retained as successes. A 429 stops new queued searches; already in-flight requests may settle. This does not bypass API cooldowns.
+
+Prompt API requests use independent clones of the never-prompted warm base, then destroy each clone. If cloning is unavailable or fails, a fresh independent session is created. The base is closed at the end of the run; late warm-up creation is cleaned up after timeout. This avoids accumulating earlier claim/paper conversations. See Chrome documentation: https://developer.chrome.com/docs/ai/session-management and https://developer.chrome.com/docs/ai/prompt-api .
+
+Depth is unchanged: up to three selected claims for 4–10 candidates, up to three relevant papers per claim, up to 1,500 abstract characters, the same schema/quote/outcome/population checks, 12-second per-request and 30-second per-claim AI budgets, and one individual recovery attempt per incomplete paper. OpenAlex retains its 20-second request timeout. AI inference remains sequential. No new cloud AI service or account is introduced.
+
+Tests confirm overlap, request deduplication, independent clone lifecycle/fallback, preserved recovery/depth, and matching display numbers/navigation. These are controlled tests, not a measured Chrome/Gemini Nano speedup. Run the live pilot on the same answers and record elapsed time and assessed-paper counts before claiming a percentage improvement.

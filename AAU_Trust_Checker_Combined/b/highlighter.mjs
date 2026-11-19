@@ -127,7 +127,7 @@ export function pageHighlight(items) {
       const middle = from > 0 ? node.splitText(from) : node;
       const mark = document.createElement('span');
       mark.className = 'aau-b-mark'; mark.dataset.tier = item.tier; mark.dataset.aauBNumber = String(item.number);
-      mark.title = `${item.number} · ${item.label} — click to see why`;
+      mark.title = `${item.displayNumber||item.number} · ${item.label} — click to see why`;
       middle.replaceWith(mark); mark.append(middle);
       mark.addEventListener('click', () => chrome.runtime.sendMessage({ type: 'aau-b-open-claim', number: item.number }));
       if (lastNodeOf.get(item) === node) lastMark.set(item, mark);
@@ -137,7 +137,7 @@ export function pageHighlight(items) {
   let count = 0;
   for (const [item, mark] of lastMark) {
     const num = document.createElement('sup');
-    num.className = 'aau-b-num'; num.dataset.tier = item.tier; num.textContent = String(item.number);
+    num.className = 'aau-b-num'; num.dataset.tier = item.tier; const display=item.displayNumber||item.number;num.textContent = display>=1&&display<=20?String.fromCodePoint(0x2460+display-1):`(${display})`;
     num.title = `${item.label} — click to see why`;
     num.addEventListener('click', () => chrome.runtime.sendMessage({ type: 'aau-b-open-claim', number: item.number }));
     mark.after(num);

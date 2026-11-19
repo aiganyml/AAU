@@ -165,12 +165,24 @@ export function highlightFragment(claim) {
   return span.length>=25 && original.includes(span) ? span : original;
 }
 
+// Selected claims get consecutive display numbers in answer order. Others
+// follow afterward, so an individual reveal never renumbers the selected set.
+export function claimNumber(claims,selected,claim){
+  const chosen=new Set(selected);
+  const ordered=[...claims.filter(c=>chosen.has(c)),...claims.filter(c=>!chosen.has(c))];
+  return ordered.indexOf(claim)+1;
+}
+export function numberBadge(number){
+  return number>=1&&number<=20?String.fromCodePoint(0x2460+number-1):`(${number})`;
+}
+
 // Keep original numbers even when intervening candidates are not selected.
 // An explicit Show in answer request may reveal one additional candidate.
 export function selectedHighlightItems(items,selected,requestedNumber=null) {
   const chosen=new Set(selected);
+  const ordered=items.slice().sort((a,b)=>a.number-b.number).map(item=>item.claim);
   return items.filter(item=>chosen.has(item.claim)||item.number===requestedNumber)
-    .map(item=>({...item,highlightText:highlightFragment(item.claim)}));
+    .map(item=>({...item,displayNumber:claimNumber(ordered,selected,item.claim),highlightText:highlightFragment(item.claim)}));
 }
 
 export function selectClaimsForSearch(candidates, question, limit = 8, minWorth = 0.3) {
