@@ -151,17 +151,33 @@ export function nearDuplicateClaim(a,b) {
   return intersection/(first.size+second.size-intersection)>=0.65;
 }
 
+// Exact contiguous display span only. Never drop uncertainty, negation,
+// quantities, populations or trailing limitations just to shorten a mark.
+// The complete original claim remains the research/cache/card identity.
+export function highlightFragment(claim) {
+  const original=String(claim||'');
+  let span=original.replace(/^(?:for example|for instance|e\.g\.)[,\s]*/i,'');
+  const label=span.match(/^[^.!?:]{2,40}:\s+(.+)$/);
+  if(label)span=label[1];
+  const attribution=span.match(/^(.{1,180}?)\b(?:found|shows?|reported|suggests?)\s+that\s+(.+)$/i);
+  // Dated/quantified attributions are part of the empirical claim.
+  if(attribution && !/\d/.test(attribution[1]) && /\b(?:research|studies|meta-analyses|trials)\b/i.test(attribution[1]))span=attribution[2];
+  return span.length>=25 && original.includes(span) ? span : original;
+}
+
 // Keep original numbers even when intervening candidates are not selected.
 // An explicit Show in answer request may reveal one additional candidate.
 export function selectedHighlightItems(items,selected,requestedNumber=null) {
   const chosen=new Set(selected);
-  return items.filter(item=>chosen.has(item.claim)||item.number===requestedNumber);
+  return items.filter(item=>chosen.has(item.claim)||item.number===requestedNumber)
+    .map(item=>({...item,highlightText:highlightFragment(item.claim)}));
 }
 
 export function selectClaimsForSearch(candidates, question, limit = 8, minWorth = 0.3) {
   // Short answers need a focus set too: five candidates produce at most three
-  // automatic checks. Longer answers still have a hard maximum of eight.
-  const budget=Math.min(limit,Math.max(3,Math.ceil(candidates.length/2)));
+  // automatic checks; answers up to ten candidates also stay at three.
+  // Longer answers still have a hard maximum of eight.
+  const budget=Math.min(limit,candidates.length<=10?3:Math.max(3,Math.ceil(candidates.length/2)));
   const focusWeight=c=> /\b(?:benefits? vary|effects? vary|depends? on|depending on|can vary|may vary)\b/i.test(c.text)
     && !c.worth.reasons.includes('numbers or statistics') && !c.worth.reasons.includes('refers to research') ? 0.65 : 1;
   const scored = candidates

@@ -51,10 +51,7 @@ export function importanceScore(claim, question) {
   return { score: Math.min(1, +score.toFixed(3)), overlap: +overlap.toFixed(3), hasNumber };
 }
 
-const CAUSAL = /\b(improv\w*|caus\w*|prevent\w*|reduc\w*|increas\w*|boost\w*|strengthen\w*|lower\w*|rais\w*|protect\w*|cur(e|es|ed|ing)|lead(s)? to|result(s)? in|enhanc\w*|build(s)?)\b/i;
 const ABSOLUTE = /\b(always|never|all|every|everyone|guarantee\w*|proven|definitely|certainly|completely)\b/i;
-const ASSOCIATION = /\b(associat\w*|correlat\w*|linked|link between|cross-sectional|observational|relationship between)\b/i;
-const EXPERIMENT = /\b(randomi[sz]ed|controlled trial|rct|intervention|experiment\w*|meta-analys\w*|causal)\b/i;
 
 // Weakness of the evidence: 0 to 1 (D5). Returns the score and the reasons.
 export function weaknessScore(claim, sources, evaluations, status) {
@@ -62,27 +59,21 @@ export function weaknessScore(claim, sources, evaluations, status) {
   if (base === undefined) return null; // not searched yet
   let score = base;
   const estimates = [];
-  let causalGap = false;
   if (status.key === 'topic-only') {
     estimates.push('Matched by keywords only. Chrome’s on-device AI did not compare the claim with the summaries, so support or contradiction was not assessed.');
   }
-  const abstracts = (sources || []).map(s => s.abstract || '').filter(Boolean);
-  if (CAUSAL.test(claim) && abstracts.length
-      && abstracts.every(a => ASSOCIATION.test(a) && !EXPERIMENT.test(a))) {
-    score += 0.25;
-    causalGap = true;
-    estimates.push('The claim states a cause, but the sources describe an association.');
-  }
+  // Association words anywhere in an abstract cannot establish study
+  // design or a causal mismatch. Do not elevate priority on that shortcut.
   if (ABSOLUTE.test(claim)) {
     score += 0.1;
     estimates.push('The claim uses absolute wording (for example "always" or "all").');
   }
-  return { score: Math.min(1, +score.toFixed(3)), estimates, causalGap };
+  return { score: Math.min(1, +score.toFixed(3)), estimates };
 }
 
-function tierFor(score, status, causalGap) {
-  // D11: a cause-vs-association gap always goes to Check first.
-  if (status.key === 'contradiction' || causalGap || score >= 0.5) return 'check-first';
+function tierFor(score, status) {
+  // Red priority follows the actual evidence status or the published score.
+  if (status.key === 'contradiction' || score >= 0.5) return 'check-first';
   if (score >= 0.25 || status.key !== 'found') return 'consider'; // D7 floor rule
   return 'source-found';
 }
@@ -104,18 +95,25 @@ export function rankClaims({ claims, question, getSources, getEvaluation, aiRan 
     const importance = importanceScore(claim, question);
     const weakness = weaknessScore(claim, sources, evaluations, status);
     if (!weakness) {
-      return { claim, index, tier: 'pending', score: null, status, importance, weakness: null, signals: { database: [], estimate: [] } };
+      return { claim, index, tier: 'pending', score: null, status, importance, weakness: null, priorityReason:'This claim has not been checked yet.', signals: { database: [], automatic: [], estimate: [] } };
     }
     const score = +(importance.score * weakness.score).toFixed(3);
-    const estimate = [...weakness.estimates];
+    const estimate = [], automatic=[...weakness.estimates];
     for (const e of evaluations) {
-      if (e?.method === 'on-device-ai' && e.reason) estimate.push(e.reason);
+      if (e?.method === 'on-device-ai' && e.reason) {
+        (e.reasonOrigin==='validation'?automatic:estimate).push(e.reason);
+      }
     }
     return {
       claim, index, score, status, importance, weakness,
-      tier: tierFor(score, status, weakness.causalGap),
-      estimateLabel: aiRan ? 'AI estimate' : 'Automatic estimate',
-      signals: { database: databaseSignals(sources), estimate: [...new Set(estimate)] },
+      tier: tierFor(score, status),
+      estimateLabel: estimate.length ? 'AI estimate' : 'Automatic estimate',
+      priorityReason: status.key === 'contradiction'
+        ? 'Check first: a paper was preliminarily assessed as a possible contradiction.'
+        : score >= 0.5 ? 'Check first: relevance to your question and weak evidence give this claim a high checking priority.'
+        : status.key === 'found' ? 'All listed papers were preliminarily assessed as supporting this claim.'
+        : 'Consider checking: evidence is limited, incomplete or unavailable. Inspect the sources before relying on this claim.',
+      signals: { database: databaseSignals(sources), automatic: [...new Set(automatic)], estimate: [...new Set(estimate)] },
     };
   });
   return ranked.sort((a, b) =>

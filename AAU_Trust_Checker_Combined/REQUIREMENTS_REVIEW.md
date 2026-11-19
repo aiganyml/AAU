@@ -1,6 +1,6 @@
 # Implementation and evaluation-plan review — 19 November 2026
 
-Reviewed build: 1.0.7 on `fix-shared-claim-sentences`.
+Reviewed build: 1.0.8 on `fix-shared-claim-sentences`.
 Sources: `HCI-ProjectImplementationEvaluation-Fall26 (1).pdf` (assignment, pp. 1–3) and `annotated-HCI_Project_Implementation_ACM_Format_Group_AAU-1.pdf` (team report, sections 2–5). Reported critique points come from the team's section 2.2; no separate instructor critique document was available. This is a review, not a grade or a claim that all requirements have passed live validation.
 
 ## Color/status contract from the report
@@ -51,3 +51,13 @@ Build 1.0.6 replaces A's priority counters with claim-evidence counters, adds ex
 - ChatGPT citation chips may not expose a DOI/PMID/URL to the reader. Zero inspected citations despite a visible chip requires inspection, not an assumption that the source was checked.
 - Claim-level attachment of ChatGPT citations, automatic interaction logging, other chatbot platforms and full-text evidence checking are already declared unimplemented/out of scope in section 4.2. These must not be reported as completed features.
 - Final integration into main and a live pilot remain outstanding. This review does not merge branches or certify video/submission completion.
+
+
+## Release candidate 1.0.8 review
+
+- Automatic selection is now capped at three for up to ten candidates. A and B share this choice and original numbering. A folds unselected/unsearched candidates into Other candidates instead of putting them before the selected evidence.
+- Exact display spans remove only rhetorical prefixes; original cards retain qualifiers, quantities and populations. No arbitrary clause truncation or model-generated span is used. Complex sentences can still be long; semantic atomic-claim extraction is not implemented.
+- The former association-keyword causal override is removed, not treated as a validated causal-design detector. B retains the report's importance × weakness formula, explicit contradictions and absolute wording. Report section 3.2 must describe this change to the original D11 rule.
+- Per-card reasons and distinct Database check / Automatic rule / AI estimate labels explain priority. Validator-generated downgrades are not presented as model-authored reasons.
+- Routine diagnostics are collapsed under Analysis details; error messages open automatically. Retry and live progress remain visible. Selection cache v5 requires a new analysis after upgrading, then a single saved snapshot must be reused for both study conditions.
+- This repository update does not rewrite the supplied ACM PDF, merge the branch into main, review the final video, submit peer evaluations or conduct the usability study. The report's replication steps and implementation status still need to name build 1.0.8, its actual limits and the tested branch. Refer to RELEASE_CHECKLIST.md for live acceptance checks.

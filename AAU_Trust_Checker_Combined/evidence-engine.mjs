@@ -109,6 +109,7 @@ export function validateAssessment(claim, source, item) {
   }
   return {
     status, method:'on-device-ai',
+    reasonOrigin: status === 'limited' && item.status !== 'limited' ? 'validation' : 'ai',
     reason: status === 'limited' && item.status !== 'limited'
       ? 'The proposed verdict could not be grounded in an explicit finding about this claim; evidence remains limited.'
       : String(item.reason || '').slice(0, 230) || 'The abstract provides incomplete evidence.',

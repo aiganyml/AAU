@@ -91,3 +91,16 @@ AI assessment first requests a batch, then gives each missing/invalid source at 
 Retry unassessed AI (all relevant saved claims) and Retry AI assessment (one claim) use existing cached papers only. They do not call OpenAlex or redo completed source assessments. Re-analyze / Recheck still performs a fresh search. Sources without abstracts cannot be retried by AI and explain why. Grey results can remain if the model still fails; no support or contradiction is fabricated. Evidence cache v4 invalidates prior retrieval/assessment results; profile/local API credentials are unchanged.
 
 Validation: 136 Node unit/mock tests, including bounded omitted-source retries, malformed output, timeouts, model failures, no-abstract states, preservation of completed judgments, actual A/B AI-only retry handlers without search dependencies, numeric examples, attribution-aware queries, modifier/population gates and numerical mismatch. Real Chrome model latency/coverage and live OpenAlex retrieval still require a pilot.
+
+
+## Release candidate 1.0.8 — selective, exact highlights
+
+For up to ten candidate claims, automatically check at most three. Longer answers retain the adaptive budget and maximum of eight; individual checks remain available. Near-duplicate filtering preserves different quantities, populations, directions and outcomes. Evidence Map now groups unselected, unsearched candidates under Other candidates; their original numbers and Show in answer actions are preserved.
+
+Page highlights use an exact contiguous fragment within the exact original claim, removing only safe rhetorical framing (example prefixes, short labels and non-quantified generic research attribution). The full original claim remains on the card and is used for research/cache identity. Numerical attributions, qualifiers, negations, populations and trailing limitations stay intact. Complex mechanistic or multi-outcome sentences can remain long: this version does not claim semantic subclaim extraction. Approximate prefix matching is removed to avoid painting an edited answer as if it were the old claim.
+
+Association words in an abstract no longer force Check first. Priority still follows importance × evidence weakness, possible contradictions and the absolute-wording adjustment. Each priority card explains its placement. Database facts, Automatic rule diagnostics (including quote-validation downgrades) and actual AI estimates have separate labels. A/B evidence colors and shared saved evidence are unchanged.
+
+Routine search/AI counts are under Analysis details; errors open that section automatically. In-progress status and retry actions stay visible. Selection/cache version v5 prevents old automatic sets from being silently restored; Analyze the answer again after upgrading. A/B switching then reuses the new saved snapshot without rerunning analysis.
+
+Validation: Node unit/mock and injected-text-node regression tests; see RELEASE_CHECKLIST.md. Installed Chrome appearance, Gemini Nano execution and OpenAlex response quality still require a live pilot. Do not describe this release candidate as a completed user evaluation or fully verified scientific checker.

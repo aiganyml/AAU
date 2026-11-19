@@ -84,14 +84,18 @@ export function pageHighlight(items) {
   const used = [];
   const matches = [];
   for (const item of items) {
-    const target = normalize(item.claim);
-    if (target.length < 10) continue;
-    let begin = text.indexOf(target);
-    const length = target.length;
-    if (begin < 0) begin = text.indexOf(target.slice(0, Math.min(40, target.length))); // match the claim's beginning
-    if (begin < 0 || used.some(([a, b]) => begin < b && begin + length > a)) continue;
+    const full = normalize(item.claim);
+    const target = normalize(item.highlightText || item.claim);
+    const inside = full.indexOf(target);
+    if (target.length < 10 || inside < 0) continue;
+    // Locate the whole claim first. Never paint an approximate prefix match:
+    // a stale or edited answer must not receive an unrelated colored span.
+    const fullBegin = text.indexOf(full);
+    if (fullBegin < 0) continue;
+    const begin = fullBegin + inside, length = target.length;
+    if (used.some(([a, b]) => begin < b && begin + length > a)) continue;
     used.push([begin, begin + length]);
-    matches.push({ item, begin, end: Math.min(begin + length, map.length) });
+    matches.push({ item, begin, end: begin + length });
   }
   // 2) Turn them into pieces of individual text nodes.
   const order = new Map(); let k = 0;
@@ -183,3 +187,4 @@ export function pageClear() {
   });
   return true;
 }
+

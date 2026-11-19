@@ -114,7 +114,7 @@ function render() {
     const how=el('button','how-ranked',`How is this ranked? ${state.showHow?'▴':'▾'}`);how.type='button';
     how.setAttribute('aria-expanded',String(state.showHow));
     how.addEventListener('click',()=>{state.showHow=!state.showHow;render();});intro.append(how);
-    if(state.showHow)intro.append(el('p','how-text','Priority = importance to your question × weakness of the evidence. A database check confirms facts from the OpenAlex publication catalog: which papers were found and whether a cited paper exists or was retracted. An estimate is an automatic judgment of whether a paper summary supports the claim. It is labelled "AI estimate" only when Chrome’s on-device AI ran. Priority shows where to check first; it is not the same as evidence strength.'));
+    if(state.showHow)intro.append(el('p','how-text','Priority = importance to your question × weakness of the evidence. A database check confirms facts from the OpenAlex publication catalog: which papers were found and whether a cited paper exists or was retracted. An estimate is an automatic judgment of whether a paper summary supports the claim. AI estimate identifies an actual model assessment; Automatic rule identifies a wording or scoring rule. Association keywords alone do not establish a causal mismatch. Priority shows where to check first; it is not the same as evidence strength.'));
   }
   body.append(intro);
   if(state.progress){const progress=el('p','evidence-message checking',state.progress);progress.setAttribute('role','status');body.append(progress);}
@@ -125,9 +125,15 @@ function render() {
     warn.append(el('p','','Papers were matched by keywords only, so the extension cannot tell whether a paper supports or contradicts a claim. Those papers are shown grey as “Topic match only”. Use a computer where Chrome’s built-in AI works for full results.'));
     body.append(warn);
   }
-  if(state.message.trim()){const msg=el('p','evidence-message',state.message.trim());msg.setAttribute('role','status');body.append(msg);}
-  if(!state.demo && state.answer)body.append(el('p','selection-summary',`Automatically selected ${state.autoClaims.length} of ${state.claims.length} candidate claims. Other candidates can be checked individually.`));
-  if(!state.demo && state.answer){const summary=assessmentProgressText(state.claims,sourceList,evaluation);if(summary)body.append(el('p','assessment-progress',summary));}
+  if(!state.demo && state.answer)body.append(el('p','selection-summary',`Selected ${state.autoClaims.length} of ${state.claims.length} candidate claims for automatic checking. Open a card to inspect evidence.`));
+  if(state.message || (!state.demo && state.answer)){
+    const details=el('details','analysis-details');
+    details.open=/limit reached|temporarily unavailable|could not|failed|error|timeout|no checkable|not found/i.test(state.message||'');
+    details.append(el('summary','','Analysis details'));
+    if(state.message){const msg=el('p','evidence-message',state.message);details.append(msg);}
+    if(!state.demo && state.answer){const summary=assessmentProgressText(state.claims,sourceList,evaluation);if(summary)details.append(el('p','assessment-progress',summary));}
+    body.append(details);
+  }
   if(!state.demo&&state.answer)for(const w of citationWarnings(currentCitationChecks())){
     const p=el('p',`citation-warning status-${w.tone}`,w.text);p.setAttribute('role','alert');body.append(p);}
 
@@ -181,6 +187,7 @@ function buildPriorityCard(r){
     line.append(show);
   }
   card.append(line);
+  if(r.priorityReason)card.append(el('p','priority-reason',r.priorityReason));
   if(state.errors[r.claim]){const p=el('p','source-error',state.errors[r.claim]);p.setAttribute('role','alert');card.append(p);}
   if(r.tier==='pending'){
     if(!state.demo){const go=el('button','find-sources-button',state.busy?'Analyzing…':'Find & assess sources');go.type='button';go.disabled=state.busy;
@@ -190,6 +197,7 @@ function buildPriorityCard(r){
   if(!isExpanded(r))return card;
   const signals=el('div','signal-list');
   for(const text of r.signals.database)signals.append(signalRow('Database check',text,'database'));
+  for(const text of r.signals.automatic||[])signals.append(signalRow('Automatic rule',text,'automatic'));
   for(const text of r.signals.estimate)signals.append(signalRow(r.estimateLabel,text,'estimate'));
   card.append(signals);
   const sources=sourceList(r.claim)||[];
@@ -277,7 +285,7 @@ async function scrollAnswerTo(number){
 
 function openClaimCard(number){
   const r=ranking().find(x=>x.index+1===number);if(!r)return;
-  state.expanded[cardKey(r)]=true;if(r.tier==='source-found')state.showFound=true;render();
+  state.expanded[cardKey(r)]=true;if(r.tier==='source-found')state.showFound=true;if(r.tier==='pending')state.showPending=true;render();
   const card=document.getElementById(`claim-${number}`);
   if(card){
     card.scrollIntoView({behavior:'smooth',block:'center'});

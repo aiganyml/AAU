@@ -107,14 +107,27 @@ function render() {
   for(const entry of evidenceSummary(claims.map(claimStatus)))summary.append(badge(`${entry.count} ${entry.label}`,entry.tone));
   intro.append(summary);appendColorLegend(intro,el,badge,'a');body.append(intro);
   if(state.progress){const progress=el('p','evidence-message',state.progress);progress.setAttribute('role','status');body.append(progress);}
-  if(state.message){const msg=el('p','evidence-message',state.message);msg.setAttribute('role','status');body.append(msg);}
-  if(!state.demo && state.answer)body.append(el('p','selection-summary',`Automatically selected ${state.autoClaims.length} of ${state.claims.length} candidate claims. Other candidates can be checked individually.`));
-  if(!state.demo && state.answer){const summary=assessmentProgressText(state.claims,sourceList,evaluation);if(summary)body.append(el('p','assessment-progress',summary));}
+  if(!state.demo && state.answer)body.append(el('p','selection-summary',`Selected ${state.autoClaims.length} of ${state.claims.length} candidate claims for automatic checking. Open a card to inspect evidence.`));
+  if(state.message || (!state.demo && state.answer)){
+    const details=el('details','analysis-details');
+    details.open=/limit reached|temporarily unavailable|could not|failed|error|timeout|no checkable|not found/i.test(state.message||'');
+    details.append(el('summary','','Analysis details'));
+    if(state.message){const msg=el('p','evidence-message',state.message);details.append(msg);}
+    if(!state.demo && state.answer){const summary=assessmentProgressText(state.claims,sourceList,evaluation);if(summary)details.append(el('p','assessment-progress',summary));}
+    body.append(details);
+  }
   body.append(el('h2','claims-heading',`Key claims and sources · ${claims.length} candidates  ⓘ`));
   if(!state.demo&&state.answer&&state.highlighted?.count) body.append(el('p','claim-highlight-hint','Only selected claims are highlighted automatically. Other candidates remain available below; Show in answer reveals an individual claim.'));
   const list=el('div','evidence-list');
   if(!visibleClaims().length) list.append(el('p','evidence-empty','No candidate claims detected; short or complex answers may be missed by this prototype.'));
-  visibleClaims().forEach((claim,i)=>list.append(buildClaimCard(claim,i)));
+  const other=el('details','other-candidates');
+  const pending=claims.map((claim,index)=>({claim,index})).filter(({claim})=>!state.demo&&!state.autoClaims.includes(claim)&&sourceList(claim)===undefined);
+  if(pending.length)other.append(el('summary','',`Other candidates (${pending.length}) — check individually`));
+  claims.forEach((claim,index)=>{
+    const target=pending.some(item=>item.index===index)?other:list;
+    target.append(buildClaimCard(claim,index));
+  });
+  if(pending.length)list.append(other);
   if(!state.demo && state.answer) list.append(buildCitationSection());
   body.append(list);
   body.append(el('p','evidence-footer',state.demo
@@ -255,6 +268,7 @@ async function scrollAnswerTo(number){
 
 function openClaimCard(number){
   const card=document.getElementById('claim-'+number);if(!card)return;
+  const group=card.closest('details');if(group)group.open=true;
   card.scrollIntoView({behavior:'smooth',block:'center'});
   card.classList.remove('card-flash');
   void card.offsetWidth;

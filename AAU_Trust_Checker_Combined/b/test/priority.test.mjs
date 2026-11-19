@@ -71,21 +71,21 @@ test('well-supported claim with AI agreement lands in Source found', () => {
   const ranked = rankClaims({
     claims: ['Physical activity is associated with heart health in adults.'], question: '',
     getSources: () => [src('1', 'A randomized controlled trial of exercise.')],
-    getEvaluation: () => ev('found'), aiRan: true,
+    getEvaluation: () => ev('found','on-device-ai','The same outcome was reported.'), aiRan: true,
   });
   assert.equal(ranked[0].tier, 'source-found');
   assert.equal(ranked[0].estimateLabel, 'AI estimate');
 });
 
-test('causal claim backed only by association studies is flagged', () => {
+test('association words alone cannot manufacture a causal-gap warning', () => {
   const ranked = rankClaims({
     claims: ['Consistent, high-quality sleep can improve learning and academic performance.'],
     question: 'How does sleep affect health and academic performance?',
     getSources: () => [src('1', 'Sleep quality was associated with better grades in an observational study.')],
     getEvaluation: () => ev('found'),
   });
-  assert.ok(ranked[0].signals.estimate.some(t => /cause/.test(t)));
-  assert.equal(ranked[0].tier, 'check-first'); // D11
+  assert.ok(!ranked[0].signals.estimate.some(t => /cause/.test(t)));
+  assert.equal(ranked[0].tier, 'source-found'); // No invented mismatch over the shared evidence.
 });
 
 test('ranking puts check first above consider above source found', () => {
