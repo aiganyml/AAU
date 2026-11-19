@@ -104,7 +104,10 @@ export function relevance(claim, question) {
 
 // ---------- 3. Whole answer, best from each part ----------
 
-const TRAILING_CHIP = /([.!?])\s+[A-Z][\w .,&()'’-]{0,40}?(?:\s*\+\d+)?\s*$/;
+// Only strip an explicit source-chip count, e.g. "NHLBI, NIH +1".
+// An optional count made ordinary short sentences look like source labels.
+// Bare citation elements are removed structurally by the page reader.
+const TRAILING_CHIP = /([.!?])\s+[A-Z][\w ,&()'’-]{0,40}\s*\+\d+\s*$/;
 
 // blocks: text of each paragraph / list item / table row, in page order.
 // parts:  same length; which part of the answer each block is in (headings and lists start new parts).
@@ -143,3 +146,4 @@ export function selectClaimsForSearch(candidates, question, limit = 8, minWorth 
   }
   return chosen.map(c => c.text);
 }
+
