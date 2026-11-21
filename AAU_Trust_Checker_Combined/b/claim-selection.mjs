@@ -1,6 +1,8 @@
+import {claimSubject,populationScope} from '../research-context.mjs';
+import {claimOutcomes} from '../evidence-outcomes.mjs';
 // Claim selection: which sentences become claims, and which get checked first.
-// DECISIONS.md D29–D31. Self-contained and dependency-free, so Concept A can
-// copy this one file and both concepts pick exactly the same claims.
+// DECISIONS.md D29–D31, with the shared research-context/outcome helpers.
+// Both concepts import this module to select exactly the same claims.
 //
 //  1. Filter out non-claims   (advice, personal suggestions, greetings, lead-ins)
 //  2. Score check-worthiness  (numbers, cause-and-effect, comparisons, studies…)
@@ -22,9 +24,10 @@ const NOT_A_CLAIM = [
   /\b(?:I(?:'|’)d|I would|I recommend|I suggest|I think|I believe|for you,|you should|you might want|you may want|you could try|my suggestion|feel free)\b/i,
   /^(?:you|we) (?:must|should|need to|have to|can try)\b/i,
   // Lead-ins and summaries
-  /^(?:here(?:'|’)s|here are|in short|in summary|overall,|to sum up|let me|in conclusion|the bottom line|bottom line)\b/i,
+  /^(?:here(?:'|’)s|here are|in short|in summary|overall|to sum up|let me|in conclusion|the bottom line|bottom line)\b/i,
   // Made-up examples ("For example, a student who…")
-  /^(?:for example|for instance|e\.g\.|imagine|say you|suppose)\b/i,
+  /^(?:imagine|say you|suppose)\b/i,
+  /\b(?:should(?: not)?|must(?: not)?|ought to)\s+(?:replace|use|take|avoid|consult|seek|eat|drink|try|be used)\b/i,
   // Editing / grammar tips are instructions, not research claims, even when a
   // quoted example contains topical words such as "health" or "affect".
   /^(?:после\s+(?:do|does|did)\b|говорим\s+|используй\s+(?:слово|форму|глагол)\b|правильно\s+(?:сказать|писать)\b)/i,
@@ -61,6 +64,13 @@ export function isCheckable(text) {
   if (/^\d{1,2}[.)]\s/.test(text)) return false; // numbered heading
   if (/^(?:DOI\s*:?\s*)?10\.\d{4,9}\/\S+[.!?]?$/i.test(text) || /^https?:\/\/\S+$/i.test(text)) return false;
   const b = body(text);
+  // Keep measured empirical examples, but never promote a hypothetical
+  // student scenario merely because it includes numbers.
+  if(/^(?:for example|for instance|e\.g\.)(?=\s|,|$)/i.test(b)){
+    const empirical=b.replace(/^(?:for example|for instance|e\.g\.)[,\s]*/i,'');
+    if(!/\d/.test(empirical) || /\b(?:imagine|suppose|a student who|if you|say you)\b/i.test(empirical))return false;
+    return isCheckable(empirical);
+  }
   if (HOW_TO_STEPS.test(text) || CHAT_PROGRESS.test(text)) return false;
   // Project status and on-screen UI instructions are not scholarly evidence
   // claims. An actual research result about interfaces remains checkable.
@@ -104,7 +114,10 @@ export function relevance(claim, question) {
 
 // ---------- 3. Whole answer, best from each part ----------
 
-const TRAILING_CHIP = /([.!?])\s+[A-Z][\w .,&()'’-]{0,40}?(?:\s*\+\d+)?\s*$/;
+// Only strip an explicit source-chip count, e.g. "NHLBI, NIH +1".
+// An optional count made ordinary short sentences look like source labels.
+// Bare citation elements are removed structurally by the page reader.
+const TRAILING_CHIP = /([.!?])\s+[A-Z][\w ,&()'’-]{0,40}\s*\+\d+\s*$/;
 
 // blocks: text of each paragraph / list item / table row, in page order.
 // parts:  same length; which part of the answer each block is in (headings and lists start new parts).
@@ -124,22 +137,80 @@ export function candidateClaims(blocks, parts = [], max = 30) {
 }
 
 // Which claims to search automatically (limit = 8), most useful first.
+export function nearDuplicateClaim(a,b) {
+  if(populationScope(a)!==populationScope(b))return false;
+  // Deliberately lexical: preserve new outcomes, populations, numbers,
+  // negation and opposing directions rather than guessing semantic identity.
+  const qualifiers=text=>(text.toLowerCase().match(/\d+(?:\.\d+)?|\b(?:not|no|never|always|every|all|increas\w*|decreas\w*|reduc\w*|lower\w*|rais\w*)\b/g)||[]).join('|');
+  if(qualifiers(a)!==qualifiers(b))return false;
+  const subject=text=>words(claimSubject(text)).filter(w=>!['regular','consistent','adequate'].includes(w)).sort().join('|');
+  if(!subject(a)||subject(a)!==subject(b))return false;
+  const outcomes=text=>[...claimOutcomes(text)].sort().join('|');
+  if(!outcomes(a)||outcomes(a)!==outcomes(b))return false;
+  const first=new Set(words(a)),second=new Set(words(b));
+  const intersection=[...first].filter(w=>second.has(w)).length;
+  return intersection/(first.size+second.size-intersection)>=0.65;
+}
+
+// Exact contiguous display span only. Never drop uncertainty, negation,
+// quantities, populations or trailing limitations just to shorten a mark.
+// The complete original claim remains the research/cache/card identity.
+export function highlightFragment(claim) {
+  const original=String(claim||'');
+  let span=original.replace(/^(?:for example|for instance|e\.g\.)[,\s]*/i,'');
+  const label=span.match(/^[^.!?:]{2,40}:\s+(.+)$/);
+  if(label)span=label[1];
+  const attribution=span.match(/^(.{1,180}?)\b(?:found|shows?|reported|suggests?)\s+that\s+(.+)$/i);
+  // Dated/quantified attributions are part of the empirical claim.
+  if(attribution && !/\d/.test(attribution[1]) && /\b(?:research|studies|meta-analyses|trials)\b/i.test(attribution[1]))span=attribution[2];
+  return span.length>=25 && original.includes(span) ? span : original;
+}
+
+// Selected claims get consecutive display numbers in answer order. Others
+// follow afterward, so an individual reveal never renumbers the selected set.
+export function claimNumber(claims,selected,claim){
+  const chosen=new Set(selected);
+  const ordered=[...claims.filter(c=>chosen.has(c)),...claims.filter(c=>!chosen.has(c))];
+  return ordered.indexOf(claim)+1;
+}
+export function numberBadge(number){
+  return String(number);
+}
+
+// Keep original numbers even when intervening candidates are not selected.
+// An explicit Show in answer request may reveal one additional candidate.
+export function selectedHighlightItems(items,selected,requestedNumber=null) {
+  const chosen=new Set(selected);
+  const ordered=items.slice().sort((a,b)=>a.number-b.number).map(item=>item.claim);
+  return items.filter(item=>chosen.has(item.claim)||item.number===requestedNumber)
+    .map(item=>({...item,displayNumber:claimNumber(ordered,selected,item.claim),highlightText:highlightFragment(item.claim)}));
+}
+
 export function selectClaimsForSearch(candidates, question, limit = 8, minWorth = 0.3) {
+  // Short answers need a focus set too: five candidates produce at most three
+  // automatic checks; answers up to ten candidates also stay at three.
+  // Longer answers still have a hard maximum of eight.
+  const budget=Math.min(limit,candidates.length<=10?3:Math.max(3,Math.ceil(candidates.length/2)));
+  const focusWeight=c=> /\b(?:benefits? vary|effects? vary|depends? on|depending on|can vary|may vary)\b/i.test(c.text)
+    && !c.worth.reasons.includes('numbers or statistics') && !c.worth.reasons.includes('refers to research') ? 0.65 : 1;
   const scored = candidates
     .filter(c => c.worth.score >= minWorth)
-    .map(c => ({ ...c, value: +(c.worth.score * relevance(c.text, question)).toFixed(3) }))
+    .map(c => ({ ...c, value: +(c.worth.score * relevance(c.text, question) * focusWeight(c)).toFixed(3) }))
     .sort((a, b) => b.value - a.value || a.order - b.order);
   const chosen = [];
+  const repeated=c=>chosen.some(previous=>nearDuplicateClaim(c.text,previous.text));
   // First pass: the best claim from each part of the answer, best parts first.
   const seenParts = new Set();
   for (const c of scored) {
-    if (chosen.length >= limit) break;
-    if (!seenParts.has(c.part)) { seenParts.add(c.part); chosen.push(c); }
+    if (chosen.length >= budget) break;
+    if (!seenParts.has(c.part) && !repeated(c)) { seenParts.add(c.part); chosen.push(c); }
   }
   // Second pass: fill the remaining places by score.
   for (const c of scored) {
-    if (chosen.length >= limit) break;
-    if (!chosen.includes(c)) chosen.push(c);
+    if (chosen.length >= budget) break;
+    if (!chosen.includes(c) && !repeated(c)) chosen.push(c);
   }
   return chosen.map(c => c.text);
 }
+
+

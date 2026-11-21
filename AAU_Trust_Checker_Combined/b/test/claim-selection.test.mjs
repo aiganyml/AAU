@@ -4,6 +4,35 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { candidateClaims, selectClaimsForSearch, cleanClaim, isCheckable, checkWorthiness } from '../claim-selection.mjs';
 
+test('keeps all short factual sentences within one paragraph', () => {
+  const sentences = ['Exercise improves sleep quality.', 'Sleep improves attention.', 'Adequate sleep supports memory.'];
+  assert.deepEqual(candidateClaims([sentences.join(' ')]).map(c => c.text), sentences);
+});
+
+test('removes an explicit source chip without deleting the preceding finding', () => {
+  const sentences = ['Exercise improves sleep quality.', 'Sleep improves attention.', 'Adequate sleep supports memory.'];
+  assert.deepEqual(candidateClaims([sentences.join(' ') + ' NHLBI, NIH +1']).map(c => c.text), sentences);
+});
+
+test('drops advice between factual sentences without losing the following claim', () => {
+  const blocks = ['Exercise improves sleep quality. Avoid caffeine in the evening. Adequate sleep supports memory.'];
+  assert.deepEqual(candidateClaims(blocks).map(c => c.text), ['Exercise improves sleep quality.', 'Adequate sleep supports memory.']);
+});
+
+test('cleans a lead-in and preserves a short factual sentence after it', () => {
+  const blocks = ["But here's the catch: Sleep deprivation impairs attention. Adequate sleep supports memory."];
+  assert.deepEqual(candidateClaims(blocks).map(c => c.text), ['Sleep deprivation impairs attention.', 'Adequate sleep supports memory.']);
+});
+
+test('short findings remain eligible for automatic selection with shared ordering', () => {
+  const sentences = ['Exercise improves sleep quality.', 'Sleep improves attention.', 'Adequate sleep supports memory.'];
+  const candidates = candidateClaims([sentences.join(' ')]);
+  const chosen = selectClaimsForSearch(candidates, 'How does sleep affect health?');
+  assert.equal(chosen.length, 3);
+  assert.deepEqual(new Set(chosen), new Set(sentences));
+  assert.deepEqual(candidates.map(c => c.order), [0, 1, 2]);
+});
+
 const waking = {
   question: 'Is waking up early good for my health?',
   blocks: [
@@ -86,9 +115,14 @@ test('waking-up answer: real claims kept, advice dropped', () => {
   assert.ok(claims.includes('Getting 7–9 hours of sleep matters much more than waking up extremely early.'));
   assert.ok(!claims.some(c => /I'd suggest|Here’s why|must get enough sleep/.test(c)));
   const chosen = selectClaimsForSearch(candidateClaims(waking.blocks, waking.parts), waking.question);
-  assert.ok(chosen.includes('Better mood: Morning sunlight helps regulate your sleep-wake cycle.'));
+  // Focus selection no longer promises every eligible claim is researched.
+  assert.ok(chosen.some(text=>candidatesForPart(text, waking)));
   assert.ok(chosen.includes('Getting 7–9 hours of sleep matters much more than waking up extremely early.'));
 });
+
+function candidatesForPart(text,fixture) {
+  return candidateClaims(fixture.blocks,fixture.parts).some(c=>c.text===text && c.part===1);
+}
 
 test('sleep answer: whole answer covered, study findings chosen, tips dropped', () => {
   const candidates = candidateClaims(sleep.blocks, sleep.parts);
@@ -143,3 +177,5 @@ test('filter preserves empirical research and normal health claims', () => {
   assert.ok(claims.some(c => c.startsWith('Healthy eating')));
   assert.ok(claims.some(c => c.startsWith('A controlled study')));
 });
+
+

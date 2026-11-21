@@ -1,3 +1,5 @@
+> Current release: 1.0.8 (19 November 2026). Historical decisions below record the original design; D33 supersedes D11's keyword-triggered causal override and D8's global AI label. Current shared selection, cache and evidence rules are documented in the root README.
+
 # Concept B (Verification Priority): decision log
 
 Every decision made while building Concept B goes here, with the reason, so nothing is lost.
@@ -174,3 +176,10 @@ A's shared claim extraction keeps "immune function and emotional regulation" as 
 
 - ~~Users should not need instructions~~ addressed by D16 and D23.
 - ~~Back control hard to find~~ addressed by D15. ~~Same totals as A~~ addressed by D17 (see Q6).
+
+
+
+**D33. Conservative priority and selective exact spans (2026-11-19).**
+An association word anywhere in an abstract is insufficient to infer study design or a cause-versus-association mismatch. Remove that automatic override; retain the importance × weakness score and contradiction/absolute-wording rules. An explicit per-card priority reason describes why to inspect the claim without declaring it false. Database check, Automatic rule and AI estimate signals distinguish provenance; running the model does not turn all rules into AI judgments. Quote-validation downgrades are automatic rules.
+
+Both concepts select at most three claims automatically when there are up to ten candidates. Longer answers retain an adaptive maximum of eight. Safe rhetorical-prefix trimming changes only the exact page span; cards, numbers, research and cache preserve the full original text. No meaning-bearing limitation is deleted to make a shorter highlight. Complex sentences may remain long. Details of searches/assessment counts are expandable, errors open automatically, and unselected candidates remain available for individual checks.
