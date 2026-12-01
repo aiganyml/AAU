@@ -145,3 +145,11 @@ Cache v6 intentionally discards prior saved source/evidence snapshots so the ani
 If the captured user question has no explicit population, research context now falls back to an explicit population in the complete current answer. The question still takes precedence; an explicit population in an individual claim is not overwritten. This covers missing user-message capture and generic follow-ups such as Answer broadly when the answer itself states adults. Without an explicit scope in either place, the system does not invent one. Unknown or mixed scopes remain a limitation.
 
 Analysis details now displays the version from the running extension manifest and the actual captured question, or a missing-question notice. These help distinguish an outdated installation/saved result from missing DOM context; the screenshots alone did not establish the installed build or the precise live cause. Childhood is now recognized as child-only population wording. Cache v7 requires a fresh analysis to remove prior source lists. Appearance, numbering, selection/depth and search/session optimizations are unchanged.
+
+
+
+## Evidence Map readability (1.0.14)
+
+Only Concept A presentation changes. Its panel now scrolls as one document, with larger claim/source text. Summary counts, legends, diagnostics, all retry/analyze/demo actions, and each source's authors, abstract, method, reason, quote and note remain accessible in labeled disclosure sections. Claim numbers, Show in answer, source links, errors and exact evidence badges remain available. Concept B files and shared extraction, selection, retrieval, ranking, AI assessment, storage and highlighting code are unchanged; saved results retain the same cache namespace.
+
+Install this build from the `concept-a-readable-panel` branch. Confirm 1.0.14 in Chrome and refresh the ChatGPT tab. Open More actions for a fresh analysis or retry; existing saved results do not require reanalysis for this presentation update. Source details & evidence opens the same metadata and excerpts previously shown inline.

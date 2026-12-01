@@ -1,0 +1,55 @@
+/* Evidence Map only: preserve content and actions, give the cards room to read. */
+.evidence-panel { display: block; overflow-y: auto; padding: 18px 18px 24px; scrollbar-width: thin; }
+.extension-brand { position: sticky; top: -18px; z-index: 4; background: #fff; padding-right: 125px; height: auto; min-height: 36px; font-size: 14px; }
+.extension-brand .panel-shield { flex: 0 0 30px; width: 30px; height: 30px; }
+.aau-back-to-options { position: fixed; top: 24px; right: 18px; padding: 2px 0 2px 8px; background: #fff; font-size: 12px; }
+.evidence-intro { padding: 18px 0 8px; gap: 8px; }
+.evidence-intro h1 { font-size: 24px; line-height: 1.25; font-weight: 600; }
+.evidence-intro > p { font-size: 12px; line-height: 1.5; }
+.panel-help, .analysis-details, .panel-tools { margin: 8px 0 12px; font-size: 12px; line-height: 1.5; color: #52637a; }
+summary { cursor: pointer; }
+summary:focus-visible { outline: 2px solid #3461c7; outline-offset: 3px; border-radius: 2px; }
+.panel-help > summary, .analysis-details > summary, .panel-tools > summary { padding: 4px 0; color: #2864cd; }
+.panel-help > .evidence-summary { margin: 10px 0; }
+.panel-help .how-text, .analysis-details p { font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.selection-summary { margin: 6px 0; font-size: 12px; color: #52637a; }
+.claims-heading { font-size: 13px; font-weight: 600; margin: 14px 0 10px; }
+.evidence-list { overflow: visible; gap: 14px; }
+.evidence-card { padding: 14px; scroll-margin-top: 60px; }
+.evidence-claim-row { grid-template-columns: 26px minmax(0, 1fr); gap: 10px; }
+.claim-number { width: 26px; height: 26px; font-size: 12px; }
+.evidence-claim-row strong { font-size: 11px; line-height: 16px; }
+.evidence-claim-row p { font-size: 14px; line-height: 1.55; margin-top: 4px; overflow-wrap: anywhere; }
+.evidence-card-footer { font-size: 12px; gap: 8px; }
+.source-status-badge { font-size: 11px; padding: 4px 8px; }
+.text-action.show-in-answer { font-size: 12px; margin-left: auto; }
+.claim-options { font-size: 12px; color: #617086; }
+.claim-options > small { display: block; margin: 6px 0; font-size: 11px; }
+.claim-options .find-sources-button { display: block; font-size: 12px; padding: 6px 0; text-align: left; }
+.source-preview { grid-template-columns: 16px minmax(0, 1fr); align-items: start; padding: 12px; gap: 8px; }
+.source-preview > span:nth-child(2) { gap: 7px; }
+.source-preview strong { font-size: 11px; line-height: 1.4; color: #617086; }
+.source-preview a, .source-title { font-size: 14px; line-height: 1.5; font-weight: 500; }
+.source-details { font-size: 12px; line-height: 1.5; color: #52637a; }
+.source-details > summary { padding: 3px 0; color: #2864cd; }
+.source-details small, .source-details small.assessment-result, .source-details .evaluation-explanation { display: block; font-size: 12px !important; line-height: 1.55; margin-top: 8px; }
+.source-details .evidence-quote { padding: 8px 10px; }
+.action-row { flex-direction: column; align-items: flex-start; gap: 10px; padding: 10px 0; }
+.action-row .evidence-back, .action-row .demo-link { font-size: 12px; line-height: 1.5; text-align: left; }
+.other-candidates { font-size: 12px; line-height: 1.5; }
+.other-candidates > summary { padding: 8px 0; }
+.other-candidates .evidence-card { margin-top: 12px; }
+.evidence-footer { position: static; margin-top: 14px; font-size: 11px; line-height: 1.5; }
+.evidence-message, .source-error { font-size: 12px; line-height: 1.5; }
+.citations-heading { font-size: 14px; }
+.citation-help, .citation-meta, .citation-record-link { font-size: 12px; line-height: 1.5; }
+.citation-card .citation-link, .citation-explanation, .citation-metadata strong { font-size: 13px; line-height: 1.5; }
+.citation-metadata small { font-size: 12px; line-height: 1.5; }
+@media (max-width: 360px) {
+  .evidence-panel { padding: 14px 12px 20px; }
+  .extension-brand { font-size: 12px; gap: 6px; padding-right: 112px; }
+  .aau-back-to-options { top: 20px; right: 12px; font-size: 11px; }
+  .evidence-card { padding: 12px; }
+  .source-preview { grid-template-columns: minmax(0, 1fr); }
+  .document-icon { display: none; }
+}
