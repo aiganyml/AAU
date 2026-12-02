@@ -126,7 +126,15 @@ export function candidateClaims(blocks, parts = [], max = 30) {
   (blocks || []).forEach((raw, i) => {
     let text = String(raw || '').replace(/\s+/g, ' ').trim();
     for (let k = 0; k < 2; k++) text = text.replace(TRAILING_CHIP, '$1').trim();
-    const sentences = text.split(/(?<=[.!?])\s+(?=[\p{Extended_Pictographic}\p{Lu}“"‘(])/u);
+    const sentences = text.split(/(?<=[.!?])\s+(?=[\p{Extended_Pictographic}\p{Lu}“"‘(])/u)
+      .reduce((items, sentence) => {
+        // A citation abbreviation before its year is not a sentence boundary.
+        // Merge before filtering, otherwise the short author fragment is lost.
+        if (items.length && /\bet\s+al\.$/i.test(items.at(-1)) && /^\(?\d{4}\)?\b/.test(sentence))
+          items[items.length - 1] += ' ' + sentence;
+        else items.push(sentence);
+        return items;
+      }, []);
     for (const sentence of sentences) {
       const claim = cleanClaim(sentence);
       if (!isCheckable(claim) || out.some(c => c.text === claim)) continue;
@@ -212,5 +220,6 @@ export function selectClaimsForSearch(candidates, question, limit = 8, minWorth 
   }
   return chosen.map(c => c.text);
 }
+
 
 

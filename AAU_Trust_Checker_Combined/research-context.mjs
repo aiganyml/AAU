@@ -7,8 +7,10 @@ export function withoutLabel(claim) {
     .replace(/^(?:for example|for instance|e\.g\.)[,\s]*/i,'');
   // Attribution is metadata, not the intervention to search. Preserve the
   // original displayed sentence in the calling app.
-  const attributed=text.match(/^(.{1,180}?)\b(?:found|shows?|reported|suggests?)\s+that\s+(.+)$/i);
-  if(attributed && /\b(?:research|study|studies|trial|trials|meta-analysis|meta-analyses)\b/i.test(attributed[1]))text=attributed[2];
+  const attributed=text.match(/^(.{1,180}?)\b(?:found|shows?|reported|suggests?|demonstrated|observed)\s+that\s+(.+)$/i);
+  if(attributed && (/\b(?:research|study|studies|trial|trials|meta-analysis|meta-analyses)\b/i.test(attributed[1])
+      || /\bet\s+al\.\s*\(?\d{4}\)?/i.test(attributed[1])
+      || /^[A-Z][\p{L}'’-]+(?:\s+[A-Z][\p{L}'’-]+){0,3}\s*\(\d{4}\)/u.test(attributed[1])))text=attributed[2];
   return text;
 }
 export function claimSubject(claim) {
@@ -50,7 +52,7 @@ export function conceptWords(text) {
     .match(/[a-z]{3,}/g) || [])]
     .map(w => w.replace(/ies$/, 'y').replace(/(?:ing|ed|s)$/, ''));
 }
-const SUBJECT_STOP = new Set('the a an regular regularly consistent adequate insufficient poor good enough more less most some all every each additional daily day per adults adult people person gram grams milligram milligrams consuming getting of dietary approximately about roughly intake consumption dose doses'.split(' '));
+const SUBJECT_STOP = new Set('the a an regular regularly consistent adequate insufficient poor good enough more less most some all every each additional average nightly hour hours daily day per adults adult people person gram grams milligram milligrams consuming getting of dietary approximately about roughly intake consumption dose doses'.split(' '));
 export function subjectTerms(claim) {
   return [...new Set((claimSubject(claim).toLowerCase().replace(/fibre/g,'fiber').match(/[a-z]{3,}/g)||[]).filter(w=>!SUBJECT_STOP.has(w)))];
 }
@@ -105,3 +107,4 @@ export function populationEstablished(claim,text,title=''){
   if(target==='human')return ADULT.test(text)||CHILD.test(text)||HUMAN.test(text);
   return true;
 }
+

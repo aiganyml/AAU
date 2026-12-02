@@ -26,7 +26,19 @@ export function claimOutcomes(claim) {
   if(!subject)return [];
   return outcomeWords(text.slice(subject.length));
 }
+// Explicit outcome families must match even if generic words such as
+// "duration" or "performance" overlap. This rejects sleep/weight papers for
+// sleep/GPA claims without treating absence of evidence as contradiction.
+const OUTCOME_FAMILIES = [
+  /\b(?:gpa|grade[- ]point average|academic (?:performance|achievement|outcomes?|success)|exam(?:ination)? (?:scores?|grades?|results)|grades?)\b/i,
+  /\b(?:memor(?:y|ies)|recall|hippocamp\w*|encoding|learning)\b/i,
+];
+export function outcomeFamilyMatches(claim,text) {
+  const research=withoutLabel(claim);
+  return OUTCOME_FAMILIES.every(family=>!family.test(research)||family.test(text));
+}
 export function outcomeMatches(claim,text) {
+  if(!outcomeFamilyMatches(claim,text))return false;
   const anchors=claimOutcomes(claim).map(w=>w==='insomnia'?'sleep':w);
   if(!anchors.length)return false;
   const words=new Set(outcomeWords(text).map(w=>w==='insomnia'?'sleep':w));
@@ -38,3 +50,4 @@ export function entireOutcomePresent(claim,quote) {
   const quotedNumbers=new Set(numbers(quote));
   return anchors.length>0 && anchors.every(w=>words.has(w)) && numbers(claim).every(n=>quotedNumbers.has(n));
 }
+

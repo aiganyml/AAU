@@ -66,7 +66,7 @@ test('support requires a real result about the entire contextual claim',()=>{
 test('A/B use the identical assessment function and versioned cache',()=>{
   assert.equal(assessA,assessB);
   assert.equal(keyA('https://chatgpt.com/c/test',first),keyB('https://chatgpt.com/c/test',first));
-  assert.match(keyA('https://chatgpt.com/c/test',first),/context-evidence-v7/);
+  assert.match(keyA('https://chatgpt.com/c/test',first),/context-evidence-v8/);
 });
 test('resume skips completed searches including completed empty results',()=>{
   const claims=[first,second,'Regular exercise increases sleep duration.'];
@@ -103,3 +103,4 @@ test('search timeout can be retried and does not save a fabricated empty result'
   const fetchImpl=async(_,options)=>new Promise((resolve,reject)=>options.signal.addEventListener('abort',()=>reject(new Error('aborted'))));
   await assert.rejects(searchScientificWorks(first,x=>x,{storage:null,fetchImpl,timeoutMs:5}),/timed out/);
 });
+
