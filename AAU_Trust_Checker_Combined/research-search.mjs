@@ -1,4 +1,4 @@
-import {claimOutcomes, outcomeMatches} from './evidence-outcomes.mjs';
+import {claimOutcomes, outcomeMatches, outcomeFamilyMatches} from './evidence-outcomes.mjs';
 import {openAlexHeaders} from './openalex-auth.mjs';
 import { subjectMatches, claimSubject, subjectTerms, populationCompatible } from './research-context.mjs';
 // Shared OpenAlex search for both evidence views.
@@ -43,6 +43,14 @@ export function researchQuery(claim) {
   if(words.length<2)return '';
   const subject=subjectTerms(claim);
   const outcomes=claimOutcomes(claim);
+  // Keep the measured academic outcome in the query rather than allowing
+  // attribution words or generic "duration" to consume its three slots.
+  const academic=/\b(?:gpa|grade[- ]point average|academic (?:performance|achievement|outcomes?|success)|exam(?:ination)? (?:scores?|grades?|results)|grades?)\b/i.test(claim);
+  if(academic){
+    const target=/\b(?:gpa|grade[- ]point average)\b/i.test(claim)?['gpa']:['academic','performance'];
+    const head=subject.length?subject.slice(-2):words.filter(w=>!['academic','performance','achievement','outcome','outcomes','gpa','grades'].includes(w)).slice(0,1);
+    return [...new Set([...head,...target])].slice(0,3).join(' ');
+  }
   if(subject.length && outcomes.length){
     const head=subject.slice(-2);
     return [...new Set([...head,...outcomes.map(w=>w==='insomnia'?'sleep':w)])].slice(0,3).join(' ');
@@ -68,6 +76,7 @@ export function rankTopicalMatches(claim, works, limit=3){
   const ranked=[];
   for(const work of works||[]){
     if(!work?.id||!work?.title)continue;
+    if(!outcomeFamilyMatches(claim,`${work.title} ${work.abstract||''}`))continue;
     if(!populationCompatible(claim,`${work.title} ${work.abstract||''}`,work.title))continue;
     const titleWords=wordsIn(work.title);
     const abstractWords=wordsIn(work.abstract||'');
@@ -141,4 +150,5 @@ export async function searchScientificWorks(claim,normalizeWork,{
   }
   return rankTopicalMatches(claim,await request,3);
 }
+
 

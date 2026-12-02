@@ -145,3 +145,20 @@ Cache v6 intentionally discards prior saved source/evidence snapshots so the ani
 If the captured user question has no explicit population, research context now falls back to an explicit population in the complete current answer. The question still takes precedence; an explicit population in an individual claim is not overwritten. This covers missing user-message capture and generic follow-ups such as Answer broadly when the answer itself states adults. Without an explicit scope in either place, the system does not invent one. Unknown or mixed scopes remain a limitation.
 
 Analysis details now displays the version from the running extension manifest and the actual captured question, or a missing-question notice. These help distinguish an outdated installation/saved result from missing DOM context; the screenshots alone did not establish the installed build or the precise live cause. Childhood is now recognized as child-only population wording. Cache v7 requires a fresh analysis to remove prior source lists. Appearance, numbering, selection/depth and search/session optimizations are unchanged.
+
+
+
+## Evidence Map readability (1.0.14)
+
+Only Concept A presentation changes. Its panel now scrolls as one document, with larger claim/source text. Summary counts, legends, diagnostics, all retry/analyze/demo actions, and each source's authors, abstract, method, reason, quote and note remain accessible in labeled disclosure sections. Claim numbers, Show in answer, source links, errors and exact evidence badges remain available. Concept B files and shared extraction, selection, retrieval, ranking, AI assessment, storage and highlighting code are unchanged; saved results retain the same cache namespace.
+
+Install this build from the `concept-a-readable-panel` branch. Confirm 1.0.14 in Chrome and refresh the ChatGPT tab. Open More actions for a fresh analysis or retry; existing saved results do not require reanalysis for this presentation update. Source details & evidence opens the same metadata and excerpts previously shown inline.
+
+
+## Attribution and academic-source fixes (1.0.15)
+
+The shared claim selector keeps et al. plus its citation year in one sentence. Displayed text, author names and original numeric findings are preserved; named dated research attribution is stripped only from retrieval context. Academic searches retain GPA/academic performance as an explicit query outcome. Retrieval requires academic claims to match an academic outcome, and memory claims to match a memory/learning outcome, rather than accepting generic overlap such as sleep duration. These conservative English lexical gates can miss relevant paraphrases and do not prove scientific relevance or truth.
+
+Concept B layout, priority computation and colors are unchanged. Both views use the shared corrected extraction/search. Cache v8 leaves older results stored but does not reuse them, so run Analyze once after installing 1.0.15 and refresh ChatGPT. Keep the existing private local OpenAlex key file in the extension folder. Then switch A/B using the saved new result without reanalyzing one condition.
+
+Regression fixtures reproduce the dated-author splitting, sleep/weight versus GPA mismatch, irrelevant clinical case and sleep/memory mismatch, while retaining a matching GPA source. Live OpenAlex/Nano behavior still needs a pilot on the unchanged saved ChatGPT answer; there is no guarantee of specific evidence colors.

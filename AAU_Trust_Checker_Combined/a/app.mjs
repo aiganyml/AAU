@@ -106,7 +106,8 @@ function render() {
   const demo=el('button','evidence-back demo-link',state.demo?'Back to real results':'Preview 3 colors (demo)');
   demo.type='button';demo.disabled=state.busy;
   demo.addEventListener('click',async()=>{state.demo=!state.demo;state.message=state.demo?'DEMO MODE: all three examples and evaluations are simulated, not scientific findings.':'';if(state.demo)await clearHighlights();else if(state.answer)await applyHighlights();render();});actions.append(demo);
-  body.append(actions);
+  const tools=el('details','panel-tools');tools.append(el('summary','','More actions'),actions);
+  if(state.demo)tools.open=true;
 
   const intro=el('div','evidence-intro');intro.append(el('h1','','Evidence Map'));
   intro.append(el('p','',state.demo?'Illustrative examples only — NOT real scientific verification.'
@@ -115,9 +116,10 @@ function render() {
   const claims=visibleClaims();
   const summary=el('div','evidence-summary');summary.setAttribute('aria-label','Claim evidence summary');
   for(const entry of evidenceSummary(claims.map(claimStatus)))summary.append(badge(`${entry.count} ${entry.label}`,entry.tone));
-  intro.append(summary);appendColorLegend(intro,el,badge,'a');body.append(intro);
+  const help=el('details','panel-help');help.append(el('summary','','Summary & color guide'),summary);
+  appendColorLegend(help,el,badge,'a');intro.append(help);body.append(intro);
   if(state.progress){const progress=el('p','evidence-message',state.progress);progress.setAttribute('role','status');body.append(progress);}
-  if(!state.demo && state.answer)body.append(el('p','selection-summary',`Selected ${state.autoClaims.length} of ${state.claims.length} candidate claims for automatic checking. Open a card to inspect evidence.`));
+  if(!state.demo && state.answer)body.append(el('p','selection-summary',`${state.autoClaims.length} selected claims · ${state.claims.length} candidates`));
   if(state.message || (!state.demo && state.answer)){
     const details=el('details','analysis-details');
     details.open=/limit reached|temporarily unavailable|could not|failed|error|timeout|no checkable|not found|incomplete check/i.test(state.message||'');
@@ -129,8 +131,9 @@ function render() {
     if(!state.demo && state.answer){const summary=assessmentProgressText(state.claims,sourceList,evaluation);if(summary)details.append(el('p','assessment-progress',summary));}
     body.append(details);
   }
-  body.append(el('h2','claims-heading',`Key claims and sources · ${claims.length} candidates  ⓘ`));
-  if(!state.demo&&state.answer&&state.highlighted?.count) body.append(el('p','claim-highlight-hint','Only selected claims are highlighted automatically. Other candidates remain available below; Show in answer reveals an individual claim.'));
+  body.append(tools);
+  body.append(el('h2','claims-heading','Claims and sources'));
+  if(!state.demo&&state.answer&&state.highlighted?.count) help.append(el('p','claim-highlight-hint','Only selected claims are highlighted automatically. Other candidates remain available below; Show in answer reveals an individual claim.'));
   const list=el('div','evidence-list');
   if(!visibleClaims().length) list.append(el('p','evidence-empty','No candidate claims detected; short or complex answers may be missed by this prototype.'));
   const other=el('details','other-candidates');
@@ -145,7 +148,8 @@ function render() {
   body.append(list);
   body.append(el('p','evidence-footer',state.demo
     ?'ⓘ DEMO ONLY: colors are illustrative. These are not real publications or verified findings.'
-    :'ⓘ Evidence colors describe preliminary assessments, not verified conclusions. Grey covers incomplete or unavailable evidence; read the claim’s exact status. A matching DOI does not prove support.'));
+    :'Preliminary evidence only. Check the original sources.'));
+  help.append(el('p','how-text','Evidence colors describe preliminary assessments, not verified conclusions. Grey covers incomplete or unavailable evidence; read the claim’s exact status. A matching DOI does not prove support.'));
   root.replaceChildren(panel);
 }
 function buildClaimCard(claim,index){
@@ -153,7 +157,8 @@ function buildClaimCard(claim,index){
   row.append(el('span','claim-number',numberBadge(claimNumber(visibleClaims(),state.autoClaims,claim))));
   const body=el('div');body.append(el('strong','','Claim to check'),el('p','',claim));row.append(body);card.append(row);
   const foot=el('div','evidence-card-footer'),line=el('div','claim-status-line');
-  const status=claimStatus(claim);line.append(badge(`Claim evidence: ${status.label}`,status.tone),el('small','',state.demo?'Simulated example':'Not independently verified'));
+  const status=claimStatus(claim);line.append(badge(`Claim evidence: ${status.label}`,status.tone));
+  const claimOptions=el('details','claim-options');claimOptions.append(el('summary','','Check options'),el('small','',state.demo?'Simulated example':'Not independently verified'));
   if(!state.demo&&state.answer){
     const show=el('button','text-action show-in-answer','Show in answer ↗');show.type='button';
     show.addEventListener('click',async()=>{
@@ -168,12 +173,12 @@ function buildClaimCard(claim,index){
   }
   foot.append(line);
   if(!state.demo){const retry=el('button','find-sources-button',state.busy?'Analyzing…':sourceList(claim)?'Re-analyze this claim':'Find & assess sources');
-    retry.type='button';retry.disabled=state.busy;retry.addEventListener('click',()=>findAndAssess(claim));foot.append(retry);}
+    retry.type='button';retry.disabled=state.busy;retry.addEventListener('click',()=>findAndAssess(claim));claimOptions.append(retry);}
   if(!state.demo && unassessedSources(sourceList(claim),source=>evaluation(claim,source)).length){
     const retryAI=el('button','find-sources-button','Retry AI assessment');retryAI.type='button';retryAI.disabled=state.busy;
-    retryAI.addEventListener('click',()=>retryAIOnly(claim));foot.append(retryAI);
+    retryAI.addEventListener('click',()=>retryAIOnly(claim));claimOptions.append(retryAI);
   }
-  card.append(foot);
+  foot.append(claimOptions);card.append(foot);
   if(state.errors[claim]){const p=el('p','source-error',state.errors[claim]);p.setAttribute('role','alert');card.append(p);}
   const sources=sourceList(claim);
   if(sources&&!sources.length)card.append(el('p','source-error','No relevant scholarly publications found. This does not prove the claim is false.'));
@@ -186,13 +191,14 @@ function buildSourceCard(claim,source,position){
   const evalResult=evaluation(claim,source),sd=statusDisplay(evalResult);body.append(badge(`Paper evidence: ${sd.label}`,sd.tone));
   if(source.url){const link=el('a','',source.title);link.href=source.url;link.target='_blank';link.rel='noopener noreferrer';body.append(link);}
   else body.append(el('span','source-title',source.title));
-  body.append(el('small','',`${source.authors||'Authors unavailable'} · ${source.venue} · ${source.year??'Year unknown'}`));
-  body.append(el('small','',source.abstract?`Abstract excerpt: ${source.abstract.slice(0,240)}${source.abstract.length>240?'…':''}`:'Abstract unavailable.'));
+  const details=el('details','source-details');details.append(el('summary','','Source details & evidence'));body.append(details);
+  details.append(el('small','',`${source.authors||'Authors unavailable'} · ${source.venue} · ${source.year??'Year unknown'}`));
+  details.append(el('small','',source.abstract?`Abstract excerpt: ${source.abstract.slice(0,240)}${source.abstract.length>240?'…':''}`:'Abstract unavailable.'));
   if(evalResult){
-    body.append(el('small','assessment-result',`Method: ${evalResult.method==='on-device-ai'?'Chrome on-device AI · preliminary':evalResult.method==='demo'?'SIMULATED DEMO':'Automatic topic match only'}`));
-    body.append(el('small','evaluation-explanation',evalResult.reason||'No explanation available.'));
-    if(evalResult.quote)body.append(el('small','evidence-quote',`Excerpt: “${evalResult.quote}”`));
-    if(evalResult.note)body.append(el('small','',evalResult.note));
+    details.append(el('small','assessment-result',`Method: ${evalResult.method==='on-device-ai'?'Chrome on-device AI · preliminary':evalResult.method==='demo'?'SIMULATED DEMO':'Automatic topic match only'}`));
+    details.append(el('small','evaluation-explanation',evalResult.reason||'No explanation available.'));
+    if(evalResult.quote)details.append(el('small','evidence-quote',`Excerpt: “${evalResult.quote}”`));
+    if(evalResult.note)details.append(el('small','',evalResult.note));
   }
   card.append(icon,body);return card;
 }
@@ -515,5 +521,6 @@ async function openSavedOrAnalyze(){
   }catch(error){state.message=error?.message||'Could not read ChatGPT. Try again.';render();}
 }
 void openSavedOrAnalyze();
+
 
 
