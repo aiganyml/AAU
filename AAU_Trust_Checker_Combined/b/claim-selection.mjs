@@ -37,7 +37,7 @@ const NOT_A_CLAIM = [
 export function cleanClaim(sentence) {
   let text = String(sentence || '').replace(/\s+/g, ' ').trim();
   for (let i = 0; i < 2; i++) {
-    text = text.replace(LEADING_EMOJI, '').replace(INTERJECTION, '').replace(LEADING_EMOJI, '').replace(LEAD_IN, '').trim();
+    text = text.replace(LEADING_EMOJI, '').replace(INTERJECTION, '').replace(LEADING_EMOJI, '').replace(LEAD_IN, '').replace(/^[—–-]+\s*/, '').trim();
   }
   // Emoji right after a list label: "🧠 Better focus:" -> "Better focus:"
   return text.replace(/^[\p{Extended_Pictographic}️‍]+\s*/u, '').trim();

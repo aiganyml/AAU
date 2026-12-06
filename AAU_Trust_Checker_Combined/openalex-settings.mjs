@@ -1,4 +1,5 @@
 import {readApiKey,saveApiKey,validateApiKey} from './openalex-auth.mjs';
+import {RERANK_KEY,rerankEnabled} from './research-search.mjs';
 const form=document.querySelector('#key-form'),input=document.querySelector('#api-key');
 const status=document.querySelector('#key-status'),save=document.querySelector('#save-key'),remove=document.querySelector('#remove-key');
 let busy=false;
@@ -23,3 +24,9 @@ remove.addEventListener('click',async()=>{
   finally{setBusy(false);}
 });
 void showStatus();
+const rerank=document.querySelector('#rerank'),rerankStatus=document.querySelector('#rerank-status');
+rerankEnabled().then(on=>{rerank.checked=on;}).catch(()=>{});
+rerank.addEventListener('change',async()=>{
+  try{await chrome.storage.local.set({[RERANK_KEY]:rerank.checked});rerankStatus.textContent=rerank.checked?'Rerank is on for new searches.':'Rerank is off for new searches.';}
+  catch{rerankStatus.textContent='Could not save this setting. Open this page from the installed extension.';}
+});

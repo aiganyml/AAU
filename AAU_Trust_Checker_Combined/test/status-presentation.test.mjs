@@ -1,3 +1,4 @@
+import {planSummary} from '../research-plan.mjs';
 import {claimNumber,numberBadge} from '../b/claim-selection.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -52,8 +53,8 @@ test('actual Evidence Map renderer displays an evidence summary, not priority co
   const section=code.slice(code.indexOf('function render()'),code.indexOf('function buildClaimCard('));
   const root=el('root'),state={answer:'answer',claims:['one','two'],autoClaims:['one'],demo:false,busy:false,message:'',progress:'',highlighted:null};
   const statuses=[{label:'Partially assessed',tone:'neutral'},{label:'Limited evidence',tone:'warning'}];
-  const render=new Function('root','state','el','badge','visibleClaims','claimStatus','evidenceSummary','appendColorLegend','pendingResearch','hashClaim','analyzeAnswer','buildClaimCard','buildCitationSection','assessmentProgressText','sourceList','evaluation','retryableClaims',section+'return render;');
-  render(root,state,el,badge,()=>state.claims,claim=>statuses[state.claims.indexOf(claim)],evidenceSummary,appendColorLegend,()=>[],()=>'',()=>{},()=>el('article'),()=>el('section'),()=>'',()=>[],()=>null,()=>[])();
+  const render=new Function('root','state','el','badge','visibleClaims','claimStatus','evidenceSummary','appendColorLegend','pendingResearch','hashClaim','analyzeAnswer','buildClaimCard','buildCitationSection','assessmentProgressText','sourceList','evaluation','retryableClaims','planSummary',section+'return render;');
+  render(root,state,el,badge,()=>state.claims,claim=>statuses[state.claims.indexOf(claim)],evidenceSummary,appendColorLegend,()=>[],()=>'',()=>{},()=>el('article'),()=>el('section'),()=>'',()=>[],()=>null,()=>[],planSummary)();
   assert.match(allText(root),/1 Limited \/ mixed evidence/);
   assert.match(allText(root),/1 Incomplete \/ unavailable evidence/);
   assert.doesNotMatch(allText(root),/check first|consider checking/i);

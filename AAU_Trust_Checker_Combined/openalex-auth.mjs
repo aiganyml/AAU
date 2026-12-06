@@ -22,12 +22,20 @@ async function readLocalKey() {
   catch{throw new Error('openalex-local.json must be valid JSON.');}
   return normalizeApiKey(data.apiKey);
 }
+let localKeyPromise=null;
 export async function readApiKey(storage=localStorageArea(),loadLocal=readLocalKey) {
-  const localKey=normalizeApiKey(await loadLocal());
-  if(localKey)return localKey;
-  if(!storage)return '';
-  const data=await storage.get(OPENALEX_KEY);
-  return normalizeApiKey(data?.[OPENALEX_KEY]);
+  // A key saved in settings wins over the optional bundled openalex-local.json,
+  // so "Remove saved key" and replacing a key always take effect.
+  if(storage){
+    const data=await storage.get(OPENALEX_KEY);
+    const saved=normalizeApiKey(data?.[OPENALEX_KEY]);
+    if(saved)return saved;
+  }
+  if(loadLocal===readLocalKey){
+    localKeyPromise??=loadLocal().then(normalizeApiKey).catch(()=>'');
+    return localKeyPromise;
+  }
+  try{return normalizeApiKey(await loadLocal());}catch{return '';}
 }
 export async function saveApiKey(value,storage=localStorageArea()) {
   if(!storage)throw new Error('Open settings from the installed Chrome extension.');

@@ -66,7 +66,7 @@ test('support requires a real result about the entire contextual claim',()=>{
 test('A/B use the identical assessment function and versioned cache',()=>{
   assert.equal(assessA,assessB);
   assert.equal(keyA('https://chatgpt.com/c/test',first),keyB('https://chatgpt.com/c/test',first));
-  assert.match(keyA('https://chatgpt.com/c/test',first),/context-evidence-v8/);
+  assert.match(keyA('https://chatgpt.com/c/test',first),/ai-plan-rerank-v9/);
 });
 test('resume skips completed searches including completed empty results',()=>{
   const claims=[first,second,'Regular exercise increases sleep duration.'];
@@ -76,11 +76,11 @@ test('resume skips completed searches including completed empty results',()=>{
 test('expired cooldown allows continuation without replaying successful queries',async()=>{
   const values={};let time=0,calls=0;
   const storage={get:async key=>({[key]:values[key]}),set:async next=>Object.assign(values,next)};
-  const fetchImpl=async()=>{calls++;return calls===1?{status:429,headers:{get:()=> '2'}}:{status:200,ok:true,json:async()=>({results:[]})};};
+  const fetchImpl=async()=>{calls++;return calls===1?{status:429,headers:{get:()=> '30'}}:{status:200,ok:true,json:async()=>({results:[]})};};
   const options={storage,fetchImpl,now:()=>time};
   await assert.rejects(searchScientificWorks(first,x=>x,options),{code:'OPENALEX_RATE_LIMIT'});
   await assert.rejects(searchScientificWorks(first,x=>x,options),{code:'OPENALEX_RATE_LIMIT'});
-  assert.equal(calls,1);time=2001;
+  assert.equal(calls,1);time=30001;
   assert.deepEqual(await searchScientificWorks(first,x=>x,options),[]);assert.equal(calls,2);
 });
 test('AI failure falls back to grey rather than inventing support',async()=>{

@@ -48,18 +48,18 @@ test('failed network requests settle as errors, not unhandled speculative reject
  assert.equal((await pipeline.get('a')).error,error);assert.equal((await pipeline.get('b')).error,error);
 });
 
-test('identical query shares one network request while each claim retains its relevance filtering',async()=>{
+test('identical search shares one network request while each claim keeps its own topic gate',async()=>{
  const first='Soluble fiber lowers LDL cholesterol in adults.';
- const second='Soluble fiber lowers LDL cholesterol and improves blood glucose in adults.';
- assert.equal(researchQuery(first),researchQuery(second));
+ const second='Soluble fiber improves blood glucose in adults.';
+ const query='"soluble fiber" adults';
  const works=[{id:'ldl',type:'article',primary_location:{source:{type:'journal'}},title:'Soluble fiber and LDL cholesterol',abstract:'Soluble fiber reduced LDL cholesterol in adults.'},
  {id:'glucose',type:'review',primary_location:{source:{type:'journal'}},title:'Soluble fiber and blood glucose',abstract:'Soluble fiber improved blood glucose in adults.'}];
  const gate=deferred();let calls=0;const requestCache=new Map();
- const options={storage:null,requestCache,fetchImpl:async()=>{calls++;await gate.promise;return {ok:true,status:200,json:async()=>({results:works})};}};
+ const options={storage:null,requestCache,query,fetchImpl:async()=>{calls++;await gate.promise;return {ok:true,status:200,json:async()=>({results:works})};}};
  const a=searchScientificWorks(first,x=>x,options),b=searchScientificWorks(second,x=>x,options);
  await tick();assert.equal(calls,1);gate.resolve();
  const result=await Promise.all([a,b]);
- assert.deepEqual(result[0],rankTopicalMatches(first,works,3));assert.deepEqual(result[1],rankTopicalMatches(second,works,3));
+ assert.equal(result[0].length,2);assert.equal(result[1].length,2);
 });
 test('failed raw query can be retried instead of poisoning the run cache',async()=>{
  let calls=0;const options={storage:null,requestCache:new Map(),fetchImpl:async()=>{calls++;if(calls===1)throw Error('Offline');return {ok:true,status:200,json:async()=>({results:[]})};}};

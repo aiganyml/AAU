@@ -25,11 +25,16 @@ export function claimSubject(claim) {
 export function researchClaim(claim, claims, question='', answer='') {
   let text = withoutLabel(claim);
   if (DEPENDENT.test(text)) {
+    // "This shows that X" carries a full claim X; check X itself.
+    const reported=text.match(/^(?:this|that|it)\s+(?:shows|suggests|means|indicates|demonstrates)\s+that\s+(.+)$/i);
+    if(reported && !DEPENDENT.test(reported[1]))return researchClaim(reported[1],claims,question,answer);
+    // "This is why…", "That is because…" refer to a whole idea, not one subject.
+    if (/^(?:this|that|these|those|it)\s+(?:is|was)\s+(?:why|how|because)\b/i.test(text)) return null;
     const index = claims.indexOf(claim);
     if (index <= 0) return null;
     // Resolve the referent before attaching question population context.
     const previous = researchClaim(claims[index - 1], claims.slice(0, index));
-    const subject = previous && claimSubject(previous);
+    const subject = previous && claimSubject(previous).replace(/\s+(?:also|really|actually|even|still|often|usually|generally)$/i,'');
     if(!subject)return null;
     text=text.replace(DEPENDENT,subject);
   }

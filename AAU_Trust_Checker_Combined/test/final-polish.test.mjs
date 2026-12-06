@@ -1,3 +1,4 @@
+import {planSummary} from '../research-plan.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -120,8 +121,8 @@ test('Evidence Map folds unselected candidates but keeps their original card num
   const state={answer:'answer',claims,autoClaims:selected,demo:false,busy:false,message:'Saved results.',progress:'',highlighted:null,cache:{}};
   const code=readFileSync(new URL('../a/app.mjs',import.meta.url),'utf8');
   const section=code.slice(code.indexOf('function render()'),code.indexOf('function buildClaimCard('));
-  const render=new Function('root','state','el','badge','visibleClaims','claimStatus','evidenceSummary','appendColorLegend','pendingResearch','hashClaim','analyzeAnswer','buildClaimCard','buildCitationSection','assessmentProgressText','sourceList','evaluation','retryableClaims',section+'return render;');
-  render(root,state,el,()=>el('span'),()=>claims,()=>({tone:'neutral'}),()=>[],()=>{},()=>[],()=>'',()=>{},(c,i)=>{const card=el('article');card.id=`claim-${i+1}`;return card;},()=>el('section'),()=>'',c=>selected.includes(c)?[]:undefined,()=>null,()=>[])();
+  const render=new Function('root','state','el','badge','visibleClaims','claimStatus','evidenceSummary','appendColorLegend','pendingResearch','hashClaim','analyzeAnswer','buildClaimCard','buildCitationSection','assessmentProgressText','sourceList','evaluation','retryableClaims','planSummary',section+'return render;');
+  render(root,state,el,()=>el('span'),()=>claims,()=>({tone:'neutral'}),()=>[],()=>{},()=>[],()=>'',()=>{},(c,i)=>{const card=el('article');card.id=`claim-${i+1}`;return card;},()=>el('section'),()=>'',c=>selected.includes(c)?[]:undefined,()=>null,()=>[],planSummary)();
   const nodes=n=>[n,...n.children.flatMap(nodes)];
   const list=nodes(root).find(n=>n.cls==='evidence-list');
   assert.deepEqual(list.children.filter(n=>n.tag==='article').map(n=>n.id),['claim-2','claim-4','claim-6']);

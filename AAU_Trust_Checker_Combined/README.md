@@ -5,11 +5,11 @@ One Chrome extension with two interfaces for the HCI comparison:
 - **Concept A — Evidence Map:** numbered claims, candidate research papers, and preliminary evidence labels.
 - **Concept B — Verification Priority:** the *same* claims and research records, presented by checking priority.
 
-Both use the same claim extraction, OpenAlex title-and-abstract retrieval, source assessments, DOI metadata checks and **shared per-answer Chrome storage**. Concept B's original red / yellow / green priority design is unchanged. Priority is a recommendation for *what to check first*, not evidence certainty.
+Both use the same claim extraction, the same research plan (below), OpenAlex retrieval, source assessments, DOI metadata checks and **shared per-answer Chrome storage**. Concept B's original red / yellow / green priority design is unchanged. Priority is a recommendation for *what to check first*, not evidence certainty.
 
 ## Install and use
 
-1. Download the `fix-shared-claim-sentences` branch ZIP, unzip it and open `chrome://extensions` in Chrome.
+1. Download the `nano-plan-rerank` branch ZIP, unzip it and open `chrome://extensions` in Chrome.
 2. Enable **Developer mode**, remove/disable any older versions, select **Load unpacked**, and choose the `AAU_Trust_Checker_Combined` folder.
 3. Reload the ChatGPT tab after installing or updating the extension.
 4. Open a completed answer on `chatgpt.com`; click the blue **Verify this answer** launcher (or the toolbar shield).
@@ -21,12 +21,26 @@ The shared claim filter skips setup instructions, grammar corrections, and statu
 
 Only the selected research sentences go to OpenAlex for retrieval. For a dependent sentence such as “It can help…”, a conservative subject resolver uses the preceding claim’s explicit subject. The original sentence and number remain unchanged on screen. Ambiguous subjects are left unchecked rather than guessed. A publication match or DOI metadata match **does not prove** the claim. Without on-device Chrome AI the publication evidence stays grey, marked not assessed. Concept B can still assign its independent checking priorities.
 
+## Research flow (v1.1)
+
+1. **Read** the latest ChatGPT answer and the user's question.
+2. **Filter** non-claims with rules (advice, lead-ins, setup text) and number the candidates.
+3. **Plan with on-device AI** (`ai-planner.mjs`, one Gemini Nano call per answer): choose up to **5** crucial claims by number (it cannot add or reword a claim) and write a short backup search for each. The plan is saved with the answer, so both views use it. Without Nano, on timeout or on unusable output, the rule-based selection is used.
+4. **Search OpenAlex** (`research-search.mjs`): the cleaned claim sentence with `rerank=true`, OpenAlex order kept, then a light gate (population, at least two search concepts in title/abstract, scholarly type, no duplicates). If fewer than two papers remain, the AI's backup search runs once.
+5. **Assess** each abstract with Nano (supports / limited / contradicts / irrelevant, exact quote required); irrelevant papers are removed. Without Nano, papers stay grey ("Topic match only").
+6. **Show** the same evidence in Evidence Map and Verification Priority.
+
+Rerank can be switched off on the OpenAlex settings page. Measured on 12 claims with blind grading (Dec 2026): relevant papers in the top 3 — claim without rerank 53%, claim + rerank 89%, AI search terms + rerank 83%, semantic search 81%. Rerank costs $0.002 per search instead of $0.001 and adds about 0.1 s. A free OpenAlex key gives $1/day.
+
+Tests: `node --test` (unit and module tests) and `node e2e/run.mjs` (loads the extension in Chromium with a saved ChatGPT page, mocked OpenAlex and a fake model; needs `npm i playwright`).
+
 ## Code map
 
 - `index.html`, `chooser.mjs`, `launcher.js`, `panel-open.mjs`, `background.js`: launcher, panel and concept selection.
 - `a/`: Evidence Map cards and claim highlighting.
 - `b/`: Verification Priority cards, priority colors, and shared claim selector (`b/claim-selection.mjs`).
-- `research-search.mjs`: shared OpenAlex search with topical filtering and persistent 429 cooldown.
+- `ai-planner.mjs`, `research-plan.mjs`: on-device AI claim selection and backup searches, saved per answer.
+- `research-search.mjs`: shared OpenAlex search (claim + rerank, light gate, AI backup search) and persistent 429 cooldown.
 - `a/logic.mjs`, `b/logic.mjs`: identical storage keys keyed to the conversation pathname **and full answer hash**. A/B read and write the same sources, evaluations and citation checks.
 - `clear-highlights.mjs`: cleans both sets of marks when visiting the concept chooser. Each view clears opposite marks while drawing its own. The chooser-only cleanup avoids a race when loading a view.
 

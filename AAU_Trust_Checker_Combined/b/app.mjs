@@ -6,10 +6,11 @@ import { assessSources, heuristicAssessment, localModelMode, statusDisplay, asse
 import { extractCitations, verifyCitationMetadata, citationLabel } from './citation-checker.mjs';
 import { searchScientificWorks, openAlexCooldown } from '../research-search.mjs';
 import { researchClaim } from '../research-context.mjs';
+import { choosePlan, savedPlan, rulePlan, planSummary } from '../research-plan.mjs';
 import { pendingResearch } from '../research-state.mjs';
 import { rankClaims, tierCounts, evidenceStatus, citationWarnings, importanceScore, TIERS } from './priority.mjs';
 import { pageHighlight, pageScrollTo, pageClear } from './highlighter.mjs';
-import { candidateClaims, selectClaimsForSearch, selectedHighlightItems, claimNumber, numberBadge } from './claim-selection.mjs';
+import { candidateClaims, selectedHighlightItems, claimNumber, numberBadge } from './claim-selection.mjs';
 
 const FEEDBACK_KEY = 'aau-trust-checker-b:label-feedback';
 
@@ -135,7 +136,7 @@ function render() {
     warn.append(el('p','','Papers were matched by keywords only, so the extension cannot tell whether a paper supports or contradicts a claim. Those papers are shown grey as “Topic match only”. Use a computer where Chrome’s built-in AI works for full results.'));
     body.append(warn);
   }
-  if(!state.demo && state.answer)body.append(el('p','selection-summary',`Selected ${state.autoClaims.length} of ${state.claims.length} candidate claims for automatic checking. Open a card to inspect evidence.`));
+  if(!state.demo && state.answer)body.append(el('p','selection-summary',`Selected ${state.autoClaims.length} of ${state.claims.length} candidate claims for automatic checking. ${planSummary(state.plan)} Open a card to inspect evidence.`));
   if(state.message || (!state.demo && state.answer)){
     const details=el('details','analysis-details');
     details.open=/limit reached|temporarily unavailable|could not|failed|error|timeout|no checkable|not found|incomplete check/i.test(state.message||'');
@@ -412,12 +413,14 @@ async function loadCache(key){
   return {
     sources:raw.sources&&typeof raw.sources==='object'&&!Array.isArray(raw.sources)?raw.sources:{},
     evaluations:raw.evaluations&&typeof raw.evaluations==='object'&&!Array.isArray(raw.evaluations)?raw.evaluations:{},
-    citationChecks:raw.citationChecks&&typeof raw.citationChecks==='object'&&!Array.isArray(raw.citationChecks)?raw.citationChecks:{}
+    citationChecks:raw.citationChecks&&typeof raw.citationChecks==='object'&&!Array.isArray(raw.citationChecks)?raw.citationChecks:{},
+    ...(raw.plan&&typeof raw.plan==='object'&&Array.isArray(raw.plan.claims)?{plan:raw.plan}:{})
   };
 }
 async function persistCache(){if(state.chatKey)await chrome.storage.local.set({[state.chatKey]:state.cache});}
-async function fetchOpenAlex(claim){
-  return searchScientificWorks(claim,normalizeWork,{requestCache:state.searchRequests});
+async function fetchOpenAlex(resolved,claim=resolved){
+  // The cleaned claim is searched first; on-device AI terms back up a thin result.
+  return searchScientificWorks(resolved,normalizeWork,{requestCache:state.searchRequests,original:claim,strict:state.aiMode!=='ai',fallbackQuery:state.cache?.plan?.searches?.[claim]||null});
 }
 async function analyzeOneClaim(claim,mode,chatKey,prepared){
   delete state.errors[claim];render();
@@ -426,7 +429,7 @@ async function analyzeOneClaim(claim,mode,chatKey,prepared){
     const resolved=researchClaim(claim,state.claims,state.question,state.answer);
     if(!resolved)throw new Error('The subject of this sentence is unclear. A preceding explicit claim is needed before it can be checked.');
     if(prepared?.error)throw prepared.error;
-    const sources=prepared?.sources ?? await fetchOpenAlex(resolved);
+    const sources=prepared?.sources ?? await fetchOpenAlex(resolved,claim);
     if(state.chatKey!==chatKey||!state.claims.includes(claim))return 'cancelled';
     const results=await assessSources(resolved,sources,mode,{sessions:state.aiSessions});
     if(state.chatKey!==chatKey||!state.claims.includes(claim))return 'cancelled';
@@ -495,15 +498,20 @@ async function analyzeAnswer(options={}){
     const candidates=candidateClaims(snapshot.blocks?.length?snapshot.blocks:[snapshot.answer],snapshot.parts,30);
     state.claims=candidates.map(c=>c.text);
     state.citationEntries=extractCitations(snapshot.answer,snapshot.links);
-    if(changed){state.cache=await loadCache(key);state.errors={};}
+    if(changed){state.cache=await loadCache(key);state.errors={};state.plan=null;state.autoClaims=[];}
     if(!state.claims.length && !state.citationEntries.length){state.message='No research-oriented claims or scientific citation identifiers detected. Setup instructions and interface-status messages were skipped.';return;}
     const support=state.claims.length ? await localModelMode() : {mode:'topic-only',reason:'Citation metadata lookup only.'};
     state.aiMode=support.mode;state.aiReason=support.reason;state.message=support.mode==='ai'?support.reason:'';
     // A shared focus set limits automatic research and page highlights.
-    // D30–D31: search the 8 most check-worthy, relevant claims, covering each part of the answer.
-    const work=candidates.length?selectClaimsForSearch(candidates,state.question,8)
+    // On-device AI picks up to five crucial claims and writes their searches
+    // in one call; the rule-based selection is the fallback (research-plan.mjs).
+    if(candidates.length&&support.mode==='ai'&&!savedPlan(state.cache,state.claims)){state.progress='Choosing the claims to check with on-device AI (about 10 s)…';render();}
+    state.plan=candidates.length?await choosePlan({candidates,question:state.question,mode:support.mode,cache:state.cache,hash:hashClaim,
+      checkable:text=>researchClaim(text,state.claims,state.question,state.answer)!==null}):null;
+    if(state.plan)await persistCache();
+    const work=state.plan?state.plan.claims
       :state.claims.map((claim,i)=>({claim,i,score:importanceScore(claim,state.question).score}))
-        .sort((a,b)=>b.score-a.score||a.i-b.i).slice(0,8).map(x=>x.claim);
+        .sort((a,b)=>b.score-a.score||a.i-b.i).slice(0,5).map(x=>x.claim);
     state.autoClaims=work;
     const tasks=resume?pendingResearch(work,state.cache,hashClaim):work;
     if(tasks.length&&support.mode==='ai'){
@@ -512,7 +520,7 @@ async function analyzeAnswer(options={}){
     preparedSearches=prefetchResearch(tasks,async claim=>{
       const resolved=researchClaim(claim,state.claims,state.question,state.answer);
       if(!resolved)throw new Error('The subject of this sentence is unclear. A preceding explicit claim is needed before it can be checked.');
-      return fetchOpenAlex(resolved);
+      return fetchOpenAlex(resolved,claim);
     });
     let completed=0, rateLimited=false;
     for(let i=0;i<tasks.length;i++){
@@ -565,7 +573,10 @@ async function openSavedOrAnalyze(){
     if(cooldown)setResearchCooldown(cooldown);
     if(state.busy||state.answer)return;
     Object.assign(state,{chatKey:key,answer:snapshot.answer,question:snapshot.question,answerKey:hashClaim(snapshot.answer),
-      autoClaims:selectClaimsForSearch(candidates,snapshot.question,8),claims,citationEntries:extractCitations(snapshot.answer,snapshot.links),cache,errors:{},aiMode:support.mode,aiReason:support.reason});
+      plan:savedPlan(cache,claims),claims,citationEntries:extractCitations(snapshot.answer,snapshot.links),cache,errors:{},aiMode:support.mode,aiReason:support.reason});
+    // No saved plan for this answer (older results): build it through the normal path.
+    if(!state.plan){if(!cooldown){await analyzeAnswer({resume:true});return;}state.plan=rulePlan(candidates,snapshot.question);}
+    state.autoClaims=state.plan.claims;
     const remaining=pendingResearch(state.autoClaims,state.cache,hashClaim).length;
     if(remaining && !cooldown){await analyzeAnswer({resume:true});return;}
     state.message=remaining

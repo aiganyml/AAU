@@ -151,7 +151,7 @@ function validModelItem(item) {
     && typeof item.quote==='string' && typeof item.reason==='string'
     && ['sameRelationship','entireClaim','explicitOpposition'].every(key=>typeof item[key]==='boolean');
 }
-export async function assessSources(claim,sources,modelMode,{timeoutMs=30000,sessions=null}={}) {
+export async function assessSources(claim,sources,modelMode,{timeoutMs=45000,sessions=null}={}) {
   const results=Object.fromEntries(sources.map(source=>[source.id,heuristicAssessment(claim,source)]));
   const mark=(source,state,attempts=0)=>{
     results[source.id]={...heuristicAssessment(claim,source),assessmentState:state,assessmentAttempts:attempts,
@@ -168,7 +168,7 @@ export async function assessSources(claim,sources,modelMode,{timeoutMs=30000,ses
   const deadline=Date.now()+Math.max(1,timeoutMs);
   async function request(batch){
     let session,timer,expired=false;
-    const limit=Math.min(12000,Math.max(1,deadline-Date.now()));
+    const limit=Math.min(25000,Math.max(1,deadline-Date.now()));
     try{
       const operation=(async()=>{
         session=await (sessions?sessions.acquire():LanguageModel.create(AI_OPTIONS));

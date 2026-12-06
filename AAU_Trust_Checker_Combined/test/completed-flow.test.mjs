@@ -1,3 +1,4 @@
+import {savedPlan,rulePlan} from '../research-plan.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -19,11 +20,12 @@ for(const view of ['a','b']){
  });
  for(const [label,complete,cooldown,expected] of [['partial saved run',false,0,1],['completed saved run',true,0,0],['rate-limited partial run',false,30,0]]){
   test(`${view}: opening ${label} resumes only when needed and permitted`,async()=>{
-   const cache={sources:Object.fromEntries((complete?claims:claims.slice(0,1)).map(c=>[hashClaim(c),[]])),evaluations:{},citationChecks:{}};
+   const cache={sources:Object.fromEntries((complete?claims:claims.slice(0,1)).map(c=>[hashClaim(c),[]])),evaluations:{},citationChecks:{},
+     plan:{...rulePlan(candidateClaims(claims,[0,0,0],30),snapshot.question),claims}};
    const state={busy:false,answer:null};let resumed=0,highlighted=0;
    const start=code.indexOf('async function openSavedOrAnalyze('),end=code.indexOf('\nvoid openSavedOrAnalyze()',start);
-   const factory=new Function('state','latestSnapshot','storageKeyForChat','loadCache','candidateClaims','analyzeAnswer','localModelMode','openAlexCooldown','setResearchCooldown','selectClaimsForSearch','selectCheckworthyClaims','hashClaim','extractCitations','pendingResearch','render','applyHighlights',code.slice(start,end)+'return openSavedOrAnalyze;');
-   await factory(state,async()=>snapshot,storageKeyForChat,async()=>cache,candidateClaims,async options=>{assert.equal(options.resume,true);resumed++;},async()=>({mode:'ai',reason:'Ready'}),async()=>cooldown,()=>{},selectClaimsForSearch,selectClaimsForSearch,hashClaim,()=>[],pendingResearch,()=>{},async()=>highlighted++)();
+   const factory=new Function('state','latestSnapshot','storageKeyForChat','loadCache','candidateClaims','analyzeAnswer','localModelMode','openAlexCooldown','setResearchCooldown','selectClaimsForSearch','selectCheckworthyClaims','hashClaim','extractCitations','pendingResearch','render','applyHighlights','savedPlan','rulePlan',code.slice(start,end)+'return openSavedOrAnalyze;');
+   await factory(state,async()=>snapshot,storageKeyForChat,async()=>cache,candidateClaims,async options=>{assert.equal(options.resume,true);resumed++;},async()=>({mode:'ai',reason:'Ready'}),async()=>cooldown,()=>{},selectClaimsForSearch,selectClaimsForSearch,hashClaim,()=>[],pendingResearch,()=>{},async()=>highlighted++,savedPlan,rulePlan)();
    assert.equal(resumed,expected);assert.equal(highlighted,expected?0:1);
    assert.deepEqual(cache.sources[hashClaim(claims[0])],[]);
    if(complete)assert.match(state.message,/completed saved searches/);

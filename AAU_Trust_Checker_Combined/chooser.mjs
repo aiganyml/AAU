@@ -1,4 +1,7 @@
 // Concept chooser: remembers which concept was opened last.
+import {warmModel} from './ai-planner.mjs';
+// Preload Chrome's on-device model while the user reads the two options.
+void warmModel();
 const LAST_KEY = 'aau-trust-checker:last-concept';
 const storage = typeof chrome !== 'undefined' ? chrome.storage?.local : null;
 

@@ -1,7 +1,7 @@
 // Run with node --test AAU_Trust_Checker_Combined/test/research-search.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { researchQuery, rankTopicalMatches, searchScientificWorks } from '../research-search.mjs';
+import { researchQuery, rankTopicalMatches, searchScientificWorks, rerankEnabled, scholarlyWork } from '../research-search.mjs';
 
 const claim='Getting enough sleep helps your body recover, supports your immune system, and helps you focus.';
 const related={id:'W1',type:'article',primary_location:{source:{type:'journal'}},title:'Sleep and the immune system',abstract:'Sleep and immune responses are related.'};
@@ -15,17 +15,38 @@ test('rejects unrelated disaster-recovery study even if OpenAlex returns it',()=
   const hits=rankTopicalMatches(claim,[disaster,oneTerm,related],3);
   assert.deepEqual(hits.map(h=>h.id),['W1']);
 });
-test('search is restricted to title/abstract and filters results conservatively',async()=>{
+test('rule search sends the cleaned claim with rerank and keeps OpenAlex order behind a light topic gate',async()=>{
   let requested='';
   const found=await searchScientificWorks(claim,x=>x,{
     fetchImpl:async url=>{
       requested=url;
-      return {ok:true,status:200,json:async()=>({results:[related,disaster,oneTerm]})};
+      return {ok:true,status:200,json:async()=>({results:[disaster,oneTerm,related]})};
     },
     storage:null
   });
-  assert.equal(new URL(requested).searchParams.get('search.title_and_abstract'),'sleep immune system');
+  const params=new URL(requested).searchParams;
+  assert.equal(params.get('search'),claim.replace(/\.$/,''));
+  assert.equal(params.get('rerank'),'true');
+  assert.equal(params.get('search.title_and_abstract'),null);
   assert.deepEqual(found.map(x=>x.id),['W1']);
+});
+test('an on-device AI search replaces the rule search, and rerank can be turned off',async()=>{
+  let requested='';
+  await searchScientificWorks(claim,x=>x,{query:'sleep "immune system"',rerank:false,storage:null,
+    fetchImpl:async url=>{requested=url;return {ok:true,status:200,json:async()=>({results:[]})};}});
+  const params=new URL(requested).searchParams;
+  assert.equal(params.get('search'),'sleep "immune system"');
+  assert.equal(params.get('rerank'),null);
+});
+test('stored setting turns rerank off for the whole extension',async()=>{
+  assert.equal(await rerankEnabled({get:async()=>({'aau-openalex:rerank':false})}),false);
+  assert.equal(await rerankEnabled({get:async()=>({})}),true);
+});
+test('conference papers are scholarly works; duplicate titles are shown once',async()=>{
+  assert.equal(scholarlyWork({type:'conference-paper',primary_location:{source:{type:'conference'}}}),true);
+  const dup=[{...related,id:'A'},{...related,id:'B'}];
+  const found=await searchScientificWorks(claim,x=>x,{storage:null,fetchImpl:async()=>({ok:true,status:200,json:async()=>({results:dup})})});
+  assert.deepEqual(found.map(x=>x.id),['A']);
 });
 test('rate limit stops follow-up API requests during cooldown',async()=>{
   let requests=0;
@@ -62,3 +83,21 @@ test('project UI description must not retrieve a vaguely matching book', async (
   assert.deepEqual(result,[]);
 });
 
+test('AI search terms run as a second search only when the claim search finds fewer than two papers',async()=>{
+  const urls=[];
+  const fetchImpl=async url=>{urls.push(new URL(url).searchParams.get('search'));
+    return {ok:true,status:200,json:async()=>({results:urls.length===1?[related]:[{...related,id:'W9',title:'Sleep loss weakens the immune system'}]})};};
+  const found=await searchScientificWorks(claim,x=>x,{storage:null,fetchImpl,fallbackQuery:'sleep "immune system"'});
+  assert.equal(urls.length,2);assert.equal(urls[1],'sleep "immune system"');
+  assert.deepEqual(found.map(x=>x.id),['W1','W9']);
+  const urls2=[];
+  await searchScientificWorks(claim,x=>x,{storage:null,fallbackQuery:'sleep "immune system"',
+    fetchImpl:async url=>{urls2.push(url);return {ok:true,status:200,json:async()=>({results:[related,{...related,id:'W8',title:'Sleep and immunity'}]})};}});
+  assert.equal(urls2.length,1);
+});
+test('population added from the question is used by the AI judge but not forced into the search',async()=>{
+  let q='';
+  await searchScientificWorks('Students with an early chronotype have higher GPAs in adults.',x=>x,{storage:null,original:'Students with an early chronotype have higher GPAs.',
+    fetchImpl:async url=>{q=new URL(url).searchParams.get('search');return {ok:true,status:200,json:async()=>({results:[]})};}});
+  assert.equal(q,'Students with an early chronotype have higher GPAs');
+});
