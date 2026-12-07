@@ -44,6 +44,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     ready.then(() => sendResponse(openWindowIds.has(sender.tab?.windowId)));
     return true;
   }
+  if (message?.type === 'aau-test?') {
+    // Developer test hook: on only when test-hook.local.json exists (git-ignored).
+    fetch(chrome.runtime.getURL('test-hook.local.json')).then(r => sendResponse(r.ok)).catch(() => sendResponse(false));
+    return true;
+  }
   if (message?.type !== 'aau-open-panel' || !sender.tab) return;
   // Open directly in the user's click handler to preserve user activation.
   chrome.sidePanel.open({ windowId: sender.tab.windowId }).catch(() => {});

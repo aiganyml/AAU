@@ -49,9 +49,10 @@ export function normalizeWork(work) {
     title: work.display_name || 'Untitled publication',
     authors: (work.authorships || []).slice(0, 3).map(item => item.author?.display_name).filter(Boolean).join(', '),
     year: work.publication_year ?? null,
+    cited: Number(work.cited_by_count) || 0,
     venue: work.primary_location?.source?.display_name || 'Unknown publication',
     url,
-    abstract: reconstructAbstract(work.abstract_inverted_index).slice(0, 1600)
+    abstract: reconstructAbstract(work.abstract_inverted_index).slice(0, 6000)
   };
 }
 export function hashClaim(text) {

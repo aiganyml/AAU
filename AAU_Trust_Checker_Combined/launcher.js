@@ -67,4 +67,22 @@
 
   document.documentElement.append(host);
   update();
+
+  // Developer test hook (dormant unless test-hook.local.json exists; see test-hook.mjs).
+  // Lets an automated test on this page drive the side panel and read its log.
+  chrome.runtime.sendMessage({ type: 'aau-test?' }).then(on => {
+    if (on !== true) return;
+    window.addEventListener('message', async event => {
+      const msg = event.data;
+      if (event.source !== window || !msg?.aauTest || msg.reply) return;
+      let result;
+      try {
+        if (msg.action === 'log') result = await chrome.storage.local.get(['aau-test:log', 'aau-test:snap', 'aau-test:events']);
+        else if (msg.action === 'clear-log') { await chrome.storage.local.remove(['aau-test:log', 'aau-test:events']); result = { ok: true }; }
+        else result = await chrome.runtime.sendMessage({ ...msg, type: 'aau-test' });
+      } catch (error) { result = { error: String(error?.message || error) }; }
+      window.postMessage({ aauTest: true, reply: true, id: msg.id, result }, '*');
+    });
+    document.documentElement.dataset.aauTest = 'on';
+  }).catch(() => {});
 })();

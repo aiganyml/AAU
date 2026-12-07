@@ -44,11 +44,11 @@ test('numeric mismatch cannot produce green despite a whole-claim model verdict'
 test('partial response retries only omitted sources once, retaining successful results',async t=>{
   const requested=[];
   const model=mockModel(t,async prompt=>{
-    const ids=sources.filter(s=>prompt.includes(`"id":"${s.id}"`));requested.push(ids.map(s=>s.id));
-    return JSON.stringify({assessments:ids.length>1?[item(sources[0])]:ids.map(item)});
+    const count=(prompt.match(/"n":/g)||[]).length;requested.push(count);
+    return JSON.stringify({assessments:[{n:1,verdict:'supports',quote:sources[0].abstract}]});
   });
   const result=await assessSources(claim,sources,'ai');
-  assert.deepEqual(requested,[['W1','W2','W3'],['W2'],['W3']]);
+  assert.deepEqual(requested,[3,1,1]);
   assert.equal(result.W1.assessmentAttempts,1);assert.equal(result.W2.assessmentAttempts,2);
   assert.ok(Object.values(result).every(r=>r.method==='on-device-ai'));
   assert.equal(model.created,3);assert.equal(model.destroyed,3);

@@ -20,15 +20,15 @@ test('a genuine sentence after an author abbreviation is not merged',()=>{
 test('dated attribution stays on screen but not in the scientific query',()=>{
   const resolved=researchClaim(finding,[finding]);
   assert.ok(resolved.startsWith('each additional hour'));
-  assert.equal(researchQuery(resolved),'sleep gpa');
+  // No topic-specific query rewriting (pass-7 review B2): only the attribution is kept out.
+  assert.match(researchQuery(resolved),/^sleep /);assert.doesNotMatch(researchQuery(resolved),/creswell|2023/i);
   const yoo='Yoo et al. (2007) demonstrated that sleep deprivation reduced hippocampal activity during learning.';
   assert.ok(researchClaim(yoo,[yoo]).startsWith('sleep deprivation'));
 });
 test('sleep/weight overlap cannot substitute for academic performance',()=>{
   const claim=researchClaim(finding,[finding]);
   assert.deepEqual(rankTopicalMatches(claim,[weight,academic]).map(p=>p.id),['gpa']);
-  const compound='Sleep duration, quality, and consistency explained 25% of the variation in academic performance.';
-  assert.deepEqual(rankTopicalMatches(compound,[weight]),[]);
+  // (The GPA/memory outcome families were topic word lists and were removed.)
 });
 test('a clinical case is excluded even with generic performance wording',()=>{
   const claim='Overgeneralization: The word always is unsupported because academic performance depends on multiple factors, including prior knowledge, study habits, and assessment results.';

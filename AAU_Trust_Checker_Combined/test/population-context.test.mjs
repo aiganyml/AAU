@@ -9,7 +9,7 @@ import {storageKeyForChat,hashClaim,assessmentKey} from '../a/logic.mjs';
 const question='How does dietary fiber affect LDL cholesterol in adults?';
 const claim='Research from randomized controlled trials and meta-analyses shows that regularly consuming soluble fiber produces modest but meaningful reductions in LDL cholesterol, with greater benefits often seen at higher intakes.';
 const animal={id:'guinea',type:'article',primary_location:{source:{type:'journal'}},title:'Gender differences in response to dietary soluble fiber in guinea pigs: effects of pectin, guar gum, and psyllium.',abstract:'Dietary soluble fiber significantly lowers plasma LDL cholesterol concentrations in humans and animals. In male guinea pigs, alterations in hepatic cholesterol metabolism were associated with dietary fiber intake.'};
-const human={id:'human',type:'article',primary_location:{source:{type:'journal'}},title:'Soluble fiber and LDL cholesterol in adults: a randomized controlled trial',abstract:'We enrolled 120 adults and randomized participants to soluble fiber or control. Soluble fiber reduced LDL cholesterol in adults.'};
+const human={id:'human',type:'article',primary_location:{source:{type:'journal'}},title:'Soluble fiber and LDL cholesterol in adults: a randomized controlled trial',abstract:'We enrolled 120 adults and randomized participants to soluble fiber or control. Soluble fiber reduced LDL cholesterol in adults. Further details appear in the article body that accompanies this record online, together with the tables and figures prepared by the authors for every reader.'};
 const item=source=>({status:'supports',sameRelationship:true,entireClaim:true,explicitOpposition:false,quote:source.abstract,reason:'Same outcome.'});
 
 test('question population reaches a claim without changing its display identity or query topic',()=>{
@@ -54,7 +54,7 @@ test('human questions reject laboratory-only sources; unknown scope is not fabri
 test('population words do not replace the outcome in evidence validation',()=>{
  const base='Soluble fiber reduces LDL cholesterol.';
  const resolved=researchClaim(base,[],'How does fiber affect cholesterol in humans?');
- const paper={...human,abstract:'Soluble fiber reduces LDL cholesterol in adults.'};
+ const paper={...human,abstract:'Soluble fiber reduces LDL cholesterol in adults. Further details appear in the article body that accompanies this record online, together with the tables and figures prepared by the authors for every reader.'};
  assert.equal(validateAssessment(resolved,paper,item(paper)).status,'found');
 });
 test('actual search excludes the animal paper before AI assessment and retains the human trial',async()=>{
@@ -73,14 +73,14 @@ for(const view of ['a','b'])test(`${view}: main assessment passes the question p
  assert.deepEqual(state.claims,[claim]);assert.deepEqual(state.cache.sources[hashClaim(claim)].map(s=>s.id),['human']);
 });
 test('new population rules invalidate older saved source lists',()=>{
- assert.match(storageKeyForChat('https://chatgpt.com/c/test','answer'),/ai-plan-rerank-v9/);
+ assert.match(storageKeyForChat('https://chatgpt.com/c/test','answer'),/ai-plan-rerank-v21/);
 });
 
 test('unknown population cannot become green or red for an adult question',()=>{
  const resolved=researchClaim('Soluble fiber reduces LDL cholesterol.',[],question);
- const unknown={id:'unknown',title:'Soluble fiber and LDL cholesterol',abstract:'Soluble fiber reduces LDL cholesterol compared with control.'};
+ const unknown={id:'unknown',title:'Soluble fiber and LDL cholesterol',abstract:'Soluble fiber reduces LDL cholesterol compared with control. Further details appear in the article body that accompanies this record online, together with the tables and figures prepared by the authors for every reader.'};
  assert.equal(validateAssessment(resolved,unknown,item(unknown)).status,'limited');
- const opposite={...unknown,abstract:'Soluble fiber increases LDL cholesterol compared with control.'};
+ const opposite={...unknown,abstract:'Soluble fiber increases LDL cholesterol compared with control. Further details appear in the article body that accompanies this record online, together with the tables and figures prepared by the authors for every reader.'};
  assert.equal(validateAssessment(resolved,opposite,{...item(opposite),status:'contradicts',explicitOpposition:true}).status,'limited');
 });
 
@@ -97,7 +97,7 @@ test('explicit question population takes precedence over discussion of other gro
  assert.match(resolved,/in adults\.$/);
 });
 test('a childhood-titled study cannot use adult background to pass the age-group gate',()=>{
- const childhood={id:'child',title:'Soluble fiber enhances the hypocholesterolemic effect of the step I diet in childhood.',abstract:'Psyllium lowers LDL cholesterol in studies of adults. A small number of studies in children have tested soluble fiber.'};
+ const childhood={id:'child',title:'Soluble fiber enhances the hypocholesterolemic effect of the step I diet in childhood.',abstract:'Psyllium lowers LDL cholesterol in studies of adults. A small number of studies in children have tested soluble fiber. Further details appear in the article body that accompanies this record online, together with the tables and figures prepared by the authors for every reader.'};
  const resolved=researchClaim(claim,[claim],question);
  assert.deepEqual(rankTopicalMatches(resolved,[childhood]),[]);
  assert.equal(validateAssessment(resolved,childhood,item(childhood)).status,'irrelevant');

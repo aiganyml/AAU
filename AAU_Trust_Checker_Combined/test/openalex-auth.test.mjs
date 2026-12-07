@@ -16,7 +16,7 @@ test('key stays in separate local settings and is sent in a header only',async()
   const storage=store();await saveApiKey('  '+key+'  ',storage);
   assert.equal(await readApiKey(storage),key);
   assert.deepEqual(await openAlexHeaders(storage),{Accept:'application/json',Authorization:`Bearer ${key}`});
-  assert.equal(storage.data['aau-openalex:cooldown-until'],0);
+  assert.equal(storage.data['aau-openalex:cooldown-until-v2'],0);
 });
 test('removing the key restores anonymous requests',async()=>{
   const storage=store({[OPENALEX_KEY]:key});await saveApiKey('',storage);
@@ -41,7 +41,7 @@ test('scientific search sends the configured key',async()=>{
   await searchScientificWorks('Aerobic exercise improves sleep quality.',x=>x,{
     storage:store({[OPENALEX_KEY]:key}),
     fetchImpl:async(url,options)=>{calls++;assert.ok(!url.includes(key));assert.equal(options.headers.Authorization,`Bearer ${key}`);return {ok:true,status:200,json:async()=>({results:[]})};}
-  });assert.equal(calls,1);
+  });assert.ok(calls>=1);
 });
 test('both concepts use the key for citation metadata as well',async t=>{
   const previous=globalThis.chrome;

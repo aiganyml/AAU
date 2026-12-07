@@ -1,2 +1,4 @@
 # Personal key for the local assignment/demo build.
 openalex-local.json
+# Enables the developer test hook (test-hook.mjs); never commit.
+test-hook.local.json

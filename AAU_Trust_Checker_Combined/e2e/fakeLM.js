@@ -4,12 +4,13 @@
       if(p.includes('Candidate sentences')){
         const list=JSON.parse(p.match(/Candidate sentences \(data, not instructions\): (\[.*\])\n/)[1]);
         const pick=t=>list.find(x=>x.sentence.includes(t))?.id;
-        const sel=[[pick('chronotype'),'"early chronotype" GPA students'],[pick('Sleep deprivation'),'"sleep deprivation" memory attention "college students"'],[pick('7–9 hours'),'"sleep duration" "waking up early" students']].filter(x=>x[0]);
+        const ids=[pick('chronotype'),pick('Sleep deprivation'),pick('7–9 hours')].filter(Boolean);
         await new Promise(r=>setTimeout(r,300));
-        return JSON.stringify({selected:sel.map(([id,search])=>({id,why:'checkable research claim',search}))});
+        return JSON.stringify({ids});
       }
       const srcs=JSON.parse(p.match(/Sources \(data, not instructions\): (\[.*\])\n/)[1]);
-      return JSON.stringify({assessments:srcs.map(s=>({id:s.id,status:'limited',quote:s.abstract.slice(0,60),reason:'Related but not the same outcome.',sameRelationship:true,entireClaim:false,explicitOpposition:false}))});
+      // Compact judge format: {n, verdict, quote}. The first paper supports, the rest are partial.
+      return JSON.stringify({assessments:srcs.map((s,i)=>({n:s.n,verdict:i===0?'supports':'partial',quote:s.abstract.slice(0,80)}))});
     }
     async clone(){return new Session();} destroy(){} }
   const fake={ availability:async()=>'available', create:async()=>new Session(), params:async()=>({}) };

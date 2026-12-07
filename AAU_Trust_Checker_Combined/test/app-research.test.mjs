@@ -1,4 +1,4 @@
-import {choosePlan,savedPlan,rulePlan} from '../research-plan.mjs';
+import {choosePlan,savedPlan,rulePlan,searchableClaim} from '../research-plan.mjs';
 import {prefetchResearch} from '../analysis-pipeline.mjs';
 // Exercise the actual A/B orchestration functions with controlled API/Chrome dependencies.
 import test from 'node:test';
@@ -38,8 +38,8 @@ for(const concept of ['a','b']){
     const end=code.indexOf('\n}\n',start)+3;
     const section=code.slice(start,end);
     const requested=[];
-    const factory=new Function('state','render','clearHighlights','latestSnapshot','storageKeyForChat','hashClaim','candidateClaims','extractCitations','loadCache','localModelMode','selectCheckworthyClaims','selectClaimsForSearch','pendingResearch','analyzeOneClaim','verifyCitationMetadata','persistCache','applyHighlights','prefetchResearch','createAssessmentSessions','researchClaim','fetchOpenAlex','choosePlan','savedPlan','rulePlan',section+'return analyzeAnswer;');
-    const analyze=factory(state,()=>{},async()=>{},async()=>snapshot,storageKeyForChat,hashClaim,candidateClaims,()=>[],async()=>cache,async()=>({mode:'ai',reason:'Ready.'}),selectClaimsForSearch,selectClaimsForSearch,pendingResearch,async claim=>{requested.push(claim);cache.sources[hashClaim(claim)]=[];return 'ok';},async()=>{},async()=>{},async()=>{},prefetchResearch,()=>({warm:async()=>{},close(){}}),researchClaim,async()=>[],choosePlan,savedPlan,rulePlan);
+    const factory=new Function('state','render','clearHighlights','latestSnapshot','storageKeyForChat','hashClaim','candidateClaims','extractCitations','loadCache','localModelMode','selectCheckworthyClaims','selectClaimsForSearch','pendingResearch','analyzeOneClaim','verifyCitationMetadata','persistCache','applyHighlights','prefetchResearch','createAssessmentSessions','researchClaim','fetchOpenAlex','choosePlan','savedPlan','rulePlan','searchableClaim',section+'return analyzeAnswer;');
+    const analyze=factory(state,()=>{},async()=>{},async()=>snapshot,storageKeyForChat,hashClaim,candidateClaims,()=>[],async()=>cache,async()=>({mode:'ai',reason:'Ready.'}),selectClaimsForSearch,selectClaimsForSearch,pendingResearch,async claim=>{requested.push(claim);cache.sources[hashClaim(claim)]=[];return 'ok';},async()=>{},async()=>{},async()=>{},prefetchResearch,()=>({warm:async()=>{},close(){}}),researchClaim,async()=>[],choosePlan,savedPlan,rulePlan,searchableClaim);
     await analyze({resume:true});
     assert.deepEqual(requested,[claims[2]]);
     assert.deepEqual(cache.sources[hashClaim(claims[0])],[{id:'saved1'}]);
@@ -51,8 +51,8 @@ for(const concept of ['a','b']){
     const start=code.indexOf('async function analyzeAnswer('),end=code.indexOf('\n}\n',start)+3;
     const section=code.slice(start,end);
     let calls=0;
-    const factory=new Function('state','render','clearHighlights','latestSnapshot','storageKeyForChat','hashClaim','candidateClaims','extractCitations','loadCache','localModelMode','selectCheckworthyClaims','selectClaimsForSearch','pendingResearch','analyzeOneClaim','verifyCitationMetadata','persistCache','applyHighlights','prefetchResearch','createAssessmentSessions','researchClaim','fetchOpenAlex','choosePlan','savedPlan','rulePlan',section+'return analyzeAnswer;');
-    const analyze=factory(state,()=>{},async()=>{},async()=>snapshot,storageKeyForChat,hashClaim,candidateClaims,()=>[],async()=>cache,async()=>({mode:'ai',reason:'Ready.'}),selectClaimsForSearch,selectClaimsForSearch,pendingResearch,async claim=>{calls++;if(calls===2)return 'rate_limited';cache.sources[hashClaim(claim)]=[];return 'ok';},async()=>{},async()=>{},async()=>{},prefetchResearch,()=>({warm:async()=>{},close(){}}),researchClaim,async()=>[],choosePlan,savedPlan,rulePlan);
+    const factory=new Function('state','render','clearHighlights','latestSnapshot','storageKeyForChat','hashClaim','candidateClaims','extractCitations','loadCache','localModelMode','selectCheckworthyClaims','selectClaimsForSearch','pendingResearch','analyzeOneClaim','verifyCitationMetadata','persistCache','applyHighlights','prefetchResearch','createAssessmentSessions','researchClaim','fetchOpenAlex','choosePlan','savedPlan','rulePlan','searchableClaim',section+'return analyzeAnswer;');
+    const analyze=factory(state,()=>{},async()=>{},async()=>snapshot,storageKeyForChat,hashClaim,candidateClaims,()=>[],async()=>cache,async()=>({mode:'ai',reason:'Ready.'}),selectClaimsForSearch,selectClaimsForSearch,pendingResearch,async claim=>{calls++;if(calls===2)return 'rate_limited';cache.sources[hashClaim(claim)]=[];return 'ok';},async()=>{},async()=>{},async()=>{},prefetchResearch,()=>({warm:async()=>{},close(){}}),researchClaim,async()=>[],choosePlan,savedPlan,rulePlan,searchableClaim);
     await analyze();
     assert.equal(calls,2);
     assert.equal(pendingResearch(state.autoClaims,cache,hashClaim).length,2);

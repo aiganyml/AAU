@@ -1,15 +1,15 @@
 // Report sections 3.1–3.2: A encodes evidence, B encodes checking priority.
 // The source/claim evidence rules stay shared; priority never means truth.
 export const EVIDENCE_COLORS = [
-  {tone:'success',label:'Source found',description:'Preliminary support. A whole claim is green only when all its listed papers were assessed as supporting it.'},
+  {tone:'success',label:'Source found',description:'Preliminary support: at least one listed paper has a quoted result that supports the claim, and none contradicts it. Read the quote; this is not verification.'},
   {tone:'warning',label:'Limited / mixed evidence',description:'The assessed evidence is incomplete or mixed; it does not establish the whole claim.'},
   {tone:'danger',label:'Possible contradiction',description:'An assessed source reports a potentially opposing finding about the claim.'},
-  {tone:'neutral',label:'Incomplete / unavailable evidence',description:'Read the exact status: not checked, keyword match only, partially assessed, or no sources found. Grey does not mean false.'},
+  {tone:'neutral',label:'Incomplete / unavailable evidence',description:'Read the exact status: not checked, keyword match only, partially assessed, no sources found, or related papers with no finding on this claim. Grey does not mean false.'},
 ];
 export const PRIORITY_COLORS = [
   {tone:'danger',label:'Check first',description:'Highest checking priority; this does not mean the claim is false.'},
   {tone:'warning',label:'Consider checking',description:'Worth further checking; this does not mean the claim has been supported.'},
-  {tone:'success',label:'Source found',description:'Lowest checking priority, available only when every listed paper was assessed as supporting the claim; not independently verified.'},
+  {tone:'success',label:'Source found',description:'Lowest checking priority: at least one listed paper has a quoted result supporting the claim and none contradicts it; not independently verified.'},
   {tone:'neutral',label:'Not checked yet',description:'The claim has not been searched yet; it has no evidence verdict.'},
 ];
 export function evidenceSummary(statuses) {

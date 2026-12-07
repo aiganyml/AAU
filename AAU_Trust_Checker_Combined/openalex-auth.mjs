@@ -1,6 +1,6 @@
 // Personal credentials are kept in this Chrome profile, never in shared code.
 export const OPENALEX_KEY = 'aau-openalex:api-key';
-const COOLDOWN_KEY = 'aau-openalex:cooldown-until';
+const COOLDOWN_KEY = 'aau-openalex:cooldown-until-v2';
 const localStorageArea = () => typeof chrome === 'undefined' ? null : chrome.storage?.local;
 
 export function normalizeApiKey(value) {

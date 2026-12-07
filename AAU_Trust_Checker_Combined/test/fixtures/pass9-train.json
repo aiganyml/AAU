@@ -1,0 +1,275 @@
+{
+ "exerciseMolecular": {
+  "label": "exercise",
+  "question": "Does regular exercise help reduce depression and anxiety?",
+  "claims": [
+   "regular exercise can significantly help reduce symptoms of depression and anxiety and improve overall mental well-being.",
+   "Improving mood: Releases endorphins and supports brain chemicals involved in mood regulation.",
+   "Reducing stress: Helps regulate the body's stress response.",
+   "Reducing loneliness: Group exercise can encourage social interaction.",
+   "Even 20–30 minutes of moderate exercise most days can make a difference."
+  ],
+  "claim": "regular exercise can significantly help reduce symptoms of depression and anxiety and improve overall mental well-being.",
+  "title": "Exercise for Mental Well-Being: Exploring Neurobiological Advances and Intervention Effects in Depression",
+  "year": 2023,
+  "abstract": "Depression is a common mental disorder in which patients often experience feelings of sadness, fatigue, loss of interest, and pleasure. Exercise is a widely used intervention for managing depression, but the specific molecular mechanisms underlying its antidepressant effect are unclear. In this narrative review, we aim to synthesize current knowledge on the molecular, neural, and physiological mechanisms through which exercise exerts its antidepressant effect and discuss the various exercise interventions used for managing depression. We conducted a narrative review of the literature on the topic of exercise and depression. Our review suggests that exercise impacts peripheral tryptophan metabolism, central inflammation, and brain-derived neurotrophic factors through the peroxisome proliferator-activated receptor γ activating factor 1α (PGC-1α) in skeletal muscles. The uncarboxylated osteocalcin facilitates \"bone-brain crosstalk\", and exercise corrects atypical expression of brain-gut peptides, modulates cytokine production and neurotransmitter release, and regulates inflammatory pathways and microRNA expression. Aerobic exercise is recommended at frequencies of 3 to 5 times per week with medium to high intensity. Here we highlight the significant potential of exercise therapy in managing depression, supported by the molecular, neural, and physiological mechanisms underlying its antidepressant effect. Understanding the molecular pathways and neural mechanisms involved in exercise's antidepressant effect opens new avenues for developing novel therapies for managing depression."
+ },
+ "dropoutEarly": {
+  "label": "dropout",
+  "question": "Does dropout prevent overfitting in neural networks?",
+  "claims": [
+   "dropout helps prevent overfitting in neural networks by acting as a regularization technique.",
+   "During training, dropout randomly deactivates a fraction of neurons, preventing the network from becoming overly dependent on specific neurons or features.",
+   "For example, a dropout rate of 0.5 randomly deactivates 50% of the neurons in a dropout-enabled layer during each training pass.",
+   "However, excessively high dropout rates can cause underfitting.",
+   "Dropout reduces the risk of overfitting but does not guarantee its prevention."
+  ],
+  "claim": "However, excessively high dropout rates can cause underfitting.",
+  "title": "Dropout Reduces Underfitting",
+  "year": 2023,
+  "abstract": "Introduced by Hinton et al. in 2012, dropout has stood the test of time as a regularizer for preventing overfitting in neural networks. In this study, we demonstrate that dropout can also mitigate underfitting when used at the start of training. During the early phase, we find dropout reduces the directional variance of gradients across mini-batches and helps align the mini-batch gradients with the entire dataset's gradient. This helps counteract the stochasticity of SGD and limit the influence of individual batches on model training. Our findings lead us to a solution for improving performance in underfitting models - early dropout: dropout is applied only during the initial phases of training, and turned off afterwards. Models equipped with early dropout achieve lower final training loss compared to their counterparts without dropout. Additionally, we explore a symmetric technique for regularizing overfitting models - late dropout, where dropout is not used in the early iterations and is only activated later in training. Experiments on ImageNet and various vision tasks demonstrate that our methods consistently improve generalization accuracy. Our results encourage more research on understanding regularization in deep learning and our methods can be useful tools for future neural network training, especially in the era of large data. Code is available at https://github.com/facebookresearch/dropout."
+ },
+ "dropoutTradeoff": {
+  "label": "dropout",
+  "question": "Does dropout prevent overfitting in neural networks?",
+  "claims": [
+   "dropout helps prevent overfitting in neural networks by acting as a regularization technique.",
+   "During training, dropout randomly deactivates a fraction of neurons, preventing the network from becoming overly dependent on specific neurons or features.",
+   "For example, a dropout rate of 0.5 randomly deactivates 50% of the neurons in a dropout-enabled layer during each training pass.",
+   "However, excessively high dropout rates can cause underfitting.",
+   "Dropout reduces the risk of overfitting but does not guarantee its prevention."
+  ],
+  "claim": "However, excessively high dropout rates can cause underfitting.",
+  "title": "Effects and results of dropout layer in reducing overfitting with convolutional Neural Networks (CNN)",
+  "year": 2024,
+  "abstract": "Convolutional Neural Networks (CNNs) have proved to be more precise for most computer vision tasks like image classification, object detection, and facial recognition. In the process, though, CNNs are susceptible to overfitting, particularly where the model complexity is high but the training data are few. Overfitting diminishes the generalizability potential of a model to new data, and deep learning consequently demands regularization techniques. One of the most powerful and widely used regularization methods is dropout, in which a random set of neurons is dropped at each training iteration. It prevents neurons from co-adapting too strongly to specific features in the training data, making the network more robust and generalizable. Here, we empirically validate the effect of the dropout layers used in the CNN model scenario. Particular interest to us is obtaining the dynamics of model training, generalization, and performance about changes in the dropout rate. Experimental and model comparisons are performed using standard image classification datasets under various dropout settings. In all our experiments, results indicate that models trained with dropout are achieved at the cost of reduced overfitting, enhanced validation accuracy, and better generalization over novel data. The findings highlight the need to apply dropout in CNN architecture, particularly when dealing with small datasets. Our contribution highlights the trade-off in choosing an optimal dropout rate since high or low rates can lead to underfitting or insufficient regularization. Lastly, the current study reiterates the application of dropout as a leading method for enhancing the performance and stability of deep learning models in computer vision applications."
+ },
+ "sugarWolraich1991": {
+  "label": "sugar",
+  "question": "Does sugar make kids hyperactive?",
+  "claims": [
+   "sugar does not directly make children hyperactive.",
+   "Although the idea of a “sugar rush” is widely believed, controlled scientific studies have generally found no significant effect of sugar consumption on children's behavior, attention, or activity levels.",
+   "A 1995 meta-analysis published in JAMA, covering 23 controlled studies, found no reliable evidence that sugar causes hyperactivity or affects children's cognitive performance."
+  ],
+  "claim": "sugar does not directly make children hyperactive.",
+  "title": "Effects of Sugar on Aggressive and Inattentive Behavior in Children With Attention Deficit Disorder With Hyperactivity and Normal Children",
+  "year": 1991,
+  "abstract": "Foods high in refined sugar are claimed to exacerbate hyperactivity and increase aggressive behavior. Controlled studies have failed to confirm any effect on hyperactivity and effects on inattention have been equivocal. Possible effect on aggressive behavior has received little study. This study assessed cognitive attention and aggressive behavior immediately following an acute ingestion of sugar compared with saccharin and aspartame-sweetened placebos in 17 subjects with attention deficit disorder with hyperactivity compared with 9 age-matched control subjects. The sugar and placebo challenges were given with a breakfast high in carbohydrate. Although the children with attention deficit disorder with hyperactivity were significantly more aggressive than the control subjects, there were no significant effects of sugar or either placebo on the aggressive behavior of either group. However, inattention, as measured by a continuous performance task, increased only in the attention deficit disorder with hyperactivity group following sugar, but not saccharin or aspartame. This result is of questionable clinical significance inasmuch as aggressive behavior was unchanged. The finding may be due to the combination of the sugar challenge with a high-carbohydrate breakfast. These findings should be replicated and any possible clinical significance should be documented before any dietary recommendations can be made."
+ },
+ "sugarADHDreview": {
+  "label": "sugar",
+  "question": "Does sugar make kids hyperactive?",
+  "claims": [
+   "sugar does not directly make children hyperactive.",
+   "Although the idea of a “sugar rush” is widely believed, controlled scientific studies have generally found no significant effect of sugar consumption on children's behavior, attention, or activity levels.",
+   "A 1995 meta-analysis published in JAMA, covering 23 controlled studies, found no reliable evidence that sugar causes hyperactivity or affects children's cognitive performance."
+  ],
+  "claim": "sugar does not directly make children hyperactive.",
+  "title": "Attention-Deficit/Hyperactivity Disorder: Is it time to Reappraise the Role of Sugar Consumption?",
+  "year": 2011,
+  "abstract": "Attention-deficit/hyperactivity disorder (ADHD) affects nearly 10% of children in the United States, and the prevalence of this disorder has increased steadily over the past decades. The cause of ADHD is unknown, although recent studies suggest that it may be associated with a disruption in dopamine signaling whereby dopamine D2 receptors are reduced in reward-related brain regions. This same pattern of reduced dopamine-mediated signaling is observed in various reward-deficiency syndromes associated with food or drug addiction, as well as in obesity. While genetic mechanisms are likely contributory to cases of ADHD, the marked frequency of the disorder suggests that other factors are involved in the etiology. In this article, we revisit the hypothesis that excessive sugar intake may have an underlying role in ADHD. We review preclinical and clinical data suggesting overlaps among ADHD, sugar and drug addiction, and obesity. Further, we present the hypothesis that the chronic effects of excessive sugar intake may lead to alterations in mesolimbic dopamine signaling, which could contribute to the symptoms associated with ADHD. We recommend further studies to investigate the possible relationship between chronic sugar intake and ADHD."
+ },
+ "vaccinesMMRreview2019": {
+  "label": "vaccines",
+  "question": "Do vaccines cause autism?",
+  "claims": [
+   "Extensive scientific research involving millions of children has found no causal relationship between vaccination and autism spectrum disorder (ASD).",
+   "2019 Danish study: Research involving over 650,000 children found no increased risk of autism following MMR vaccination, even among children already at higher risk of autism.",
+   "2025 WHO review: An analysis of 31 research studies reaffirmed that vaccines do not cause autism.",
+   "2026 US study: Research involving more than 2.5 million children found no increased autism risk associated with MMR vaccination."
+  ],
+  "claim": "2019 Danish study: Research involving over 650,000 children found no increased risk of autism following MMR vaccination, even among children already at higher risk of autism.",
+  "title": "The MMR Vaccine and Autism",
+  "year": 2019,
+  "abstract": "Autism is a developmental disability that can cause significant social, communication, and behavioral challenges. A report published in 1998, but subsequently retracted by the journal, suggested that measles, mumps, and rubella (MMR) vaccine causes autism. However, autism is a neurodevelopmental condition that has a strong genetic component with genesis before one year of age, when MMR vaccine is typically administered. Several epidemiologic studies have not found an association between MMR vaccination and autism, including a study that found that MMR vaccine was not associated with an increased risk of autism even among high-risk children whose older siblings had autism. Despite strong evidence of its safety, some parents are still hesitant to accept MMR vaccination of their children. Decreasing acceptance of MMR vaccination has led to outbreaks or resurgence of measles. Health-care providers have a vital role in maintaining confidence in vaccination and preventing suffering, disability, and death from measles and other vaccine-preventable diseases."
+ },
+ "vaccinesGeierC1": {
+  "label": "vaccines",
+  "question": "Do vaccines cause autism?",
+  "claims": [
+   "Extensive scientific research involving millions of children has found no causal relationship between vaccination and autism spectrum disorder (ASD).",
+   "2019 Danish study: Research involving over 650,000 children found no increased risk of autism following MMR vaccination, even among children already at higher risk of autism.",
+   "2025 WHO review: An analysis of 31 research studies reaffirmed that vaccines do not cause autism.",
+   "2026 US study: Research involving more than 2.5 million children found no increased autism risk associated with MMR vaccination."
+  ],
+  "claim": "Extensive scientific research involving millions of children has found no causal relationship between vaccination and autism spectrum disorder (ASD).",
+  "title": "A two-phase study evaluating the relationship between Thimerosal-containing vaccine administration and the risk for an autism spectrum disorder diagnosis in the United States",
+  "year": 2013,
+  "abstract": "BACKGROUND: Autism spectrum disorder (ASD) is defined by standardized criteria of qualitative impairments in social interaction, qualitative impairments in communication, and restricted and stereotyped patterns of behavior, interests, and activities. A significant number of children diagnosed with ASD suffer a loss of previously-acquired skills, which is suggestive of neurodegeneration or a type of progressive encephalopathy with an etiological pathogenic basis occurring after birth. To date, the etiology of ASD remains under debate, however, many studies suggest toxicity, especially from mercury (Hg), in individuals diagnosed with an ASD. The present study evaluated concerns about the toxic effects of organic-Hg exposure from Thimerosal (49.55% Hg by weight) in childhood vaccines by conducting a two-phased (hypothesis generating/hypothesis testing) study with documented exposure to varying levels of Thimerosal from vaccinations. METHODS: A hypothesis generating cohort study was undertaken to evaluate the relationship between exposure to organic-Hg from a Thimerosal-containing Diphtheria-Tetanus-acellular-Pertussis (DTaP) vaccine in comparison to a Thimerosal-free DTaP vaccine administered, from 1998 through 2000, for the risk of ASD as reported in the Vaccine Adverse Event Reporting System (VAERS) database (phase I). A hypothesis testing case-control study was undertaken to evaluate the relationship between organic-Hg exposure from Thimerosal-containing hepatitis B vaccines administered at specific intervals in the first six months of life among cases diagnosed with an ASD and controls born between 1991 through 1999 in the Vaccine Safety Datalink (VSD) database (phase II). RESULTS: In phase I, it was observed that there was a significantly increased risk ratio for the incidence of ASD reported following the Thimerosal-containing DTaP vaccine in comparison to the Thimerosal-free DTaP vaccine. In phase II, it was observed that cases diagnosed with an ASD were significantly more likely than controls to receive increased organic-Hg from Thimerosal-containing hepatitis B vaccine administered within the first, second, and sixth month of life. CONCLUSIONS: Routine childhood vaccination is an important public health tool to reduce the morbidity and mortality associated with infectious diseases, but the present study provides new epidemiological evidence supporting an association between increasing organic-Hg exposure from Thimerosal-containing childhood vaccines and the subsequent risk of an ASD diagnosis."
+ },
+ "vaccinesGeierC2": {
+  "label": "vaccines",
+  "question": "Do vaccines cause autism?",
+  "claims": [
+   "Extensive scientific research involving millions of children has found no causal relationship between vaccination and autism spectrum disorder (ASD).",
+   "2019 Danish study: Research involving over 650,000 children found no increased risk of autism following MMR vaccination, even among children already at higher risk of autism.",
+   "2025 WHO review: An analysis of 31 research studies reaffirmed that vaccines do not cause autism.",
+   "2026 US study: Research involving more than 2.5 million children found no increased autism risk associated with MMR vaccination."
+  ],
+  "claim": "2019 Danish study: Research involving over 650,000 children found no increased risk of autism following MMR vaccination, even among children already at higher risk of autism.",
+  "title": "A two-phase study evaluating the relationship between Thimerosal-containing vaccine administration and the risk for an autism spectrum disorder diagnosis in the United States",
+  "year": 2013,
+  "abstract": "BACKGROUND: Autism spectrum disorder (ASD) is defined by standardized criteria of qualitative impairments in social interaction, qualitative impairments in communication, and restricted and stereotyped patterns of behavior, interests, and activities. A significant number of children diagnosed with ASD suffer a loss of previously-acquired skills, which is suggestive of neurodegeneration or a type of progressive encephalopathy with an etiological pathogenic basis occurring after birth. To date, the etiology of ASD remains under debate, however, many studies suggest toxicity, especially from mercury (Hg), in individuals diagnosed with an ASD. The present study evaluated concerns about the toxic effects of organic-Hg exposure from Thimerosal (49.55% Hg by weight) in childhood vaccines by conducting a two-phased (hypothesis generating/hypothesis testing) study with documented exposure to varying levels of Thimerosal from vaccinations. METHODS: A hypothesis generating cohort study was undertaken to evaluate the relationship between exposure to organic-Hg from a Thimerosal-containing Diphtheria-Tetanus-acellular-Pertussis (DTaP) vaccine in comparison to a Thimerosal-free DTaP vaccine administered, from 1998 through 2000, for the risk of ASD as reported in the Vaccine Adverse Event Reporting System (VAERS) database (phase I). A hypothesis testing case-control study was undertaken to evaluate the relationship between organic-Hg exposure from Thimerosal-containing hepatitis B vaccines administered at specific intervals in the first six months of life among cases diagnosed with an ASD and controls born between 1991 through 1999 in the Vaccine Safety Datalink (VSD) database (phase II). RESULTS: In phase I, it was observed that there was a significantly increased risk ratio for the incidence of ASD reported following the Thimerosal-containing DTaP vaccine in comparison to the Thimerosal-free DTaP vaccine. In phase II, it was observed that cases diagnosed with an ASD were significantly more likely than controls to receive increased organic-Hg from Thimerosal-containing hepatitis B vaccine administered within the first, second, and sixth month of life. CONCLUSIONS: Routine childhood vaccination is an important public health tool to reduce the morbidity and mortality associated with infectious diseases, but the present study provides new epidemiological evidence supporting an association between increasing organic-Hg exposure from Thimerosal-containing childhood vaccines and the subsequent risk of an ASD diagnosis."
+ },
+ "vaccinesASDreview": {
+  "label": "vaccines",
+  "question": "Do vaccines cause autism?",
+  "claims": [
+   "Extensive scientific research involving millions of children has found no causal relationship between vaccination and autism spectrum disorder (ASD).",
+   "2019 Danish study: Research involving over 650,000 children found no increased risk of autism following MMR vaccination, even among children already at higher risk of autism.",
+   "2025 WHO review: An analysis of 31 research studies reaffirmed that vaccines do not cause autism.",
+   "2026 US study: Research involving more than 2.5 million children found no increased autism risk associated with MMR vaccination."
+  ],
+  "claim": "Extensive scientific research involving millions of children has found no causal relationship between vaccination and autism spectrum disorder (ASD).",
+  "title": "Does Vaccination Increase the Risk of Autism Spectrum Disorder?",
+  "year": 2022,
+  "abstract": "Autism spectrum disorder (ASD) is a developmental disorder that can cause significant social, communicative, and behavioral difficulties. With autism rates rising dramatically in recent years, researchers and concerned parents have theorized the causes of autism, and the subject has received much attention. Is the high rate of autism now due to increased diagnosis and reporting, changing autism definitions, or a rise in the number of people with ASD? People started to blame vaccines as a cause of the increased number of people with ASD. Vaccines and their connection to autism have been the subject of continuous debate. Some parents are concerned that vaccines, particularly the measles-mumps-rubella (MMR) vaccine and preservatives used in other childhood vaccines, may play a role in developing autism in their children. This systemic review explores the link between vaccination and autism in children. We conducted a literature search using PubMed and Google Scholar. We included papers written in the English language from 1998 to 2022, conducting human research that examines the relationship between vaccination and the development of autism using appropriate quality assessment tools. Two reviewers independently reviewed the content of the included studies. In total, 21 studies were deemed eligible."
+ },
+ "vitCcochraneC1": {
+  "label": "vitaminC",
+  "question": "Does vitamin C prevent the common cold?",
+  "claims": [
+   "Vitamin C does not reliably prevent the common cold in most people, but taking it regularly may slightly reduce the duration and severity of cold symptoms.",
+   "Prevention: Regular vitamin C supplementation does not significantly reduce the likelihood of catching a cold.",
+   "Severity: It may modestly reduce symptom severity.",
+   "After infection: Starting vitamin C after symptoms appear has no consistent proven benefit.",
+   "Regular handwashing, adequate sleep and balanced nutrition are better general preventive strategies."
+  ],
+  "claim": "Vitamin C does not reliably prevent the common cold in most people, but taking it regularly may slightly reduce the duration and severity of cold symptoms.",
+  "title": "Vitamin C for preventing and treating the common cold",
+  "year": 2013,
+  "abstract": "BACKGROUND: Vitamin C (ascorbic acid) for preventing and treating the common cold has been a subject of controversy for 70 years. OBJECTIVES: To find out whether vitamin C reduces the incidence, the duration or severity of the common cold when used either as a continuous regular supplementation every day or as a therapy at the onset of cold symptoms. SEARCH METHODS: We searched CENTRAL 2012, Issue 11, MEDLINE (1966 to November week 3, 2012), EMBASE (1990 to November 2012), CINAHL (January 2010 to November 2012), LILACS (January 2010 to November 2012) and Web of Science (January 2010 to November 2012). We also searched the U.S. National Institutes of Health trials register and WHO ICTRP on 29 November 2012. SELECTION CRITERIA: We excluded trials which used less than 0.2 g per day of vitamin C and trials without a placebo comparison. We restricted our review to placebo-controlled trials. DATA COLLECTION AND ANALYSIS: Two review authors independently extracted data. We assessed 'incidence' of colds during regular supplementation as the proportion of participants experiencing one or more colds during the study period. 'Duration' was the mean number of days of illness of cold episodes. MAIN RESULTS: Twenty-nine trial comparisons involving 11,306 participants contributed to the meta-analysis on the risk ratio (RR) of developing a cold whilst taking vitamin C regularly over the study period. In the general community trials involving 10,708 participants, the pooled RR was 0.97 (95% confidence interval (CI) 0.94 to 1.00). Five trials involving a total of 598 marathon runners, skiers and soldiers on subarctic exercises yielded a pooled RR of 0.48 (95% CI 0.35 to 0.64). Thirty-one comparisons examined the effect of regular vitamin C on common cold duration (9745 episodes). In adults the duration of colds was reduced by 8% (3% to 12%) and in children by 14% (7% to 21%). In children, 1 to 2 g/day vitamin C shortened colds by 18%. The severity of colds was also reduced by regular vitamin C administration. Seven comparisons examined the effect of therapeutic vitamin C (3249 episodes). No consistent effect of vitamin C was seen on the duration or severity of colds in the therapeutic trials. The majority of included trials were randomised, double-blind trials. The exclusion of trials that were either not randomised or not double-blind had no effect on the conclusions. AUTHORS' CONCLUSIONS: The failure of vitamin C supplementation to reduce the incidence of colds in the general population indicates that routine vitamin C supplementation is not justified, yet vitamin C may be useful for people exposed to brief periods of severe physical exercise. Regular supplementation trials have shown that vitamin C reduces the duration of colds, but this was not replicated in the few therapeutic trials that have been carried out. Nevertheless, given the consistent effect of vitamin C on the duration and severity of colds in the regular supplementation studies, and the low cost "
+ },
+ "vitCcochraneC2": {
+  "label": "vitaminC",
+  "question": "Does vitamin C prevent the common cold?",
+  "claims": [
+   "Vitamin C does not reliably prevent the common cold in most people, but taking it regularly may slightly reduce the duration and severity of cold symptoms.",
+   "Prevention: Regular vitamin C supplementation does not significantly reduce the likelihood of catching a cold.",
+   "Severity: It may modestly reduce symptom severity.",
+   "After infection: Starting vitamin C after symptoms appear has no consistent proven benefit.",
+   "Regular handwashing, adequate sleep and balanced nutrition are better general preventive strategies."
+  ],
+  "claim": "Prevention: Regular vitamin C supplementation does not significantly reduce the likelihood of catching a cold.",
+  "title": "Vitamin C for preventing and treating the common cold",
+  "year": 2013,
+  "abstract": "BACKGROUND: Vitamin C (ascorbic acid) for preventing and treating the common cold has been a subject of controversy for 70 years. OBJECTIVES: To find out whether vitamin C reduces the incidence, the duration or severity of the common cold when used either as a continuous regular supplementation every day or as a therapy at the onset of cold symptoms. SEARCH METHODS: We searched CENTRAL 2012, Issue 11, MEDLINE (1966 to November week 3, 2012), EMBASE (1990 to November 2012), CINAHL (January 2010 to November 2012), LILACS (January 2010 to November 2012) and Web of Science (January 2010 to November 2012). We also searched the U.S. National Institutes of Health trials register and WHO ICTRP on 29 November 2012. SELECTION CRITERIA: We excluded trials which used less than 0.2 g per day of vitamin C and trials without a placebo comparison. We restricted our review to placebo-controlled trials. DATA COLLECTION AND ANALYSIS: Two review authors independently extracted data. We assessed 'incidence' of colds during regular supplementation as the proportion of participants experiencing one or more colds during the study period. 'Duration' was the mean number of days of illness of cold episodes. MAIN RESULTS: Twenty-nine trial comparisons involving 11,306 participants contributed to the meta-analysis on the risk ratio (RR) of developing a cold whilst taking vitamin C regularly over the study period. In the general community trials involving 10,708 participants, the pooled RR was 0.97 (95% confidence interval (CI) 0.94 to 1.00). Five trials involving a total of 598 marathon runners, skiers and soldiers on subarctic exercises yielded a pooled RR of 0.48 (95% CI 0.35 to 0.64). Thirty-one comparisons examined the effect of regular vitamin C on common cold duration (9745 episodes). In adults the duration of colds was reduced by 8% (3% to 12%) and in children by 14% (7% to 21%). In children, 1 to 2 g/day vitamin C shortened colds by 18%. The severity of colds was also reduced by regular vitamin C administration. Seven comparisons examined the effect of therapeutic vitamin C (3249 episodes). No consistent effect of vitamin C was seen on the duration or severity of colds in the therapeutic trials. The majority of included trials were randomised, double-blind trials. The exclusion of trials that were either not randomised or not double-blind had no effect on the conclusions. AUTHORS' CONCLUSIONS: The failure of vitamin C supplementation to reduce the incidence of colds in the general population indicates that routine vitamin C supplementation is not justified, yet vitamin C may be useful for people exposed to brief periods of severe physical exercise. Regular supplementation trials have shown that vitamin C reduces the duration of colds, but this was not replicated in the few therapeutic trials that have been carried out. Nevertheless, given the consistent effect of vitamin C on the duration and severity of colds in the regular supplementation studies, and the low cost "
+ },
+ "vitCkorea": {
+  "label": "vitaminC",
+  "question": "Does vitamin C prevent the common cold?",
+  "claims": [
+   "Vitamin C does not reliably prevent the common cold in most people, but taking it regularly may slightly reduce the duration and severity of cold symptoms.",
+   "Prevention: Regular vitamin C supplementation does not significantly reduce the likelihood of catching a cold.",
+   "Severity: It may modestly reduce symptom severity.",
+   "After infection: Starting vitamin C after symptoms appear has no consistent proven benefit.",
+   "Regular handwashing, adequate sleep and balanced nutrition are better general preventive strategies."
+  ],
+  "claim": "Prevention: Regular vitamin C supplementation does not significantly reduce the likelihood of catching a cold.",
+  "title": "Vitamin C supplementation reduces the odds of developing a common cold in Republic of Korea Army recruits: randomised controlled trial",
+  "year": 2020,
+  "abstract": "INTRODUCTION: The Republic of Korea (ROK) military has a high incidence of respiratory diseases at training centres. Vitamin C has been reported to reduce the incidence of colds. For the purpose of preventing soldiers' respiratory diseases, this study aimed to investigate whether vitamin C intake can prevent common colds in the ROK Army soldiers. METHODS: This was a randomised, placebo-controlled, and double-blind trial of soldiers who enlisted in the Korea Army Training Centre for 30 days from 12 February to 13 March 2018. The study participants were divided into groups (vitamin C vs placebo). The military medical records were searched to determine whether the participants had a common cold. Multiple logistic regression analysis was performed to identify the association between vitamin C intake and diagnosis of common colds. In addition, subgroup analysis on the relationship between vitamin C intake and common cold according to smoking status, training camp and physical rank was conducted. RESULTS: A total of 1444 participants were included in our study. Of these participants, 695 received vitamin C (6000 mg/day, vitamin C group), while 749 participants received placebo (0 mg/day, placebo group). The vitamin C group had a 0.80-fold lower risk of getting a common cold than did the placebo group. Subgroup analyses showed that this effect was stronger among subjects in camp A, among never smokers and among those in physical rank 3. CONCLUSION: Vitamin C intake provides evidence to suggest that reducing the common colds in Korean Army soldiers. Our results may serve as a basis for introducing military healthcare policies that can provide vitamin C supplementation for military personnel in basic military training."
+ },
+ "vitCselfCare": {
+  "label": "vitaminC",
+  "question": "Does vitamin C prevent the common cold?",
+  "claims": [
+   "Vitamin C does not reliably prevent the common cold in most people, but taking it regularly may slightly reduce the duration and severity of cold symptoms.",
+   "Prevention: Regular vitamin C supplementation does not significantly reduce the likelihood of catching a cold.",
+   "Severity: It may modestly reduce symptom severity.",
+   "After infection: Starting vitamin C after symptoms appear has no consistent proven benefit.",
+   "Regular handwashing, adequate sleep and balanced nutrition are better general preventive strategies."
+  ],
+  "claim": "Severity: It may modestly reduce symptom severity.",
+  "title": "Self‐Care for Common Colds: The Pivotal Role of Vitamin D, Vitamin C, Zinc, and Echinacea in Three Main Immune Interactive Clusters (Physical Barriers, Innate and Adaptive Immunity) Involved during an Episode of Common Colds—Practical Advice on Dosages and on the Time to Take These Nutrients/Botanicals in order to Prevent or Treat Common Colds",
+  "year": 2018,
+  "abstract": "Maintaining a normal healthy immune defense system lowers the incidence and/or the severity of symptoms and/or the duration of common cold (CC). Physical barriers and innate and adaptive immunity have been involved during a CC episode. Vitamins C and D, zinc, and Echinacea have evidence-based efficacy on these immune system barriers. This review includes 82 eligible studies to consider the preventive role of these nutrients in immune clusters and in CC to provide advice on dosage and assumption of these nutrients. Regarding vitamin C, regular supplementation (1 to 2 g/day) has shown that vitamin C reduces the duration (in adults by 8%, in children by 14%) and the severity of CC. Considering zinc, the supplementation may shorten the duration of colds by approximately 33%. CC patients may be instructed to try zinc within 24 hours of onset of symptoms. As for vitamin D, the supplementation protected against CC overall, considering baseline levels and age. Patients with vitamin D deficiency and those not receiving bolus doses experienced the most benefit. Regarding Echinacea, prophylactic treatment with this extract (2400 mg/day) over 4 months appeared to be beneficial for preventing/treating CC. In conclusion, the current evidence of efficacy for zinc, vitamins D and C, and Echinacea is so interesting that CC patients may be encouraged to try them for preventing/treating their colds, although further studies are needed on this topic."
+ },
+ "dropoutSrivastava": {
+  "label": "dropout",
+  "question": "Does dropout prevent overfitting in neural networks?",
+  "claims": [
+   "dropout helps prevent overfitting in neural networks by acting as a regularization technique.",
+   "During training, dropout randomly deactivates a fraction of neurons, preventing the network from becoming overly dependent on specific neurons or features.",
+   "For example, a dropout rate of 0.5 randomly deactivates 50% of the neurons in a dropout-enabled layer during each training pass.",
+   "However, excessively high dropout rates can cause underfitting.",
+   "Dropout reduces the risk of overfitting but does not guarantee its prevention."
+  ],
+  "claim": "dropout helps prevent overfitting in neural networks by acting as a regularization technique.",
+  "title": "Dropout: a simple way to prevent neural networks from overfitting",
+  "year": 2014,
+  "abstract": "Deep neural nets with a large number of parameters are very powerful machine learning systems. However, overfitting is a serious problem in such networks. Large networks are also slow to use, making it difficult to deal with overfitting by combining the predictions of many different large neural nets at test time. Dropout is a technique for addressing this problem. The key idea is to randomly drop units (along with their connections) from the neural network during training. This prevents units from co-adapting too much. During training, dropout samples from an exponential number of different “thinned ” networks. At test time, it is easy to approximate the effect of averaging the predictions of all these thinned networks by simply using a single unthinned network that has smaller weights. This significantly reduces overfitting and gives major improvements over other regularization methods. We show that dropout improves the performance of neural networks on supervised learning tasks in vision, speech recognition, document classification and computational biology, obtaining state-of-the-art results on many benchmark data sets."
+ },
+ "avocadoCVD": {
+  "label": "avocado",
+  "question": "Is eating avocado good for heart health?",
+  "claims": [
+   "Lowers bad cholesterol (LDL): Rich in monounsaturated fats, especially when it replaces foods high in saturated fat.",
+   "Supports healthy blood pressure: Contains potassium, which helps regulate blood pressure.",
+   "Reduces cardiovascular disease risk: Regular avocado consumption has been associated with a lower risk of heart disease."
+  ],
+  "claim": "Reduces cardiovascular disease risk: Regular avocado consumption has been associated with a lower risk of heart disease.",
+  "title": "Avocado Consumption and Risk of Cardiovascular Disease in US Adults",
+  "year": 2022,
+  "abstract": "Background Epidemiologic studies on the relationship between avocado intake and long-term cardiovascular disease (CVD) risk are lacking. Methods and Results This study included 68 786 women from the NHS (Nurses' Health Study) and 41 701 men from the HPFS (Health Professionals Follow-up Study; 1986-2016) who were free of cancer, coronary heart disease, and stroke at baseline. Diet was assessed using validated food frequency questionnaires at baseline and then every 4 years. Cox proportional hazards regressions were used to estimate hazard ratios and 95% CIs. A total of 14 274 incident cases of CVD (9185 coronary heart disease events and 5290 strokes) were documented over 30 years of follow-up. After adjusting for lifestyle and other dietary factors, compared with nonconsumers, those with analysis-specific higher avocado intake (≥2 servings/week) had a 16% lower risk of CVD (pooled hazard ratio, 0.84; 95% CI, 0.75-0.95) and a 21% lower risk of coronary heart disease (pooled hazard ratio, 0.79; 95% CI, 0.68-0.91). No significant associations were observed for stroke. Per each half serving/day increase in avocado intake, the pooled hazard ratio for CVD was 0.80 (95% CI, 0.71-0.91). Replacing half a serving/day of margarine, butter, egg, yogurt, cheese, or processed meats with the equivalent amount of avocado was associated with a 16% to 22% lower risk of CVD. Conclusions Higher avocado intake was associated with lower risk of CVD and coronary heart disease in 2 large prospective cohorts of US men and women. The replacement of certain fat-containing foods with avocado could lead to lower risk of CVD."
+ },
+ "avocadoJuiceBP": {
+  "label": "avocado",
+  "question": "Is eating avocado good for heart health?",
+  "claims": [
+   "Lowers bad cholesterol (LDL): Rich in monounsaturated fats, especially when it replaces foods high in saturated fat.",
+   "Supports healthy blood pressure: Contains potassium, which helps regulate blood pressure.",
+   "Reduces cardiovascular disease risk: Regular avocado consumption has been associated with a lower risk of heart disease."
+  ],
+  "claim": "Supports healthy blood pressure: Contains potassium, which helps regulate blood pressure.",
+  "title": "THE EFFECT OF AVOCADO JUICE ADMINISTRATION ON LOWERING BLOOD PRESSURE IN PREGNANT WOMEN WITH GESTATIONAL HYPERTENSION IN JULIANA DALIMUNTHE CLINIC KEC. PERCUT SEI TUAN",
+  "year": 2024,
+  "abstract": "Pregnancy is the intrauterine growth and development of the fetus from conception to the beginning of labor and the duration of pregnancy from ovulation to parturition is around 40 weeks and no more than 43 weeks. Gestational hypertension is hypertension that occurs after 20 weeks of pregnancy without urine protein and blood pressure increases >140/90 mmHg. Avocados contain potassium and flavonoids. The potassium in avocado is very high so it can stabilize blood pressure, especially preventing high blood pressure attacks which can be minimized. Meanwhile, flavonoids act as inhibitors of Angiotensin Changing Over Enzyme (ACE), a drug that helps relax veins and arteries to lower blood pressure. The aim of this study was to determine the reduction in blood pressure before and after consuming avocado juice in pregnant women. This type of research is a quasi experiment using a one group pretest-posttest approach. This research uses a purposive sampling technique, where samples are taken according to the criteria set by the researcher. The population in this study was pregnant women with gestational hypertension with a sample of 15 people. The results of bivariate analysis using the Wilcoxon test show that the p-value is 0.000 <0.05, so it can be concluded that there is an effect of giving avocado juice on reducing blood pressure in pregnant women."
+ },
+ "coffeeJazan": {
+  "label": "coffee",
+  "question": "Does drinking coffee affect sleep quality?",
+  "claims": [
+   "Drinking coffee can significantly affect sleep quality, especially if you drink it in the afternoon or evening.",
+   "Coffee contains caffeine, a stimulant that blocks adenosine, a chemical that helps your brain feel sleepy.",
+   "Difficulty falling asleep: Caffeine keeps your brain alert, making it harder to fall asleep.",
+   "Frequent awakenings: Caffeine may make your sleep lighter and more fragmented.",
+   "Caffeine has an average half-life of about 5 hours, meaning half of it may still be in your body five hours after drinking coffee."
+  ],
+  "claim": "Drinking coffee can significantly affect sleep quality, especially if you drink it in the afternoon or evening.",
+  "title": "Impact of Coffee Intake on Sleep Quality Among Adults in the Jazan Region, Saudi Arabia: A Cross-Sectional Study",
+  "year": 2025,
+  "abstract": "BACKGROUND: Coffee consumption is a widespread habit globally, and especially among Saudis. However, its association with sleep quality remains unclear. This study aimed to evaluate the effect of coffee consumption on sleep quality among adults in Jazan, Saudi Arabia. METHODS: This cross-sectional study utilized an electronic survey targeting residents of the Jazan region aged 18 years and older. Melatonin users, those on caffeine-restricted diets, and non-consenting participants were excluded. The survey included demographic data, coffee intake patterns, and the Sleep Quality Scale (SQS). RESULTS: Among the 824 participants, 695 (84%) reported consuming coffee, with a mean daily intake of 2.24 ± 1.61 cups. Good sleep quality was reported by 92% of participants (mean SQS score: 41 ± 14). No significant association was found between coffee intake and sleep quality (daily drinker: β = 1.66, p = 0.415; regular drinker: β = 2.72, p = 0.151). However, males had better sleep quality (β = -4.17, p < 0.001). In contrast, military occupation (β = 6.95, p = 0.019), longer electronic device use (β = 0.39 per hour, p = 0.001), ex-smoking (β = 4.58, p = 0.010), and khat use (β = 4.84, p = 0.034) were associated with poorer sleep quality. CONCLUSIONS: Despite high coffee consumption in Jazan, no significant relationship was observed between coffee intake and sleep quality. However, gender, occupation, electronic device usage, smoking, and khat chewing were significant factors. Future studies should incorporate objective measures and target individuals at risk."
+ },
+ "screenReview": {
+  "label": "screen-time",
+  "question": "Is screen time bad for teenagers' mental health?",
+  "claims": [
+   "excessive screen time can negatively affect teenagers' mental health, particularly when it interferes with sleep, physical activity, academic performance, and real-life social interactions.",
+   "Anxiety and depression: Excessive or problematic social media use is associated with increased psychological distress.",
+   "Poor sleep quality: Screen use before bedtime can disrupt sleep patterns and emotional regulation.",
+   "Social isolation: Excessive screen use may reduce meaningful face-to-face interactions.",
+   "Conclusion: Research suggests an association between excessive screen time and poorer mental health, but it does not consistently establish direct causation."
+  ],
+  "claim": "Conclusion: Research suggests an association between excessive screen time and poorer mental health, but it does not consistently establish direct causation.",
+  "title": "The associations between screen time and mental health in adolescents: a systematic review",
+  "year": 2023,
+  "abstract": "BACKGROUND: Adolescents have extensive use of screens and, they have common complains related to mental health. Here a systematic review was done to understand the association between screen time and adolescent's mental health. METHOD: This review was conducted in compliance with Preferred Reporting Items for Systematic Reviews and Meta-Analyses - PRISMA. An update search was performed in January 2023 with the following keywords: \"screen time,\" \"adolescent,\" and \"mental health\" on PubMed, PsycINFO and Scopus databases. RESULTS: 50 articles were included, most have found associations between screen exposure and mental health in adolescents. The most used device by adolescents was the smartphone and the use on weekdays was associated with diminished mental well-being. Social media use was negatively associated with mental well-being and, in girls, associated at higher risk for depression. CONCLUSION: Excessive screen time in adolescents seems associated with mental health problems. Given the profusion and disparity of the results, additional studies are needed to clarify elements such as the screen content or the interaction of adolescents with different screen devices. SYSTEMATIC REVIEW REGISTRATION: PROSPERO CRD42022302817."
+ },
+ "dropoutStudents": {
+  "label": "dropout",
+  "question": "Does dropout prevent overfitting in neural networks?",
+  "claims": [
+   "dropout helps prevent overfitting in neural networks by acting as a regularization technique.",
+   "During training, dropout randomly deactivates a fraction of neurons, preventing the network from becoming overly dependent on specific neurons or features.",
+   "For example, a dropout rate of 0.5 randomly deactivates 50% of the neurons in a dropout-enabled layer during each training pass.",
+   "However, excessively high dropout rates can cause underfitting.",
+   "Dropout reduces the risk of overfitting but does not guarantee its prevention."
+  ],
+  "claim": "Dropout reduces the risk of overfitting but does not guarantee its prevention.",
+  "title": "Prediction of Higher Education Student Dropout based on Regularized Regression Models",
+  "year": 2024,
+  "abstract": "This study explores the critical topic of student dropout in higher education institutions. To allow early and precise interventions and to provide a multifaceted view of student performance, this study combined two predictive models for dropout classification and score prediction. At first, a logistic regression model was developed to predict student dropout at an early stage. Then, to enhance dropout prediction, a second-degree polynomial regression model was used to predict student results based on available academic variables (access, tests, exams, projects, and assignments) from a Moodle course. Dealing with a limited dataset is a key challenge due to the high risk of overfitting. To address this issue and achieve a balance between overfitting, data size, and model complexity, the predictive models were evaluated with L1 (Lasso) and L2 (Ridge) regularization terms. The regularization techniques of the predictive models led to an accuracy of up to 89% and an R2 score of up to 86%."
+ }
+}

@@ -1,6 +1,7 @@
-import {claimOutcomes, outcomeMatches, outcomeFamilyMatches} from './evidence-outcomes.mjs';
+import {claimOutcomes, outcomeMatches, outcomeFamilyMatches, outcomeWords, stemOutcome, coreClaim} from './evidence-outcomes.mjs';
 import {openAlexHeaders} from './openalex-auth.mjs';
-import { subjectMatches, claimSubject, subjectTerms, populationCompatible } from './research-context.mjs';
+import {rootOf} from './text-norm.mjs';
+import { subjectMatches, claimSubject, subjectTerms, populationCompatible, withoutLabel, topicHead, conceptWords } from './research-context.mjs';
 // Shared OpenAlex search for both evidence views.
 // Conservative topical retrieval only. A matching paper is NOT proof of a claim.
 const STOP = new Set(('a an the and or but if by for from of on in at to with without into over under about also both only each after before '+
@@ -12,8 +13,11 @@ const STOP = new Set(('a an the and or but if by for from of on in at to with wi
   'result results finding findings evidence effects effect impact impacts related associated linked link regular regularly '+
   'recover recovery recovered recovering risk risks strong stronger significant significantly daily time year years '+
   'such each ways can lead leads leading concept').split(/\s+/));
-const THROTTLE_KEY='aau-openalex:cooldown-until';
+// v2: cooldowns saved by older builds could last until midnight UTC after a
+// per-second limit was misread as a spent daily budget; they are ignored.
+const THROTTLE_KEY='aau-openalex:cooldown-until-v2';
 const MAX_WAIT_SECONDS=600;
+const sleepMs=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 
 export function scholarlyWork(work) {
   const source=work.primary_location?.source;
@@ -38,24 +42,76 @@ export function keyConcepts(text) {
   }
   return result;
 }
+// A short concept search (3-4 words) used when the sentence search finds too
+// little: long sentences are an AND of every word and often match nothing.
+// The question topic ("coffee", "screen time") leads when the claim mentions it.
+const FILLER=new Set(('you your which when while even normally particularly especially negatively positively overly highly '+
+  'contain contains containing preventing becoming specific real life symptoms symptom excessive certain various several '+
+  'during drinking eating taking using doing having keeps keep regulate regulates decrease decreases lower lowers raise raises '+
+  'boost boosts promote promotes deactivate deactivates prevent prevents cause causes interfere interferes '+
+  'likelihood chance catching catch starting start appear appears proven consistent undergoing experience experiences '+
+  'harder easier making keeps feel feels chemical about average meaning still blocks block need needed needs').split(' '));
+const FINDING_WORDS=new Set(('not never neither nor significant reliable clear causal relationship relationships connection between '+
+  'consumption intake children child kids adults people levels level risk increased decreased reduced').split(' '));
+// Outcome words as written in the claim (search engines need "immune", not the
+// matching stem "immun").
+function surfaceOutcomes(claim){
+  const words=String(claim||'').toLowerCase().match(/[a-z][a-z'-]*[a-z]/g)||[];
+  // The written word for each stem; a hyphenated compound ("half-life") is
+  // found by its joined form and then stands for its parts too.
+  const surface=claimOutcomes(coreClaim(claim)).map(stem=>(words.find(w=>w.replace(/-/g,'').startsWith(stem))||stem).replace(/'s$/,''));
+  const compounds=surface.filter(w=>w.includes('-'));
+  return [...new Set(surface)].filter(w=>w.includes('-')||!compounds.some(c=>c.split('-').includes(w)||c.split('-').some(p=>p.startsWith(w))));
+}
+export function conceptQuery(claim,topic='',context=''){
+  const claimText=String(claim||'').toLowerCase();
+  const usable=w=>w&&w.length>2&&!FILLER.has(w)&&!VAGUE.has(w)&&!/ly$/.test(w)&&!/\d/.test(w);
+  // The topic head is one term ("vitamin c", "roman empire", "screen time");
+  // a list item that never names it ("Exceptions: marathon runners…") is
+  // searched with it too.
+  const topicText=topicHead(topic);
+  const head=topicText?[topicText]:[];
+  const headWords=topicText.split(/\s+/).filter(w=>w.length>2);
+  // "caffeine" is the same concept as the topic "coffee" (conceptWords).
+  const headConcepts=conceptWords(topicText).map(w=>w.slice(0,5));
+  const near=w=>headWords.some(h=>h.slice(0,5)===w.slice(0,5))||conceptWords(w).some(c=>headConcepts.includes(c.slice(0,5)));
+  // Subject head + outcomes (not free words: "coffee restorative deep" found
+  // dental-staining papers; "coffee restorative sleep" finds sleep studies).
+  const subject=subjectTerms(claim).slice(-2).filter(w=>usable(w)&&!near(w));
+  // The first outcome, then the most specific (longest) of the rest:
+  // "stimulant adenosine", "sleep quality".
+  const listed=surfaceOutcomes(claim).filter(w=>usable(w)&&!near(w)&&!subject.includes(w));
+  const outcomes=listed.length<=2?listed:[listed[0],listed.slice(1).reduce((a,b)=>b.length>a.length?b:a)];
+  let words=[...new Set([...head,...subject,...outcomes])].slice(0,4);
+  if(words.length<2&&!claimSubject(claim)){
+    // A finding with no subject ("…studies have found no significant effect of
+    // sugar consumption on behavior") searches its content words, not the
+    // attribution ("although idea", "meta-analysis published").
+    const body=withoutLabel(claim).toLowerCase().match(/[a-z][a-z'-]{2,}/g)||[];
+    const content=body.map(w=>w.replace(/'s?$/,'')).filter(w=>usable(w)&&!near(w)&&!STOP.has(w)&&!FINDING_WORDS.has(w));
+    if(content.length)words=[...new Set([...head,...content])].slice(0,3);
+  }
+  if(words.length<2)words=[...new Set([...head,...keyConcepts(claim).map(w=>w.replace(/'$/,'')).filter(w=>usable(w)&&!near(w))])].slice(0,3);
+  // A claim that names little beyond the topic ("Starting vitamin C after
+  // symptoms appear has no proven benefit") borrows the question's outcome.
+  const own=words.filter(w=>!head.includes(w)).map(stemOutcome);
+  if(context&&own.length<2){
+    const asked=(String(context).toLowerCase().match(/[a-z][a-z'-]{2,}/g)||[])
+      .filter(w=>usable(w)&&!STOP.has(w)&&!FINDING_WORDS.has(w)&&!near(w)&&!near(w)&&!own.includes(stemOutcome(w)));
+    words=[...new Set([...words,...asked])].slice(0,4);
+  }
+  return words.length>=2?words.join(' '):'';
+}
 export function researchQuery(claim) {
   const words=keyConcepts(claim);
   // Require at least two informative English terms; otherwise a vague
   // fragment such as "Concept A" can match an unrelated book about "concept".
   if(words.length<2)return '';
   const subject=subjectTerms(claim);
-  const outcomes=claimOutcomes(claim);
-  // Keep the measured academic outcome in the query rather than allowing
-  // attribution words or generic "duration" to consume its three slots.
-  const academic=/\b(?:gpa|grade[- ]point average|academic (?:performance|achievement|outcomes?|success)|exam(?:ination)? (?:scores?|grades?|results)|grades?)\b/i.test(claim);
-  if(academic){
-    const target=/\b(?:gpa|grade[- ]point average)\b/i.test(claim)?['gpa']:['academic','performance'];
-    const head=subject.length?subject.slice(-2):words.filter(w=>!['academic','performance','achievement','outcome','outcomes','gpa','grades'].includes(w)).slice(0,1);
-    return [...new Set([...head,...target])].slice(0,3).join(' ');
-  }
+  const outcomes=surfaceOutcomes(claim);
   if(subject.length && outcomes.length){
     const head=subject.slice(-2);
-    return [...new Set([...head,...outcomes.map(w=>w==='insomnia'?'sleep':w)])].slice(0,3).join(' ');
+    return [...new Set([...head,...outcomes.filter(w=>!VAGUE.has(w)&&!FILLER.has(w))])].slice(0,3).join(' ');
   }
   return words.slice(0,3).join(' ');
 }
@@ -127,7 +183,7 @@ export function ruleSearch(claim){
     .split(/\s+/).filter(w=>!/\d/.test(w)||/^\d{4}[,.;:]?$/.test(w)).join(' ')
     .replace(/\s+/g,' ').replace(/[.!?;:,]+$/,'').trim().slice(0,200);
 }
-const stemWord=w=>w.toLowerCase().replace(/ies$/,'y').replace(/(?:ing|ed|es|s)$/,'');
+const stemWord=w=>rootOf(w);
 // Light gate after OpenAlex's own ranking: the paper must mention at least two
 // of the search concepts in its title or abstract, and must not study a
 // different population. OpenAlex order is kept; nothing is re-sorted here.
@@ -138,13 +194,74 @@ export function searchConcepts(search){
   for(const w of new Set(keyConcepts(text.replace(/\bOR\b/g,' ')).map(stemWord)))concepts.push(new Set([w]));
   return concepts;
 }
-export function passesGate(claim,search,work,{strict=false}={}){
+// The question's own content words beyond the topic ("overfitting", "neural",
+// "networks" for "Does dropout prevent overfitting in neural networks?").
+export function questionContext(question,topic=''){
+  const head=new Set(conceptWords(topic).map(w=>w.slice(0,5)));
+  return [...new Set((String(question||'').toLowerCase().match(/[a-z][a-z'-]{2,}/g)||[])
+    .map(w=>w.replace(/'s?$/,''))
+    .filter(w=>w.length>2&&!STOP.has(w)&&!FILLER.has(w)&&!FINDING_WORDS.has(w)&&!VAGUE.has(w)&&!CONTEXT_GENERIC.has(w)&&!head.has(conceptWords(w)[0]?.slice(0,5))))];
+}
+// Words of the question that do not place a paper in its field ("common" in
+// "the common cold" matched COVID-19 papers in pass 6).
+const CONTEXT_GENERIC=new Set(['common','people','person','humans','human','body','daily','everyday','modern','new','old','long','short','term']);
+// Research outcome words that fit any field (domain-general).
+const GENERIC_OUTCOMES=new Set(('supplement supplements supplementation severity severe symptom symptoms modest modestly benefit benefits function functions '+
+  'response responses risk risks level levels outcome outcomes change changes health healthy disease diseases quality management manage '+
+  'effect effects improvement status factor factors rate rates performance treatment treatments therapy intervention interventions').split(' ').map(stemOutcome));
+// Evaluative or generic words that never place a paper in a field.
+const VAGUE=new Set(('bad good best better worse worst caused cause causes safe healthy unhealthy true false really '+
+  'dependent depend depends specific feature features train training trained prevent preventing prevents model models data '+
+  'method methods result results use used using effect effects level levels rate rates mass time times become becoming overly randomly').split(' '));
+export function passesGate(claim,search,work,{strict=false,topic='',context=''}={}){
   const text=`${work.title||''} ${work.abstract||''}`;
+  // Same word, other field: "heavy ion dropouts in the solar wind" or "student
+  // dropout" for a question about neural networks (pass 5). The paper must
+  // share a word of the question beyond its topic, or two of the claim's terms.
+  const asked=questionContext(context,topic);
+  if(asked.length){
+    // Whole stems, not prefixes ("fractionation" is not "fraction").
+    const words=new Set([...conceptWords(text),...outcomeWords(text)]);
+    const topicStems=conceptWords(topic);
+    const anchors=outcomeWords(withoutLabel(claim)).filter(w=>!VAGUE.has(w)&&![...VAGUE].some(v=>stemOutcome(v)===w)&&!topicStems.some(h=>h.slice(0,5)===w.slice(0,5)));
+    const shared=asked.some(w=>[...conceptWords(w),...outcomeWords(w)].some(c=>words.has(c)));
+    // A claim that names none of the question's words ("Regular vitamin C
+    // supplementation may modestly reduce symptom severity" under a common-cold
+    // question): generic outcome words (supplementation, severity, risk …) also
+    // fit papers from other fields (COVID-19), so they do not count (pass 6).
+    const claimStems=new Set([...conceptWords(claim),...outcomeWords(claim)]);
+    const claimInContext=asked.some(w=>[...conceptWords(w),...outcomeWords(w)].some(c=>claimStems.has(c)));
+    const terms=anchors.filter(w=>words.has(w)&&(claimInContext||!GENERIC_OUTCOMES.has(w))).length;
+    // A paper that names a multi-word topic in full ("Roman Empire") and one of
+    // the claim's own terms is in the question's field even without the
+    // question's other words (pass 6: Rome taxation papers lacked "fall").
+    const headWords=conceptWords(topicHead(topic)).filter(w=>w.length>2);
+    const textStems=new Set(conceptWords(text).map(w=>w.slice(0,5)));
+    const topicNamed=headWords.length>=2&&headWords.every(w=>textStems.has(w.slice(0,5)));
+    if(!shared&&terms<2&&!(topicNamed&&terms>=1))return false;
+  }
+  // A claim with no clear subject (list items, "X or Y …", research-noun
+  // subjects) must at least be about the question's topic (pass 3: Nigerian
+  // taxation papers for "Economic decline: heavy taxation" under Rome).
+  const head=conceptWords(topicHead(topic));
+  if(!claimSubject(claim)&&head.length){
+    const paper=new Set(conceptWords(text).map(w=>w.slice(0,5)));
+    if(!head.some(w=>paper.has(w.slice(0,5))))return false;
+  }
   if(!populationCompatible(claim,text,work.title||''))return false;
   const concepts=searchConcepts(search);
-  const paper=new Set(keyConcepts(text).map(stemWord));
-  const hits=concepts.filter(c=>[...c].some(w=>paper.has(w))).length;
+  const paper=new Set([...keyConcepts(text),...conceptWords(text)].map(stemWord)); // synonyms count: "social media" is screen use
+  // "vaccines" matches "vaccination" (same 6-letter stem).
+  const prefixes=new Set([...paper].filter(w=>w.length>=6).map(w=>w.slice(0,6)));
+  const hits=concepts.filter(c=>[...c].some(w=>paper.has(w)||(w.length>=6&&prefixes.has(w.slice(0,6))))).length;
   if(hits<Math.min(2,concepts.length))return false;
+  // The same subject + outcome check the judge's validator applies, run BEFORE
+  // judging: papers it would drop no longer cost on-device AI time, and a thin
+  // result now triggers the backup searches (pass 1: ~200 s of AI time and
+  // most "No sources found" cards came from papers dropped after judging).
+  // A claim with a subject but only generic outcome words ("…has no proven
+  // benefit") is matched on its subject; the judge decides the rest.
+  if(claimSubject(claim)&&!(subjectMatches(claim,text)&&(!claimOutcomes(claim).length||outcomeMatches(claim,text))))return false;
   if(strict){
     // Without the on-device AI judge nothing else removes off-topic papers:
     // the claim's outcome family and at least one subject word must appear.
@@ -160,7 +277,7 @@ export async function rerankEnabled(storage=(typeof chrome==='undefined'?null:ch
 }
 export async function searchScientificWorks(claim,normalizeWork,{
   fetchImpl=fetch,storage=(typeof chrome==='undefined'?null:chrome.storage?.local),
-  now=Date.now, timeoutMs=20000, requestCache=null, query=null, fallbackQuery=null, rerank=null, limit=3, original=null, strict=false
+  now=Date.now, timeoutMs=20000, requestCache=null, query=null, fallbackQuery=null, rerank=null, limit=3, original=null, strict=false, topic='', context=''
 }={}){
   const remaining=await remainingCooldown(storage,now);
   if(remaining>0)throw throttleError(remaining/1000);
@@ -168,21 +285,51 @@ export async function searchScientificWorks(claim,normalizeWork,{
   // Measured on 12 claims (blind-graded): the cleaned claim + rerank found 89%
   // relevant papers; on-device AI search terms + rerank 83%. The claim is the
   // primary search; AI terms are a second search only when the first is thin.
-  const primary=String(query||'').trim()||ruleSearch(withoutAddedPopulation(claim,original));
-  const options={fetchImpl,storage,now,timeoutMs,requestCache,useRerank,limit,normalizeWork,strict};
-  const kept=primary?await searchOnce(claim,primary,options):[];
-  const extra=String(fallbackQuery||'').trim();
-  if(kept.length>=2||!extra||extra===primary)return kept;
-  // The backup search must never lose the papers already found.
-  let more=[];
-  try{more=await searchOnce(claim,extra,options);}
-  catch(error){if(!kept.length)throw error;return kept;}
-  const ids=new Set(kept.map(w=>w.id)),titles=new Set(kept.map(titleKey));
-  for(const work of more){if(kept.length>=limit)break;if(ids.has(work.id)||titles.has(titleKey(work)))continue;kept.push(work);}
+  let primary=String(query||'').trim()||ruleSearch(withoutAddedPopulation(claim,original));
+  // A list item that never names the topic ("Economic decline: heavy taxation…"
+  // under a question about Rome) is searched together with the topic.
+  const head=topicHead(topic), headWords=head.split(/\s+/).filter(w=>w.length>2);
+  const said=`${claim} ${primary}`.toLowerCase();
+  if(primary&&headWords.length&&!headWords.every(w=>said.includes(w.replace(/s$/,''))))primary=`${head} ${primary}`.slice(0,220);
+  const options={fetchImpl,storage,now,timeoutMs,requestCache,useRerank,limit:10,normalizeWork,strict,topic,context};
+  // The cleaned claim and a short concept search run together (pass 3: long
+  // sentence searches missed landmark papers such as Srivastava 2014 on
+  // dropout). Results are merged: papers whose titles name the claim's terms
+  // first, then the more cited, then search order.
+  const concept=conceptQuery(claim,topic,context);
+  const [first,second]=await Promise.all([
+    primary?searchOnce(claim,primary,options):Promise.resolve([]),
+    concept&&concept!==primary?searchOnce(claim,concept,options).catch(error=>primary?[]:Promise.reject(error)):Promise.resolve([]),
+  ]);
+  const terms=new Set(outcomeWords(withoutLabel(claim)));
+  const titleHits=work=>Math.min(3,outcomeWords(work.title).filter(w=>terms.has(w)).length);
+  const pool=[],seenIds=new Set(),seenTitles=new Set();
+  const add=(work,order)=>{if(seenIds.has(work.id)||seenTitles.has(titleKey(work)))return;seenIds.add(work.id);seenTitles.add(titleKey(work));pool.push({work,order});};
+  first.forEach((w,i)=>add(w,i));second.forEach((w,i)=>add(w,i+0.5));
+  const score=({work,order})=>titleHits(work)*2+Math.log10((work.cited||0)+1)*0.6-order*0.15;
+  const kept=pool.sort((a,b)=>score(b)-score(a)).map(x=>x.work).slice(0,limit);
+  // The on-device AI's backup search runs only while fewer than two papers
+  // were kept, or none of their titles names a claim outcome.
+  const extras=[String(fallbackQuery||'').trim()].filter(q=>q&&q!==primary&&q!==concept);
+  // Papers whose titles name none of the claim's outcomes ("Market analysis of
+  // vitamin C supplements" for a common-cold claim) do not end the search.
+  const anchors=claimOutcomes(claim);
+  const onTopic=work=>!anchors.length||outcomeWords(work.title).some(w=>anchors.includes(w));
+  for(const extra of extras){
+    if(kept.length>=2&&kept.some(onTopic))break;
+    // A backup search must never lose the papers already found.
+    let more=[];
+    try{more=await searchOnce(claim,extra,options);}
+    catch(error){if(!kept.length)throw error;return kept;}
+    for(const work of more){if(seenIds.has(work.id)||seenTitles.has(titleKey(work)))continue;kept.push(work);seenIds.add(work.id);seenTitles.add(titleKey(work));}
+    // On-topic titles first; keep the original order otherwise.
+    const ranked=[...kept.filter(onTopic),...kept.filter(w=>!onTopic(w))].slice(0,limit);
+    kept.splice(0,kept.length,...ranked);
+  }
   return kept;
 }
-const titleKey=work=>String(work?.title||'').toLowerCase().replace(/\W+/g,' ').trim();
-async function searchOnce(claim,search,{fetchImpl,storage,now,timeoutMs,requestCache,useRerank,limit,normalizeWork,strict}){
+const titleKey=work=>String(work?.title||'').toLowerCase().replace(/['’`]/g,'').replace(/\W+/g,' ').trim().slice(0,50);
+async function searchOnce(claim,search,{fetchImpl,storage,now,timeoutMs,requestCache,useRerank,limit,normalizeWork,strict,topic='',context=''}){
   // OpenAlex ranks by relevance; rerank re-sorts its top 100 with a model.
   const params=new URLSearchParams({search,per_page:'10',filter:'has_abstract:true'});
   if(useRerank)params.set('rerank','true');
@@ -191,17 +338,24 @@ async function searchOnce(claim,search,{fetchImpl,storage,now,timeoutMs,requestC
   const controller=new AbortController();
   const timeout=setTimeout(()=>controller.abort(),timeoutMs);
   try {
-  const send=async()=>fetchImpl('https://api.openalex.org/works?'+params.toString(),{
+  const send=async()=>{return fetchImpl('https://api.openalex.org/works?'+params.toString(),{
     signal:controller.signal, headers:await openAlexHeaders(storage), credentials:'omit', redirect:'error'
-  });
+  });};
   let response=await send();
   if(response.status===429){
-    const retry=Number(response.headers?.get?.('Retry-After'));
-    let body='';try{body=JSON.stringify(await response.clone?.().json?.()??'');}catch{/* no body */}
-    const daily=/daily|budget/i.test(body)||(Number.isFinite(retry)&&retry>MAX_WAIT_SECONDS);
-    // A per-second limit clears quickly: wait once and retry.
-    if(!daily&&Number.isFinite(retry)&&retry>0&&retry<=3){
-      await new Promise(resolve=>setTimeout(resolve,retry*1000));
+    let retry=0,daily=false;
+    // A per-second limit (OpenAlex: 10 requests/s per key) clears quickly:
+    // wait and retry, twice at most. A missing Retry-After is treated as short.
+    for(let attempt=0;attempt<2&&response.status===429;attempt++){
+      retry=Number(response.headers?.get?.('Retry-After')||NaN);
+      let body='';try{body=JSON.stringify(await response.clone?.().json?.()??'');}catch{/* no body */}
+      // OpenAlex's per-second 429 says "Your daily budget is not affected", so
+      // the words "daily budget" alone do not mean the budget is spent.
+      const perSecond=/requests_per_second|per second/i.test(body);
+      daily=!perSecond&&(/daily|budget/i.test(body)||(Number.isFinite(retry)&&retry>MAX_WAIT_SECONDS));
+      const wait=daily?null:!Number.isFinite(retry)||retry<=0?1000*(1+attempt)+Math.random()*500:retry<=3?retry*1000+attempt*500:null;
+      if(wait===null)break;
+      await sleepMs(wait);
       response=await send();
     }
     if(response.status===429){
@@ -232,9 +386,9 @@ async function searchOnce(claim,search,{fetchImpl,storage,now,timeoutMs,requestC
   }
   const works=await request,seen=new Set(),seenTitles=new Set(),kept=[];
   for(const work of works){
-    const title=String(work.title||'').toLowerCase().replace(/\W+/g,' ').trim();
+    const title=titleKey(work);
     if(!work?.id||seen.has(work.id)||(title&&seenTitles.has(title)))continue;
-    if(!passesGate(claim,search,work,{strict}))continue;
+    if(!passesGate(claim,search,work,{strict,topic,context}))continue;
     seen.add(work.id);if(title)seenTitles.add(title);kept.push(work);
     if(kept.length>=limit)break;
   }

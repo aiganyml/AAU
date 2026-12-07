@@ -58,13 +58,19 @@ test('contradiction is always check first; unsearched claims are pending', () =>
   assert.equal(ranked[1].tier, 'pending');
 });
 
-test('only green Concept A claims can reach the lowest tier (D7)', () => {
+test('one validated supporting paper puts the claim in Source found (D7, revised Dec 2026)', () => {
   const ranked = rankClaims({
     claims: ['Mixed evidence claim that is quite long.'], question: '',
     getSources: () => [src('1'), src('2')],
     getEvaluation: (_, s) => s.id === '1' ? ev('found') : ev('limited'),
   });
-  assert.notEqual(ranked[0].tier, 'source-found');
+  assert.equal(ranked[0].tier, 'source-found');
+  const contradicted = rankClaims({
+    claims: ['Mixed evidence claim that is quite long.'], question: '',
+    getSources: () => [src('1'), src('2')],
+    getEvaluation: (_, s) => s.id === '1' ? ev('found') : ev('contradicts'),
+  });
+  assert.equal(contradicted[0].tier, 'check-first');
 });
 
 test('well-supported claim with AI agreement lands in Source found', () => {
@@ -148,9 +154,9 @@ test('real ChatGPT answer: headings and source chips never become claims', () =>
   assert.ok(claims.length <= 10);
 });
 
-test('mixed assessed and unassessed sources stay neutral in both concepts', () => {
+test('assessed and unassessed sources get the same claim label in both concepts', () => {
   const sources=[src('1'),src('2')];
-  const evaluations=[ev('found'),ev('found','topic-only')];
+  const evaluations=[ev('limited'),ev('found','topic-only')];
   const a=conceptAClaimStatus()(statusDisplay,()=>sources,(_,source)=>evaluations[sources.indexOf(source)])('claim');
   const b=evidenceStatus(sources,evaluations);
   assert.equal(b.label,'Partially assessed');

@@ -23,10 +23,12 @@ test('partially assessed claim stays grey while its assessed paper stays yellow'
   assert.equal(counts.find(c=>c.tone==='neutral').count,1);
   assert.equal(counts.find(c=>c.tone==='warning').count,0);
 });
-test('green claim requires every listed source assessed as supporting',()=>{
+test('green claim needs at least one AI-validated supporting source and no contradiction',()=>{
   const source=[{id:'one'},{id:'two'}],found={method:'on-device-ai',status:'found'};
   assert.equal(evidenceStatus(source,[found,found]).tone,'success');
-  assert.equal(evidenceStatus(source,[found,{method:'topic-only',status:'found'}]).tone,'neutral');
+  assert.equal(evidenceStatus(source,[found,{method:'topic-only',status:'found'}]).tone,'success');
+  assert.equal(evidenceStatus(source,[{method:'topic-only',status:'found'},{method:'topic-only',status:'found'}]).tone,'neutral');
+  assert.equal(evidenceStatus(source,[found,{method:'on-device-ai',status:'contradicts'}]).tone,'danger');
 });
 test('grey evidence can have yellow checking priority, with no invented contradiction',()=>{
   const r=rankClaims({claims:['Dietary fiber lowers LDL cholesterol.'],question:'How does dietary fiber affect LDL cholesterol?',getSources:()=>[{id:'one'}],getEvaluation:()=>({method:'topic-only',status:'topic-only'})});

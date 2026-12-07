@@ -17,8 +17,15 @@ export const TIERS = {
 export function evidenceStatus(sources, evaluations) {
   if (!sources) return { key: 'not-searched', label: 'Not checked yet', tone: 'neutral' };
   if (!sources.length) return { key: 'none', label: 'No sources found', tone: 'neutral' };
-  const tones = evaluations.map(e => statusDisplay(e).tone);
+  // Related papers without a finding on this claim do not count either way (same rule as Concept A).
+  const shown = evaluations.map(e => statusDisplay(e)).filter(s => !s.offPoint), tones = shown.map(s => s.tone);
+  if (!shown.length) return { key: 'no-direct', label: 'No direct finding in these papers', tone: 'neutral' };
   if (tones.some(t => t === 'danger')) return { key: 'contradiction', label: 'Possible contradiction', tone: 'danger' };
+  // A supporting paper (validated quote) is a source found, even when the other
+  // papers are only partly related; the card still lists every paper's label.
+  // A supporting paper next to one reporting no clear effect is mixed (same rule as Concept A).
+  if (tones.some(t => t === 'success') && shown.some(s => s.mixedSignal)) return { key: 'mixed', label: 'Mixed / limited evidence', tone: 'warning' };
+  if (tones.some(t => t === 'success')) return { key: 'found', label: 'Source found', tone: 'success' };
   if (tones.every(t => t === 'neutral')) return { key: 'topic-only', label: 'Topic match only · not assessed', tone: 'neutral' };
   // Do not show green if even one paper was not assessed.
   if (tones.some(t => t === 'neutral')) return { key: 'partial', label: 'Partially assessed', tone: 'neutral' };
@@ -55,7 +62,7 @@ const ABSOLUTE = /\b(always|never|all|every|everyone|guarantee\w*|proven|definit
 
 // Weakness of the evidence: 0 to 1 (D5). Returns the score and the reasons.
 export function weaknessScore(claim, sources, evaluations, status) {
-  const base = { contradiction: 1, none: 0.8, limited: 0.7, 'topic-only': 0.6, partial: 0.6, 'not-assessed': 0.6, mixed: 0.45, found: 0.15 }[status.key];
+  const base = { contradiction: 1, none: 0.8, 'no-direct': 0.75, limited: 0.7, 'topic-only': 0.6, partial: 0.6, 'not-assessed': 0.6, mixed: 0.45, found: 0.15 }[status.key];
   if (base === undefined) return null; // not searched yet
   let score = base;
   const estimates = [];
@@ -111,7 +118,7 @@ export function rankClaims({ claims, question, getSources, getEvaluation, aiRan 
       priorityReason: status.key === 'contradiction'
         ? 'Check first: a paper was preliminarily assessed as a possible contradiction.'
         : score >= 0.5 ? 'Check first: relevance to your question and weak evidence give this claim a high checking priority.'
-        : status.key === 'found' ? 'All listed papers were preliminarily assessed as supporting this claim.'
+        : status.key === 'found' ? 'At least one listed paper was preliminarily assessed as supporting this claim. Open the card to read its quote.'
         : 'Consider checking: evidence is limited, incomplete or unavailable. Inspect the sources before relying on this claim.',
       signals: { database: databaseSignals(sources), automatic: [...new Set(automatic)], estimate: [...new Set(estimate)] },
     };

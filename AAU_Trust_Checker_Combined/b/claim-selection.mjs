@@ -17,7 +17,13 @@ const LEAD_IN = /^(?:but |and |so )?(?:here(?:'|’)s|there(?:'|’)s|this is)\b
 
 const NOT_A_CLAIM = [
   // Instructions and tips ("Avoid caffeine…", "Keep the bedroom dark…")
-  /^(?:avoid|keep|try|maintain|limit|aim|make sure|start|stop|don(?:'|’)t|do not|remember|consider|set|plan|create|go to|take|use|choose|turn|put|drink|eat|skip|stick|protect|prioriti[sz]e|establish|follow|talk|ask|seek|see a|check|let|give|allow|schedule|get (?:at least|enough|some|more|outside)|reduce your|increase your|wake up|go to bed)\b/i,
+  /^(?:avoid|keep|try|maintain|limit|aim|make sure|start|stop|don(?:'|’)t|do not|remember|consider|set|plan|create|go to|take|use|choose|turn|put|drink|eat|skip|stick|protect|prioriti[sz]e|establish|follow|talk|ask|seek|see a|check|let|give|allow|schedule|get (?:at least|enough|some|more|outside|\d)|reduce your|increase your|wake up|go to bed|participate|engage|replace|swap|add|include|pair|opt for|switch)\b/i,
+  // "For maximum heart-health benefits, use avocado…", "If you're sensitive, try…"
+  /^(?:for (?:maximum|best|optimal|better|the best|most|extra)[^,]{0,60},|if you(?:'|’)re[^,]{0,60},|if you [^,]{0,60},)\s*(?:use|eat|drink|try|choose|aim|limit|avoid|keep|stop|start|consider|replace|swap|get|take|add)\b/i,
+  // Timing tips under a label ("Early afternoon: May be okay…", "Evening: Best avoided…")
+  /^(?:may be (?:okay|ok|fine|acceptable)|best avoided|generally (?:the )?best|(?:the )?best (?:time|choice|option)|ideal for|recommended)\b|\bdepending on your\b/i,
+  // Offers and questions back to the user ("I can help you figure out…")
+  /^(?:I can|I(?:'|’)ll|I will|I(?:'|’)m happy|let me know|would you like|do you|if you(?:'|’)d like|one question)\b/i,
   // "Exercise regularly…", "Sleep more…" (but not "Exercise improves…")
   /^(?:exercise|sleep|rest|study|walk|nap|stretch|meditate)\s+(?:regularly|more|less|early|earlier|well|enough|daily|every|at|before|in the|for at)\b/i,
   // Personal suggestions and opinions
@@ -62,6 +68,8 @@ const RESEARCH_CONTEXT = /\b(?:study|studies|experiment|trial|participants|contr
 export function isCheckable(text) {
   if (text.length < 25 || /[?:]$/.test(text)) return false;
   if (/^\d{1,2}[.)]\s/.test(text)) return false; // numbered heading
+  // Table rows with a ratio or number label ("5:2: Reduced calories on 2 days…").
+  if (/^\d+(?:\s*[:/–-]\s*\d+)+\s*:/.test(text)) return false;
   if (/^(?:DOI\s*:?\s*)?10\.\d{4,9}\/\S+[.!?]?$/i.test(text) || /^https?:\/\/\S+$/i.test(text)) return false;
   const b = body(text);
   // Keep measured empirical examples, but never promote a hypothetical
@@ -72,6 +80,9 @@ export function isCheckable(text) {
     return isCheckable(empirical);
   }
   if (HOW_TO_STEPS.test(text) || CHAT_PROGRESS.test(text)) return false;
+  // Fragments under a label ("Morning (7–11 AM): Generally the best time.")
+  // have no verb and no subject; there is nothing to look up.
+  if (b !== text && b.split(/\s+/).length < 6 && !/\b(?:is|are|was|were|has|have|can|may|will|does|do|\w+(?:s|ed))\b/i.test(b.replace(/\b(?:times?|hours?|days?|minutes?|years?|this|its|less|unless)\b/gi,''))) return false;
   // Project status and on-screen UI instructions are not scholarly evidence
   // claims. An actual research result about interfaces remains checkable.
   if (PROJECT_STATUS.test(text) && !RESEARCH_CONTEXT.test(text)) return false;
@@ -85,7 +96,6 @@ const SIGNALS = [
   { re: /\b(?:improv\w*|reduc\w*|increas\w*|lower\w*|rais\w*|caus\w*|prevent\w*|strengthen\w*|regulat\w*|boost\w*|enhanc\w*|disrupt\w*|lead(?:s)? to|result(?:s)? in|risk\w*|linked|associated|affect\w*|impair\w*|protect\w*|support\w*|(?:good|bad|beneficial|harmful) for|helps? (?:you )?(?:\w+ )?(?:regulate|reduce|improve|prevent|manage))\b/i, points: 0.2, why: 'cause and effect' },
   { re: /\b(?:more|less|fewer|better|worse|higher|lower|greater|stronger|weaker)\b.{0,40}\bthan\b|\b(?:most|least|best|worst)\b/i, points: 0.15, why: 'comparison' },
   { re: /\b(?:study|studies|research\w*|meta-analys\w*|trial|survey|published|evidence|scientists|according to)\b|\b(?:19|20)\d{2}\b/i, points: 0.15, why: 'refers to research' },
-  { re: /\b(?:immune|hormon\w*|cortisol|melatonin|circadian|cognitive|memory|concentration|attention|depress\w*|anxiety|stress|mood|blood|heart|cardio\w*|brain|metabol\w*|obesity|diabetes|disease|inflammation|hypertension|stroke|migraine\w*|productivity|performance|grades?|health|healthy|well-being|sleep quality|sleep-wake)\b/i, points: 0.1, why: 'health or science topic' },
   { re: /\b(?:always|never|all|every|everyone|guarantee\w*|proven|definitely|completely|isn(?:'|’)t healthy|is essential|matters much more)\b/i, points: 0.1, why: 'strong or absolute wording' },
 ];
 
@@ -152,6 +162,13 @@ export function nearDuplicateClaim(a,b) {
   const qualifiers=text=>(text.toLowerCase().match(/\d+(?:\.\d+)?|\b(?:not|no|never|always|every|all|increas\w*|decreas\w*|reduc\w*|lower\w*|rais\w*)\b/g)||[]).join('|');
   if(qualifiers(a)!==qualifiers(b))return false;
   const subject=text=>words(claimSubject(text)).filter(w=>!['regular','consistent','adequate'].includes(w)).sort().join('|');
+  if(!subject(a)&&!subject(b)){
+    // Neither sentence has a clear subject (timeline items, compound subjects):
+    // one that repeats almost every content word of the other is a duplicate.
+    const first=new Set(words(a)),second=new Set(words(b));
+    const shared=[...first].filter(w=>second.has(w)).length;
+    return Math.min(first.size,second.size)>=4 && shared/Math.min(first.size,second.size)>=0.8;
+  }
   if(!subject(a)||subject(a)!==subject(b))return false;
   const outcomes=text=>[...claimOutcomes(text)].sort().join('|');
   if(!outcomes(a)||outcomes(a)!==outcomes(b))return false;

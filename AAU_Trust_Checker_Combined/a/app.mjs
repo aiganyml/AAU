@@ -1,19 +1,23 @@
 import {prefetchResearch} from '../analysis-pipeline.mjs';
 import {createAssessmentSessions} from '../assessment-sessions.mjs';
+import {createJudgeClock, papersToJudge, prepareJudging} from '../judging-plan.mjs';
 import { extractClaims, selectClaimsForSearch, normalizeWork, hashClaim, assessmentKey, storageKeyForChat } from './logic.mjs';
 // Shared with Concept B so both views check exactly the same claims.
 import { candidateClaims, selectedHighlightItems, claimNumber, numberBadge } from '../b/claim-selection.mjs';
 import { assessSources, heuristicAssessment, localModelMode, statusDisplay, assessmentProgressText, unassessedSources, assessPendingSources } from './evidence-engine.mjs';
 import { extractCitations, verifyCitationMetadata, citationLabel } from './citation-checker.mjs';
 import { searchScientificWorks, openAlexCooldown } from '../research-search.mjs';
-import { researchClaim } from '../research-context.mjs';
-import { choosePlan, savedPlan, rulePlan, planSummary } from '../research-plan.mjs';
+import { researchClaim, questionTopic } from '../research-context.mjs';
+import { choosePlan, savedPlan, rulePlan, planSummary, searchableClaim } from '../research-plan.mjs';
 import { pendingResearch } from '../research-state.mjs';
 import { evidenceSummary, appendColorLegend } from '../status-presentation.mjs';
 import { pageHighlight, pageScrollTo, pageClear } from './highlighter.mjs';
 
+const RUN_BUDGET_MS = 70000;
 const root = document.querySelector('#root');
 const state = {
+  // Pass-8 judging plan (judging-plan.mjs); absent in the orchestration unit tests.
+  judging: {createJudgeClock, papersToJudge, prepareJudging},
   answer: null, claims: [], question: '', chatKey: null, answerKey: null, citationEntries: [],
   cache: { sources: {}, evaluations: {}, citationChecks: {} },
   autoClaims: [], retryAt: 0, retryTimer: null,
@@ -55,8 +59,15 @@ function claimStatus(claim) {
   const sources = sourceList(claim);
   if (!sources) return { label:'Not checked yet', tone:'neutral' };
   if (!sources.length) return { label:'No sources found', tone:'neutral' };
-  const statuses = sources.map(s => statusDisplay(evaluation(claim, s)));
+  const all = sources.map(s => statusDisplay(evaluation(claim, s)));
+  // Related papers without a finding on this claim do not count either way.
+  const statuses = all.filter(s => !s.offPoint);
+  if (!statuses.length) return { label:'No direct finding in these papers', tone:'neutral' };
   if (statuses.some(s => s.tone === 'danger')) return { label:'Possible contradiction', tone:'danger' };
+  // Same rule as Concept B (b/priority.mjs): one validated supporting paper is a source found.
+  // A supporting paper next to one reporting no clear effect is mixed evidence.
+  if (statuses.some(s => s.tone === 'success') && statuses.some(s => s.mixedSignal)) return { label:'Mixed / limited evidence', tone:'warning' };
+  if (statuses.some(s => s.tone === 'success')) return { label:'Source found', tone:'success' };
   if (statuses.every(s => s.tone === 'neutral')) return { label:'Topic match only · not assessed', tone:'neutral' };
   if (statuses.some(s => s.tone === 'neutral')) return { label:'Partially assessed', tone:'neutral' };
   if (statuses.every(s => s.tone === 'warning')) return { label:'Limited evidence', tone:'warning' };
@@ -101,7 +112,7 @@ function render() {
     next.addEventListener('click',()=>analyzeAnswer({resume:true}));actions.append(next);
   }
   if(!state.demo && retryableClaims().length){
-    const retryAI=el('button','evidence-back',state.busy?'Assessing…':'Retry unassessed AI');retryAI.type='button';retryAI.disabled=state.busy;
+    const retryAI=el('button','evidence-back',state.busy?'Assessing…':'Retry AI check of unassessed papers');retryAI.type='button';retryAI.disabled=state.busy;
     retryAI.addEventListener('click',()=>retryAIOnly());actions.append(retryAI);
   }
   const demo=el('button','evidence-back demo-link',state.demo?'Back to real results':'Preview 3 colors (demo)');
@@ -182,7 +193,7 @@ function buildClaimCard(claim,index){
   foot.append(claimOptions);card.append(foot);
   if(state.errors[claim]){const p=el('p','source-error',state.errors[claim]);p.setAttribute('role','alert');card.append(p);}
   const sources=sourceList(claim);
-  if(sources&&!sources.length)card.append(el('p','source-error','No relevant scholarly publications found. This does not prove the claim is false.'));
+  if(sources&&!sources.length)card.append(el('p','source-error','No relevant journal or conference papers found (books and theses are not searched). This does not prove the claim is false.'));
   (sources||[]).forEach((source,i)=>card.append(buildSourceCard(claim,source,i)));
   return card;
 }
@@ -196,7 +207,7 @@ function buildSourceCard(claim,source,position){
   details.append(el('small','',`${source.authors||'Authors unavailable'} · ${source.venue} · ${source.year??'Year unknown'}`));
   details.append(el('small','',source.abstract?`Abstract excerpt: ${source.abstract.slice(0,240)}${source.abstract.length>240?'…':''}`:'Abstract unavailable.'));
   if(evalResult){
-    details.append(el('small','assessment-result',`Method: ${evalResult.method==='on-device-ai'?'Chrome on-device AI · preliminary':evalResult.method==='demo'?'SIMULATED DEMO':'Automatic topic match only'}`));
+    details.append(el('small','assessment-result',`Method: ${evalResult.method==='on-device-ai'?'Chrome on-device AI · preliminary':evalResult.method==='rules'?'Automatic check: no sentence about this claim’s outcome':evalResult.method==='demo'?'SIMULATED DEMO':'Automatic topic match only'}`));
     details.append(el('small','evaluation-explanation',evalResult.reason||'No explanation available.'));
     if(evalResult.quote)details.append(el('small','evidence-quote',`Excerpt: “${evalResult.quote}”`));
     if(evalResult.note)details.append(el('small','',evalResult.note));
@@ -305,7 +316,8 @@ if(typeof chrome!=='undefined'&&chrome.runtime?.onMessage){
 
 async function latestSnapshot(){
   if(typeof chrome==='undefined'||!chrome.scripting?.executeScript)throw new Error('Open this in Google Chrome as an installed extension.');
-  let [tab]=await chrome.tabs.query({active:true,lastFocusedWindow:true});
+  // Developer test hook (test-hook.mjs) may pin the ChatGPT tab it drives; otherwise the active tab.
+  let [tab]=globalThis.aauTestTabId?[await chrome.tabs.get(globalThis.aauTestTabId).catch(()=>null)]:await chrome.tabs.query({active:true,lastFocusedWindow:true});
   if(!tab?.id||!tab.url)[tab]=await chrome.tabs.query({active:true,currentWindow:true});
   if(!tab?.id||!tab.url||new URL(tab.url).origin!=='https://chatgpt.com')return null;
   state.tabId=tab.id;
@@ -347,9 +359,11 @@ async function latestSnapshot(){
         })).slice(0,30);
         // Also read the user's question that this answer replies to.
         const turn=element.closest('[data-message-author-role]')||element;
-        const users=[...document.querySelectorAll('[data-message-author-role="user"]')]
+        // ChatGPT (Dec 2026) marks the user's turn with data-user-message-bubble;
+        // older pages used data-message-author-role="user".
+        const users=[...document.querySelectorAll('[data-message-author-role="user"], [data-user-message-bubble]')]
           .filter(u=>u.compareDocumentPosition(turn)&Node.DOCUMENT_POSITION_FOLLOWING);
-        const question=(users.length?users[users.length-1].innerText:'').trim().slice(0,1000);
+        const question=(users.length?users[users.length-1].innerText:'').replace(/^\s*You said:\s*/i,'').trim().slice(0,1000);
         return {answer,links,question,blocks,parts};
       }}
     return null;
@@ -369,9 +383,9 @@ async function loadCache(key){
 async function persistCache(){if(state.chatKey)await chrome.storage.local.set({[state.chatKey]:state.cache});}
 async function fetchOpenAlex(resolved,claim=resolved){
   // The cleaned claim is searched first; on-device AI terms back up a thin result.
-  return searchScientificWorks(resolved,normalizeWork,{requestCache:state.searchRequests,original:claim,strict:state.aiMode!=='ai',fallbackQuery:state.cache?.plan?.searches?.[claim]||null});
+  return searchScientificWorks(resolved,normalizeWork,{requestCache:state.searchRequests,original:claim,strict:state.aiMode!=='ai',fallbackQuery:state.cache?.plan?.searches?.[claim]||null,topic:questionTopic(state.question),context:state.question});
 }
-async function analyzeOneClaim(claim,mode,chatKey,prepared){
+async function analyzeOneClaim(claim,mode,chatKey,prepared,claimsLeft=1){
   delete state.errors[claim];render();
   let status='ok';
   try{
@@ -380,7 +394,20 @@ async function analyzeOneClaim(claim,mode,chatKey,prepared){
     if(prepared?.error)throw prepared.error;
     const sources=prepared?.sources ?? await fetchOpenAlex(resolved,claim);
     if(state.chatKey!==chatKey||!state.claims.includes(claim))return 'cancelled';
-    const results=await assessSources(resolved,sources,mode,{sessions:state.aiSessions});
+    // Run budget: no new AI judgment starts more than 70 s into a full check,
+    // so the whole check stays near 90 s; the rest can be retried from the card.
+    const left=state.runStart?state.runStart+RUN_BUDGET_MS-Date.now():Infinity;
+    // Pass-8: papers that can never be evidence are settled without the model;
+    // the rest are judged best-first, as many as this claim's fair share of the
+    // time left allows at the speed measured in this run (judging-plan.mjs).
+    const J=state.judging;
+    const {order,settled}=J&&mode==='ai'?J.prepareJudging(resolved,sources,claim,state.question):{order:sources,settled:{}};
+    const clock=J?(state.judgeClock||(state.judgeClock=J.createJudgeClock())):null;
+    const k=J?J.papersToJudge({msLeft:left,claimsLeft,available:order.length,clock}):(left!==Infinity&&left>0&&left<25000?1:order.length);
+    const judged=k?order.slice(0,k):order;
+    const started=Date.now();
+    const results={...settled,...await assessSources(resolved,judged,mode,{original:claim,context:state.question,sessions:state.aiSessions,timeoutMs:left===Infinity?60000:left>0&&k?Math.min(60000,left+10000):1})};
+    if(clock&&mode==='ai'&&k)clock.record(Date.now()-started,judged.length);
     if(state.chatKey!==chatKey||!state.claims.includes(claim))return 'cancelled';
     const relevant=sources.filter(source=>results[source.id]?.status!=='irrelevant');
     state.cache.sources[hashClaim(claim)]=relevant;
@@ -413,7 +440,7 @@ async function retryAIOnly(claim=null){
       const sources=sourceList(target)||[],resolved=researchClaim(target,state.claims,state.question,state.answer);
       if(!resolved)continue;
       const previous=Object.fromEntries(sources.map(source=>[source.id,evaluation(target,source)]));
-      const results=await assessPendingSources(resolved,sources,previous,support.mode);
+      const results=await assessPendingSources(resolved,sources,previous,support.mode,{original:target,context:state.question});
       if(state.chatKey!==key)return;
       const relevant=sources.filter(source=>results[source.id]?.status!=='irrelevant');
       state.cache.sources[hashClaim(target)]=relevant;
@@ -426,16 +453,41 @@ async function retryAIOnly(claim=null){
 }
 async function findAndAssess(claim){
   if(state.busy||!state.chatKey)return;
-  state.busy=true;state.progress='Searching and assessing this claim…';render();
+  state.busy=true;state.runStart=null;state.progress='Searching and assessing this claim…';render();
   try{const support=await localModelMode();state.aiMode=support.mode;state.message=support.reason;
     await analyzeOneClaim(claim,support.mode,state.chatKey);
   }finally{state.busy=false;state.progress='';render();await applyHighlights();}
 }
+// Pass-8: after every selected claim has had its first share, the time left in
+// the run budget judges the papers still waiting, claim by claim, so fewer
+// papers end "not assessed" (the Retry button covers the rest).
+async function topUpAssessments(claims,mode,chatKey){
+  const J=state.judging;
+  if(mode!=='ai'||!state.runStart||!J||!state.judgeClock)return;
+  for(let i=0;i<claims.length;i++){
+    const claim=claims[i],left=state.runStart+RUN_BUDGET_MS-Date.now();
+    if(left<=0||state.chatKey!==chatKey)return;
+    const resolved=researchClaim(claim,state.claims,state.question,state.answer);
+    const sources=sourceList(claim)||[];
+    const pending=resolved?unassessedSources(sources,source=>evaluation(claim,source)):[];
+    if(!pending.length)continue;
+    const k=J.papersToJudge({msLeft:left+10000,claimsLeft:claims.length-i,available:pending.length,clock:state.judgeClock});
+    if(!k)return;
+    const judged=pending.slice(0,k),started=Date.now();
+    const results=await assessSources(resolved,judged,mode,{original:claim,context:state.question,sessions:state.aiSessions,timeoutMs:Math.min(60000,left+10000)});
+    state.judgeClock.record(Date.now()-started,judged.length);
+    if(state.chatKey!==chatKey)return;
+    state.cache.sources[hashClaim(claim)]=sources.filter(source=>results[source.id]?.status!=='irrelevant');
+    for(const source of judged)if(results[source.id]&&results[source.id].status!=='irrelevant')state.cache.evaluations[assessmentKey(claim,source.id)]=results[source.id];
+    await persistCache();render();
+  }
+}
+state.judging.topUp=topUpAssessments;
 async function analyzeAnswer(options={}){
   const resume=options.resume===true;
   let preparedSearches;
   if(state.busy)return;
-  state.searchRequests=new Map();
+  state.searchRequests=new Map();state.runStart=Date.now();state.judgeClock=state.judging?state.judging.createJudgeClock():null;
   state.busy=true;state.demo=false;state.message='';state.progress='Reading the latest answer…';render();
   await clearHighlights();
   try{
@@ -454,9 +506,9 @@ async function analyzeAnswer(options={}){
     state.aiMode=support.mode;state.message=support.reason;
     // Same plan as Concept B: on-device AI picks up to five crucial claims and
     // writes their searches; rules are the fallback (research-plan.mjs).
-    if(candidates.length&&support.mode==='ai'&&!savedPlan(state.cache,state.claims)){state.progress='Choosing the claims to check with on-device AI (about 10 s)…';render();}
+    if(candidates.length&&support.mode==='ai'&&!savedPlan(state.cache,state.claims)){state.progress='Choosing the claims to check with on-device AI (usually 10–30 seconds)…';render();}
     state.plan=candidates.length?await choosePlan({candidates,question:state.question,mode:support.mode,cache:state.cache,hash:hashClaim,
-      checkable:text=>researchClaim(text,state.claims,state.question,state.answer)!==null}):null;
+      checkable:text=>searchableClaim(text,state.claims,state.question,state.answer)}):null;
     if(state.plan)await persistCache();
     const work=state.plan?state.plan.claims:selectClaimsForSearch(state.claims,state.question,5);
     state.autoClaims=work;
@@ -473,11 +525,12 @@ async function analyzeAnswer(options={}){
     for(let i=0;i<tasks.length;i++){
       state.progress=`Searching and checking claim ${i+1} of ${tasks.length}…`;
       render();
-      const outcome=await analyzeOneClaim(tasks[i],support.mode,key,await preparedSearches.get(tasks[i]));
+      const outcome=await analyzeOneClaim(tasks[i],support.mode,key,await preparedSearches.get(tasks[i]),tasks.length-i);
       if(outcome==='ok')completed++;
       if(outcome==='rate_limited'){rateLimited=true;break;}
       if(outcome==='cancelled')return;
     }
+    if(!rateLimited&&state.judging?.topUp)await state.judging.topUp(tasks,support.mode,key);
     // Avoid additional API requests after a 429.
     let citationsInspected=0;
     if(!rateLimited)for(let i=0;i<state.citationEntries.length;i++){
@@ -494,7 +547,8 @@ async function analyzeAnswer(options={}){
     state.message=(remaining
       ? `Incomplete check: ${work.length-remaining} of ${work.length} selected claim searches completed. Saved results are kept. `
       : `Check finished: all ${work.length} selected claim searches completed. `)
-      +`Inspected ${citationsInspected} citation(s) in this run. `
+      +(typeof retryableClaims==='function'&&retryableClaims().length?'Some papers were not assessed in time; use “Retry AI check of unassessed papers” to finish them. ':'')
+      +(citationsInspected?`Checked ${citationsInspected} citation${citationsInspected===1?"":"s"} from the answer. `:"")
       +(rateLimited?'OpenAlex rate limit reached. Retry unfinished checks when the service is available.':remaining?'Some searches failed; inspect the card errors before retrying.':'Open a card to inspect the preliminary evidence.');
   }catch(error){state.message=error?.message||'Could not analyze ChatGPT. Check site permissions.';}
   finally{preparedSearches?.stop();state.aiSessions?.close();state.aiSessions=null;state.searchRequests=null;state.busy=false;state.progress='';render();await applyHighlights();}

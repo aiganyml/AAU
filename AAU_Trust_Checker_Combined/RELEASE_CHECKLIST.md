@@ -39,3 +39,11 @@ Update the ACM report's System/Replication/Status sections to this branch/build 
 - Include a human randomized trial, a child-only paper, an animal paper mentioning humans in its background and a paper with unstated population. Retain relevant human work, reject explicit mismatches and do not convert unknown population into full support/opposition.
 - Compare A/B on the same saved v6 result. Do not rerun one condition alone. Record and inspect source IDs, population, intervention, outcomes and AI coverage; a matched human population alone is not proof of support.
 - Missing information, mixed reviews, unfamiliar wording, dosage and disease-specific/general-adult differences remain limitations for the live pilot and report.
+
+## Study-laptop hygiene (before the first participant)
+
+- Delete `test-hook.local.json` from the extension folder, then reload the extension (chrome://extensions → ↻). Without that file the developer test hook is dormant: no timing instrumentation, no page messaging, and the pinned test tab is cleared on the next panel open.
+- Clear saved results from test runs so no participant can see an earlier chat's checks: in the side panel's DevTools console run `chrome.storage.local.get(null).then(all=>chrome.storage.local.remove(Object.keys(all).filter(k=>k.startsWith('aau-test:')||/ai-plan-rerank-v\d+:/.test(k))))` (removes every saved check, whatever its version), or remove the extension's site data.
+- Clear the test driver's data from chatgpt.com: in a chatgpt.com tab's DevTools console run `Object.keys(localStorage).filter(k=>/^aau(?:Pass\d+:|Drv)/.test(k)).forEach(k=>localStorage.removeItem(k))`.
+- On chatgpt.com, remove the test driver: DevTools console `localStorage.removeItem('aauDrv')`.
+- Regenerate the OpenAlex API key used during development and store the new key only through OpenAlex key settings.

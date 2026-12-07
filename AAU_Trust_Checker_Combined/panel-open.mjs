@@ -1,3 +1,4 @@
+import "./test-hook.mjs";
 // Loaded by every side-panel page (chooser, Concept A, Concept B).
 // Lets the "Verify this answer" button on chatgpt.com (launcher.js) know the panel
 // is open, so the button hides while the panel is showing.

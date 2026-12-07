@@ -18,16 +18,23 @@ test('prompt numbers candidates and carries the question as data',()=>{
   const p=planPrompt(question,candidates);
   assert.match(p,/"id":2,"sentence":"Studies have found/);
   assert.match(p,/Student question: "Is waking up early/);
-  assert.match(p,/Never drop the subject/);
+  assert.match(p,/"ids"/);
 });
-test('valid AI plan picks claims by number and keeps grounded searches',async()=>{
+test('valid AI plan picks claims by number (ids only, the fast format)',async()=>{
   const calls=[];
-  const reply=JSON.stringify({selected:[{id:2,why:'GPA link',search:'"early chronotype" GPA students'},{id:4,why:'memory',search:'"sleep deprivation" memory "college students"'}]});
-  const plan=await planResearch({question,candidates,ruleSelection:[candidates[2]],mode:'ai',model:fakeModel(reply,calls)});
+  const plan=await planResearch({question,candidates,ruleSelection:[candidates[2]],mode:'ai',model:fakeModel(JSON.stringify({ids:[2,4]}),calls)});
   assert.equal(plan.source,'ai');
   assert.deepEqual(plan.claims,[candidates[1],candidates[3]]);
-  assert.equal(plan.searches[candidates[1]],'"early chronotype" GPA students');
-  assert.ok(calls[0].o.responseConstraint);
+  assert.deepEqual(plan.searches,{});
+  assert.deepEqual(calls[0].o.responseConstraint.required,['ids']);
+  // The earlier {selected:[{id,search}]} format is still understood.
+  const old=await planResearch({question,candidates,ruleSelection:[],mode:'ai',model:fakeModel(JSON.stringify({selected:[{id:2,search:'"early chronotype" GPA students'}]}))});
+  assert.equal(old.searches[candidates[1]],'"early chronotype" GPA students');
+});
+test('a slow model load does not use up the prompt time',async()=>{
+  const model=()=>({create:()=>new Promise(r=>setTimeout(()=>r({prompt:async()=>JSON.stringify({ids:[1,2,4]}),destroy(){}}),40))});
+  const plan=await planResearch({question,candidates,ruleSelection:[],mode:'ai',model,timeoutMs:30,loadTimeoutMs:200});
+  assert.equal(plan.source,'ai');
 });
 test('AI can never invent, repeat or exceed five claims',()=>{
   const sel=[{id:99,why:'',search:'x y'},{id:2,why:'',search:'chronotype GPA'},{id:2,why:'',search:'chronotype GPA'},

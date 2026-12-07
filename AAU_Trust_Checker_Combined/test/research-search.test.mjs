@@ -19,7 +19,7 @@ test('rule search sends the cleaned claim with rerank and keeps OpenAlex order b
   let requested='';
   const found=await searchScientificWorks(claim,x=>x,{
     fetchImpl:async url=>{
-      requested=url;
+      requested=requested||url;
       return {ok:true,status:200,json:async()=>({results:[disaster,oneTerm,related]})};
     },
     storage:null
@@ -33,7 +33,7 @@ test('rule search sends the cleaned claim with rerank and keeps OpenAlex order b
 test('an on-device AI search replaces the rule search, and rerank can be turned off',async()=>{
   let requested='';
   await searchScientificWorks(claim,x=>x,{query:'sleep "immune system"',rerank:false,storage:null,
-    fetchImpl:async url=>{requested=url;return {ok:true,status:200,json:async()=>({results:[]})};}});
+    fetchImpl:async url=>{requested=requested||url;return {ok:true,status:200,json:async()=>({results:[]})};}});
   const params=new URL(requested).searchParams;
   assert.equal(params.get('search'),'sleep "immune system"');
   assert.equal(params.get('rerank'),null);
@@ -61,7 +61,7 @@ test('rate limit stops follow-up API requests during cooldown',async()=>{
   };
   await assert.rejects(searchScientificWorks(claim,x=>x,{fetchImpl:network,storage,now:()=>1000}),{code:'OPENALEX_RATE_LIMIT'});
   await assert.rejects(searchScientificWorks(claim,x=>x,{fetchImpl:network,storage,now:()=>1000}),{code:'OPENALEX_RATE_LIMIT'});
-  assert.equal(requests,1);
+  assert.equal(requests,2); // claim + concept search started together; none during the cooldown
 });
 test('no meaningful topic yields no API calls',async()=>{
   const result=await searchScientificWorks('it is the most overall general effect',x=>x,{
@@ -86,18 +86,25 @@ test('project UI description must not retrieve a vaguely matching book', async (
 test('AI search terms run as a second search only when the claim search finds fewer than two papers',async()=>{
   const urls=[];
   const fetchImpl=async url=>{urls.push(new URL(url).searchParams.get('search'));
-    return {ok:true,status:200,json:async()=>({results:urls.length===1?[related]:[{...related,id:'W9',title:'Sleep loss weakens the immune system'}]})};};
+    return {ok:true,status:200,json:async()=>({results:urls.at(-1)!=='sleep "immune system"'?[related]:[{...related,id:'W9',title:'Sleep loss weakens the immune system'}]})};};
   const found=await searchScientificWorks(claim,x=>x,{storage:null,fetchImpl,fallbackQuery:'sleep "immune system"'});
-  assert.equal(urls.length,2);assert.equal(urls[1],'sleep "immune system"');
+  assert.equal(urls.length,3);assert.equal(urls[2],'sleep "immune system"'); // claim + concept together, then AI terms
   assert.deepEqual(found.map(x=>x.id),['W1','W9']);
   const urls2=[];
   await searchScientificWorks(claim,x=>x,{storage:null,fallbackQuery:'sleep "immune system"',
     fetchImpl:async url=>{urls2.push(url);return {ok:true,status:200,json:async()=>({results:[related,{...related,id:'W8',title:'Sleep and immunity'}]})};}});
-  assert.equal(urls2.length,1);
+  assert.equal(urls2.length,2); // claim + concept; no AI-term search
 });
 test('population added from the question is used by the AI judge but not forced into the search',async()=>{
   let q='';
   await searchScientificWorks('Students with an early chronotype have higher GPAs in adults.',x=>x,{storage:null,original:'Students with an early chronotype have higher GPAs.',
-    fetchImpl:async url=>{q=new URL(url).searchParams.get('search');return {ok:true,status:200,json:async()=>({results:[]})};}});
+    fetchImpl:async url=>{q=q||new URL(url).searchParams.get('search');return {ok:true,status:200,json:async()=>({results:[]})};}});
   assert.equal(q,'Students with an early chronotype have higher GPAs');
+});
+test('a long claim that finds nothing gets a short concept search led by the question topic',async()=>{
+  const searches=[];
+  await searchScientificWorks('Drinking coffee can significantly affect sleep quality, especially if you drink it in the afternoon or evening.',x=>x,{
+    storage:null,topic:'coffee',fetchImpl:async url=>{searches.push(new URL(url).searchParams.get('search'));return {ok:true,status:200,json:async()=>({results:[]})};}});
+  assert.equal(searches.length,2);
+  assert.ok(searches.includes('coffee sleep quality'));
 });

@@ -1,0 +1,197 @@
+{
+ "avocadoBP": {
+  "question": "Is eating avocado good for heart health?",
+  "claim": "Supports healthy blood pressure: Contains potassium, which helps regulate blood pressure.",
+  "claims": [
+   "Lowers bad cholesterol (LDL): Rich in monounsaturated fats, especially when it replaces foods high in saturated fat.",
+   "Supports healthy blood pressure: Contains potassium, which helps regulate blood pressure.",
+   "Reduces cardiovascular disease risk: Regular avocado consumption has been associated with a lower risk of heart disease."
+  ],
+  "title": "THE EFFECT OF AVOCADO JUICE ADMINISTRATION ON LOWERING BLOOD PRESSURE IN PREGNANT WOMEN WITH GESTATIONAL HYPERTENSION IN JULIANA DALIMUNTHE CLINIC KEC. PERCUT SEI TUAN",
+  "year": 2024,
+  "abstract": "Pregnancy is the intrauterine growth and development of the fetus from conception to the beginning of labor and the duration of pregnancy from ovulation to parturition is around 40 weeks and no more than 43 weeks. Gestational hypertension is hypertension that occurs after 20 weeks of pregnancy without urine protein and blood pressure increases >140/90 mmHg. Avocados contain potassium and flavonoids. The potassium in avocado is very high so it can stabilize blood pressure, especially preventing high blood pressure attacks which can be minimized. Meanwhile, flavonoids act as inhibitors of Angiotensin Changing Over Enzyme (ACE), a drug that helps relax veins and arteries to lower blood pressure. The aim of this study was to determine the reduction in blood pressure before and after consuming avocado juice in pregnant women. This type of research is a quasi experiment using a one group pretest-posttest approach. This research uses a purposive sampling technique, where samples are taken according to the criteria set by the researcher. The population in this study was pregnant women with gestational hypertension with a sample of 15 people. The results of bivariate analysis using the Wilcoxon test show that the p-value is 0.000 <0.05, so it can be concluded that there is an effect of giving avocado juice on reducing blood pressure in pregnant women."
+ },
+ "avocadoCVD": {
+  "question": "Is eating avocado good for heart health?",
+  "claim": "Reduces cardiovascular disease risk: Regular avocado consumption has been associated with a lower risk of heart disease.",
+  "claims": [
+   "Lowers bad cholesterol (LDL): Rich in monounsaturated fats, especially when it replaces foods high in saturated fat.",
+   "Supports healthy blood pressure: Contains potassium, which helps regulate blood pressure.",
+   "Reduces cardiovascular disease risk: Regular avocado consumption has been associated with a lower risk of heart disease."
+  ],
+  "title": "Avocado Consumption and Risk of Cardiovascular Disease in US Adults",
+  "year": 2022,
+  "abstract": "Background Epidemiologic studies on the relationship between avocado intake and long-term cardiovascular disease (CVD) risk are lacking. Methods and Results This study included 68 786 women from the NHS (Nurses' Health Study) and 41 701 men from the HPFS (Health Professionals Follow-up Study; 1986-2016) who were free of cancer, coronary heart disease, and stroke at baseline. Diet was assessed using validated food frequency questionnaires at baseline and then every 4 years. Cox proportional hazards regressions were used to estimate hazard ratios and 95% CIs. A total of 14 274 incident cases of CVD (9185 coronary heart disease events and 5290 strokes) were documented over 30 years of follow-up. After adjusting for lifestyle and other dietary factors, compared with nonconsumers, those with analysis-specific higher avocado intake (≥2 servings/week) had a 16% lower risk of CVD (pooled hazard ratio, 0.84; 95% CI, 0.75-0.95) and a 21% lower risk of coronary heart disease (pooled hazard ratio, 0.79; 95% CI, 0.68-0.91). No significant associations were observed for stroke. Per each half serving/day increase in avocado intake, the pooled hazard ratio for CVD was 0.80 (95% CI, 0.71-0.91). Replacing half a serving/day of margarine, butter, egg, yogurt, cheese, or processed meats with the equivalent amount of avocado was associated with a 16% to 22% lower risk of CVD. Conclusions Higher avocado intake was associated with lower risk of CVD and coronary heart disease in 2 large prospective "
+ },
+ "avocadoCVDmeta": {
+  "question": "Is eating avocado good for heart health?",
+  "claim": "Reduces cardiovascular disease risk: Regular avocado consumption has been associated with a lower risk of heart disease.",
+  "claims": [
+   "Lowers bad cholesterol (LDL): Rich in monounsaturated fats, especially when it replaces foods high in saturated fat.",
+   "Supports healthy blood pressure: Contains potassium, which helps regulate blood pressure.",
+   "Reduces cardiovascular disease risk: Regular avocado consumption has been associated with a lower risk of heart disease."
+  ],
+  "title": "Effect of Avocado Consumption on Risk Factors of Cardiovascular Diseases: A Systematic Review and Meta-Analysis",
+  "year": 2023,
+  "abstract": "High cholesterol levels are a significant risk factor for heart disease, the leading cause of death worldwide. Lowering cholesterol plays a crucial role in maintaining good health. One approach to reducing cholesterol is through dietary modifications, and avocados have been recognized as a potential food choice for this purpose. Avocados are rich in monounsaturated fatty acids (MUFAs), fiber, and plant sterols, which have cholesterol-lowering effects. Incorporating avocados into a low-fat diet can be beneficial. This study design followed the Preferred Reporting Items for Systematic Reviews and Meta-Analysis (PRISMA) guidelines and conducted databases in Cochrane, SCOPUS, PubMed, and Web of Science up until May 2023, combining keywords related to avocados and cardiovascular diseases (CVDs). The study focused on randomized clinical trials (RCTs) and excluded observational studies, meta-analyses, surveys, abstracts, and reviews. Seven RCTs were included in the study, all reporting total cholesterol (TC) levels. The findings of the study showed that individuals who followed an avocado diet experienced reduced TC levels compared to those who followed a habitual diet or a low-fat diet. The avocado group exhibited lower TC levels compared to the control group in both the habitual diet and low-fat diet subgroups. When considering high-density lipoprotein (HDL) levels, the control group had higher HDL levels than the avocado group in the habitual diet subgroup, while the avocado grou"
+ },
+ "avocadoLDLjuice": {
+  "question": "Is eating avocado good for heart health?",
+  "claim": "Lowers bad cholesterol (LDL): Rich in monounsaturated fats, especially when it replaces foods high in saturated fat.",
+  "claims": [
+   "Lowers bad cholesterol (LDL): Rich in monounsaturated fats, especially when it replaces foods high in saturated fat.",
+   "Supports healthy blood pressure: Contains potassium, which helps regulate blood pressure.",
+   "Reduces cardiovascular disease risk: Regular avocado consumption has been associated with a lower risk of heart disease."
+  ],
+  "title": "Effect of Avocades to LDL Cholesterol as a Preventive Risk of Atherosclerosis",
+  "year": 2019,
+  "abstract": "Objective: Cardiovascular disease is the highest cause of death in most developing countries. Hypercholesterolemia, especially high LDL is a risk factor for cardiovascular disease can be overcome through a good diet. Avocado fat is included in healthy fats, because it is dominated by monounsaturated fatty acids oleate. Based on the description, it is necessary to do research on the effect of avocado juice on lipid profiles in humans Method: This study used a pre and post test only control group design research method to determine the effect of avocado juice on LDL cholesterol in humans. Before the study began (H-7) participants were asked not to consume avocados, then at the beginning of the study blood was taken to check for LDL cholesterol. After that, the study participants were given avocados made in the form of juice for 14 days to then check the LDL cholesterol again and compared the results Result: There was a statistically significant decrease in LDL cholesterol levels after giving avocado juice for 14 days with p 0.003 Conclusion: Avocado juice has a good effect that can decreased LDL cholesterol level and has a protective effect on the risk of atherosclerosis"
+ },
+ "coffeeJazan": {
+  "question": "Does drinking coffee affect sleep quality?",
+  "claim": "Drinking coffee can significantly affect sleep quality, especially if you drink it in the afternoon or evening.",
+  "claims": [
+   "Drinking coffee can significantly affect sleep quality, especially if you drink it in the afternoon or evening.",
+   "Coffee contains caffeine, a stimulant that blocks adenosine, a chemical that helps your brain feel sleepy.",
+   "Difficulty falling asleep: Caffeine keeps your brain alert, making it harder to fall asleep.",
+   "Frequent awakenings: Caffeine may make your sleep lighter and more fragmented.",
+   "Caffeine has an average half-life of about 5 hours, meaning half of it may still be in your body five hours after drinking coffee."
+  ],
+  "title": "Impact of Coffee Intake on Sleep Quality Among Adults in the Jazan Region, Saudi Arabia: A Cross-Sectional Study",
+  "year": 2025,
+  "abstract": "BACKGROUND: Coffee consumption is a widespread habit globally, and especially among Saudis. However, its association with sleep quality remains unclear. This study aimed to evaluate the effect of coffee consumption on sleep quality among adults in Jazan, Saudi Arabia. METHODS: This cross-sectional study utilized an electronic survey targeting residents of the Jazan region aged 18 years and older. Melatonin users, those on caffeine-restricted diets, and non-consenting participants were excluded. The survey included demographic data, coffee intake patterns, and the Sleep Quality Scale (SQS). RESULTS: Among the 824 participants, 695 (84%) reported consuming coffee, with a mean daily intake of 2.24 ± 1.61 cups. Good sleep quality was reported by 92% of participants (mean SQS score: 41 ± 14). No significant association was found between coffee intake and sleep quality (daily drinker: β = 1.66, p = 0.415; regular drinker: β = 2.72, p = 0.151). However, males had better sleep quality (β = -4.17, p < 0.001). In contrast, military occupation (β = 6.95, p = 0.019), longer electronic device use (β = 0.39 per hour, p = 0.001), ex-smoking (β = 4.58, p = 0.010), and khat use (β = 4.84, p = 0.034) were associated with poorer sleep quality. CONCLUSIONS: Despite high coffee consumption in Jazan, no significant relationship was observed between coffee intake and sleep quality. However, gender, occupation, electronic device usage, smoking, and khat chewing were significant factors. Future studi"
+ },
+ "dropoutSrivastava": {
+  "question": "Does dropout prevent overfitting in neural networks?",
+  "claim": "dropout helps prevent overfitting in neural networks by acting as a regularization technique.",
+  "claims": [
+   "dropout helps prevent overfitting in neural networks by acting as a regularization technique.",
+   "During training, dropout randomly deactivates a fraction of neurons, preventing the network from becoming overly dependent on specific neurons or features.",
+   "For example, a dropout rate of 0.5 randomly deactivates 50% of the neurons in a dropout-enabled layer during each training pass."
+  ],
+  "title": "Dropout: a simple way to prevent neural networks from overfitting",
+  "year": 2014,
+  "abstract": "Deep neural nets with a large number of parameters are very powerful machine learning systems. However, overfitting is a serious problem in such networks. Large networks are also slow to use, making it difficult to deal with overfitting by combining the predictions of many different large neural nets at test time. Dropout is a technique for addressing this problem. The key idea is to randomly drop units (along with their connections) from the neural network during training. This prevents units from co-adapting too much. During training, dropout samples from an exponential number of different “thinned ” networks. At test time, it is easy to approximate the effect of averaging the predictions of all these thinned networks by simply using a single unthinned network that has smaller weights. This significantly reduces overfitting and gives major improvements over other regularization methods. We show that dropout improves the performance of neural networks on supervised learning tasks in vision, speech recognition, document classification and computational biology, obtaining state-of-the-art results on many benchmark data sets."
+ },
+ "exerciseStudents": {
+  "question": "Does regular exercise help reduce depression and anxiety?",
+  "claim": "regular exercise can significantly help reduce symptoms of depression and anxiety and improve overall mental well-being.",
+  "claims": [
+   "regular exercise can significantly help reduce symptoms of depression and anxiety and improve overall mental well-being.",
+   "Improving mood: Releases endorphins and supports brain chemicals involved in mood regulation.",
+   "Reducing stress: Helps regulate the body's stress response.",
+   "Improving sleep: Promotes better sleep quality, which supports mental health.",
+   "Even 20–30 minutes of moderate exercise most days can make a difference."
+  ],
+  "title": "Regular Physical Activity, Short-Term Exercise, Mental Health, and Well-Being Among University Students: The Results of an Online and a Laboratory Study",
+  "year": 2020,
+  "abstract": "The health benefits of regular physical activity and aerobic exercise are undisputed in the literature. The present series of pilot studies had two major objectives: (a) examine mental health, well-being, and regular physical activity of university students and (b) explore the potential health benefits of short-term aerobic exercise on university students in an online and a laboratory study. Mental health and well-being were measured before (Time 1, T1) and after (Time 2, T2) a 6 week (online study) and 2 week (laboratory study) low- to moderate-intensity aerobic exercise intervention. Mental health and well-being were assessed using standardized self-report measures of depression, anxiety, positive and negative affect, perceived stress and coping strategies, body dissatisfaction, and quality of life. The effects of the aerobic exercise were compared to a cognitive non-exercise control condition (online study), motor coordination exercise (laboratory study), and a waiting list (online and laboratory). A total of 185 university students were recruited from German universities at T1. Further, 74 (women: n = 67) students completed the 6-week intervention. Similarly, 32 (women: n = 30) participants completed the 2 week intervention (laboratory study). At T1, 36.6% of the students (women and men) reported experiencing depressive symptoms. 41.83% of them (women and men) had high levels of state anxiety. All the students reported experiencing stress (e.g., due to uncertainty related"
+ },
+ "exerciseAerobicSleep": {
+  "question": "Does regular exercise help reduce depression and anxiety?",
+  "claim": "Improving sleep: Promotes better sleep quality, which supports mental health.",
+  "claims": [
+   "regular exercise can significantly help reduce symptoms of depression and anxiety and improve overall mental well-being.",
+   "Improving mood: Releases endorphins and supports brain chemicals involved in mood regulation.",
+   "Reducing stress: Helps regulate the body's stress response.",
+   "Improving sleep: Promotes better sleep quality, which supports mental health.",
+   "Even 20–30 minutes of moderate exercise most days can make a difference."
+  ],
+  "title": "The effect of regular aerobic exercise on sleep quality and fatigue among female student dormitory residents",
+  "year": 2020,
+  "abstract": "BACKGROUND: Emerging research shows a high prevalence of fatigue and sleep problems among university students. The present study evaluates the effects of regular aerobic exercise on sleep quality and fatigue level among female students (ages 18-26) who reside in dormitories. METHODS: This quasi-experimental study involving 67 participants consisted of one experimental group (i.e., assigned aerobic exercise) and one control group (i.e., not assigned aerobic exercise). Participants in the experimental group received three one-hour sessions aerobic exercise weekly ranging from mild to moderate intensity for eight-week. Sleep quality and fatigue level were evaluated using the Pittsburgh Sleep Quality Index (PSQI) and standard Multidimensional Fatigue Inventory (MFI-20), respectively. These variables were assessed at baseline, week four, and week eight of the study. RESULTS: After four and 8 weeks of the intervention, participants in the aerobic group showed improvement in the score of sleep quality (p < 0.001 and p < 0.0001, respectively) and its components (except for sleep duration after 4 weeks intervention). Also, aerobic exercise resulted in a significant reduction of the total score of fatigue and its dimensions in weeks four and eight, compared to the control group (p < 0.001). CONCLUSIONS: Four-week aerobic exercise with mild intensity had no significant effect on sleep duration. Conversely, intensified aerobic exercise for 8 weeks influenced all components of sleep quali"
+ },
+ "screenTrends": {
+  "question": "Is screen time bad for teenagers' mental health?",
+  "claim": "Anxiety and depression: Excessive or problematic social media use is associated with increased psychological distress.",
+  "claims": [
+   "excessive screen time can negatively affect teenagers' mental health, particularly when it interferes with sleep, physical activity, academic performance, and real-life social interactions.",
+   "Anxiety and depression: Excessive or problematic social media use is associated with increased psychological distress.",
+   "Poor sleep quality: Screen use before bedtime can disrupt sleep patterns and emotional regulation.",
+   "Low self-esteem: Comparing oneself with unrealistic online standards can negatively affect body image and confidence.",
+   "Conclusion: Research suggests an association between excessive screen time and poorer mental health, but it does not consistently establish direct causation."
+  ],
+  "title": "Problematic social media use and psychological symptoms in adolescents",
+  "year": 2024,
+  "abstract": "PURPOSE: This study examined time trends in significant child and adolescent psychological symptoms and explored the association of frequent and problematic social media use with these symptoms. METHODS: Time trends in psychological symptoms were assessed using data from five waves of the international survey of Health Behavior in School-aged Children (HBSC), conducted between 2001 and 2018 (N = 1,036,869). The associations of frequent and problematic social media use with significant psychological symptoms were assessed by hierarchical multinomial logistic regression using data from 2001-2002 and the 2017-2018 survey waves. The direction of effect between social media use variables and psychological symptoms was explored using Linear Non-Gaussian Acyclic Models (LiNGAM). RESULTS: Prevalence of more severe psychological symptoms increased from 6.7% in 2001-2002 to 10.4% in the 2017-2018 survey waves. The increase was especially large among 15-year old and older girls: from 10.9 to 19.1%. The higher prevalence of more severe psychological symptoms in 2017-2018 compared with 2001-2002 was eliminated after adjusting the model for problematic social media use. LiNGAM analysis supported the direction of effect going from social media use and problematic social media use to psychological symptoms. CONCLUSIONS: The findings suggest that frequent and problematic use of social media contribute to the increasing trend of psychological symptoms in adolescents in recent years."
+ },
+ "screenReview": {
+  "question": "Is screen time bad for teenagers' mental health?",
+  "claim": "Conclusion: Research suggests an association between excessive screen time and poorer mental health, but it does not consistently establish direct causation.",
+  "claims": [
+   "excessive screen time can negatively affect teenagers' mental health, particularly when it interferes with sleep, physical activity, academic performance, and real-life social interactions.",
+   "Anxiety and depression: Excessive or problematic social media use is associated with increased psychological distress.",
+   "Poor sleep quality: Screen use before bedtime can disrupt sleep patterns and emotional regulation.",
+   "Low self-esteem: Comparing oneself with unrealistic online standards can negatively affect body image and confidence.",
+   "Conclusion: Research suggests an association between excessive screen time and poorer mental health, but it does not consistently establish direct causation."
+  ],
+  "title": "The associations between screen time and mental health in adolescents: a systematic review",
+  "year": 2023,
+  "abstract": "BACKGROUND: Adolescents have extensive use of screens and, they have common complains related to mental health. Here a systematic review was done to understand the association between screen time and adolescent's mental health. METHOD: This review was conducted in compliance with Preferred Reporting Items for Systematic Reviews and Meta-Analyses - PRISMA. An update search was performed in January 2023 with the following keywords: \"screen time,\" \"adolescent,\" and \"mental health\" on PubMed, PsycINFO and Scopus databases. RESULTS: 50 articles were included, most have found associations between screen exposure and mental health in adolescents. The most used device by adolescents was the smartphone and the use on weekdays was associated with diminished mental well-being. Social media use was negatively associated with mental well-being and, in girls, associated at higher risk for depression. CONCLUSION: Excessive screen time in adolescents seems associated with mental health problems. Given the profusion and disparity of the results, additional studies are needed to clarify elements such as the screen content or the interaction of adolescents with different screen devices. SYSTEMATIC REVIEW REGISTRATION: PROSPERO CRD42022302817."
+ },
+ "sugarAspartame": {
+  "question": "Does sugar make kids hyperactive?",
+  "claim": "Although the idea of a “sugar rush” is widely believed, controlled scientific studies have generally found no significant effect of sugar consumption on children's behavior, attention, or activity levels.",
+  "claims": [
+   "sugar does not directly make children hyperactive.",
+   "Although the idea of a “sugar rush” is widely believed, controlled scientific studies have generally found no significant effect of sugar consumption on children's behavior, attention, or activity levels.",
+   "A 1995 meta-analysis published in JAMA, covering 23 controlled studies, found no reliable evidence that sugar causes hyperactivity or affects children's cognitive performance.",
+   "Limiting added sugar is beneficial for children's physical health, but it is not a proven way to prevent hyperactivity."
+  ],
+  "title": "Effects of sugar and aspartame on aggression and activity in children",
+  "year": 1987,
+  "abstract": "Habitual sugar consumption and behavior following challenge by sugar and aspartame were studied in 30 preschool boys. The 18 subjects whose parents considered them sugar reactive had more disruptive behavior problems at baseline than the other 12 subjects. Habitual sugar consumption correlated only with duration of aggression against property in alleged responders. Double-blind crossover challenges with aspartame, saccharin, sucrose, and glucose produced no significant effect on aggression or observers' ratings of behavior. Lower actometer counts followed the trials of aspartame, but the difference was not apparent to observers. It is unlikely that sugar and aspartame are clinically significant causes of disruptive behavior."
+ },
+ "vaccinesThimerosal": {
+  "question": "Do vaccines cause autism?",
+  "claim": "2025 WHO review: An analysis of 31 research studies reaffirmed that vaccines do not cause autism.",
+  "claims": [
+   "Extensive scientific research involving millions of children has found no causal relationship between vaccination and autism spectrum disorder (ASD).",
+   "2019 Danish study: Research involving over 650,000 children found no increased risk of autism following MMR vaccination, even among children already at higher risk of autism.",
+   "2025 WHO review: An analysis of 31 research studies reaffirmed that vaccines do not cause autism.",
+   "2026 US study: Research involving more than 2.5 million children found no increased autism risk associated with MMR vaccination."
+  ],
+  "title": "Association Between Thimerosal-Containing Vaccine and Autism",
+  "year": 2003,
+  "abstract": "CONTEXT: Mercuric compounds are nephrotoxic and neurotoxic at high doses. Thimerosal, a preservative used widely in vaccine formulations, contains ethylmercury. Thus it has been suggested that childhood vaccination with thimerosal-containing vaccine could be causally related to neurodevelopmental disorders such as autism. OBJECTIVE: To determine whether vaccination with a thimerosal-containing vaccine is associated with development of autism. DESIGN, SETTING, AND PARTICIPANTS: Population-based cohort study of all children born in Denmark from January 1, 1990, until December 31, 1996 (N = 467 450) comparing children vaccinated with a thimerosal-containing vaccine with children vaccinated with a thimerosal-free formulation of the same vaccine. MAIN OUTCOME MEASURES: Rate ratio (RR) for autism and other autistic-spectrum disorders, including trend with dose of ethylmercury. RESULTS: During 2 986 654 person-years, we identified 440 autism cases and 787 cases of other autistic-spectrum disorders. The risk of autism and other autistic-spectrum disorders did not differ significantly between children vaccinated with thimerosal-containing vaccine and children vaccinated with thimerosal-free vaccine (RR, 0.85 [95% confidence interval [CI], 0.60-1.20] for autism; RR, 1.12 [95% CI, 0.88-1.43] for other autistic-spectrum disorders). Furthermore, we found no evidence of a dose-response association (increase in RR per 25 microg of ethylmercury, 0.98 [95% CI, 0.90-1.06] for autism and 1.03 ["
+ },
+ "vaccinesMMRreview2019": {
+  "question": "Do vaccines cause autism?",
+  "claim": "2026 US study: Research involving more than 2.5 million children found no increased autism risk associated with MMR vaccination.",
+  "claims": [
+   "Extensive scientific research involving millions of children has found no causal relationship between vaccination and autism spectrum disorder (ASD).",
+   "2019 Danish study: Research involving over 650,000 children found no increased risk of autism following MMR vaccination, even among children already at higher risk of autism.",
+   "2025 WHO review: An analysis of 31 research studies reaffirmed that vaccines do not cause autism.",
+   "2026 US study: Research involving more than 2.5 million children found no increased autism risk associated with MMR vaccination."
+  ],
+  "title": "The MMR Vaccine and Autism",
+  "year": 2019,
+  "abstract": "Autism is a developmental disability that can cause significant social, communication, and behavioral challenges. A report published in 1998, but subsequently retracted by the journal, suggested that measles, mumps, and rubella (MMR) vaccine causes autism. However, autism is a neurodevelopmental condition that has a strong genetic component with genesis before one year of age, when MMR vaccine is typically administered. Several epidemiologic studies have not found an association between MMR vaccination and autism, including a study that found that MMR vaccine was not associated with an increased risk of autism even among high-risk children whose older siblings had autism. Despite strong evidence of its safety, some parents are still hesitant to accept MMR vaccination of their children. Decreasing acceptance of MMR vaccination has led to outbreaks or resurgence of measles. Health-care providers have a vital role in maintaining confidence in vaccination and preventing suffering, disability, and death from measles and other vaccine-preventable diseases."
+ },
+ "vaccinesMMRupdate2004": {
+  "question": "Do vaccines cause autism?",
+  "claim": "2026 US study: Research involving more than 2.5 million children found no increased autism risk associated with MMR vaccination.",
+  "claims": [
+   "Extensive scientific research involving millions of children has found no causal relationship between vaccination and autism spectrum disorder (ASD).",
+   "2019 Danish study: Research involving over 650,000 children found no increased risk of autism following MMR vaccination, even among children already at higher risk of autism.",
+   "2025 WHO review: An analysis of 31 research studies reaffirmed that vaccines do not cause autism.",
+   "2026 US study: Research involving more than 2.5 million children found no increased autism risk associated with MMR vaccination."
+  ],
+  "title": "MMR vaccine and autism: an update of the scientific evidence",
+  "year": 2004,
+  "abstract": "An hypothesis published in 1998 suggested that measles-mumps-rubella vaccine may cause autism as a result of persistent measles virus infection of the gastrointestinal tract. Results of early studies were not supportive and in 2001 a review by the Institute of Medicine concluded that the evidence favors the rejection of a causal relationship at the population level between measles-mumps-rubella vaccine and autistic spectrum disorder. Studies published since the Institute of Medicine report have continued not to find an increased risk of autistic spectrum disorder associated with measles-mumps-rubella. The vaccine also has not been found to be associated with a unique syndrome of developmental regression and gastrointestinal disorders. The evidence now is convincing that the measles-mumps-rubella vaccine does not cause autism or any particular subtypes of autistic spectrum disorder."
+ },
+ "vaccinesMMRreview2019c2": {
+  "question": "Do vaccines cause autism?",
+  "claim": "2019 Danish study: Research involving over 650,000 children found no increased risk of autism following MMR vaccination, even among children already at higher risk of autism.",
+  "claims": [
+   "Extensive scientific research involving millions of children has found no causal relationship between vaccination and autism spectrum disorder (ASD).",
+   "2019 Danish study: Research involving over 650,000 children found no increased risk of autism following MMR vaccination, even among children already at higher risk of autism.",
+   "2025 WHO review: An analysis of 31 research studies reaffirmed that vaccines do not cause autism.",
+   "2026 US study: Research involving more than 2.5 million children found no increased autism risk associated with MMR vaccination."
+  ],
+  "title": "The MMR Vaccine and Autism",
+  "year": 2019,
+  "abstract": "Autism is a developmental disability that can cause significant social, communication, and behavioral challenges. A report published in 1998, but subsequently retracted by the journal, suggested that measles, mumps, and rubella (MMR) vaccine causes autism. However, autism is a neurodevelopmental condition that has a strong genetic component with genesis before one year of age, when MMR vaccine is typically administered. Several epidemiologic studies have not found an association between MMR vaccination and autism, including a study that found that MMR vaccine was not associated with an increased risk of autism even among high-risk children whose older siblings had autism. Despite strong evidence of its safety, some parents are still hesitant to accept MMR vaccination of their children. Decreasing acceptance of MMR vaccination has led to outbreaks or resurgence of measles. Health-care providers have a vital role in maintaining confidence in vaccination and preventing suffering, disability, and death from measles and other vaccine-preventable diseases."
+ }
+}

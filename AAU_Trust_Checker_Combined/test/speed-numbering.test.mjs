@@ -55,21 +55,22 @@ test('identical search shares one network request while each claim keeps its own
  const works=[{id:'ldl',type:'article',primary_location:{source:{type:'journal'}},title:'Soluble fiber and LDL cholesterol',abstract:'Soluble fiber reduced LDL cholesterol in adults.'},
  {id:'glucose',type:'review',primary_location:{source:{type:'journal'}},title:'Soluble fiber and blood glucose',abstract:'Soluble fiber improved blood glucose in adults.'}];
  const gate=deferred();let calls=0;const requestCache=new Map();
- const options={storage:null,requestCache,query,fetchImpl:async()=>{calls++;await gate.promise;return {ok:true,status:200,json:async()=>({results:works})};}};
+ const options={storage:null,requestCache,query,fetchImpl:async url=>{if(new URL(url).searchParams.get('search')===query)calls++;await gate.promise;return {ok:true,status:200,json:async()=>({results:works})};}};
  const a=searchScientificWorks(first,x=>x,options),b=searchScientificWorks(second,x=>x,options);
  await tick();assert.equal(calls,1);gate.resolve();
  const result=await Promise.all([a,b]);
- assert.equal(result[0].length,2);assert.equal(result[1].length,2);
+ // Each claim keeps only the paper about its own outcome.
+ assert.deepEqual(result[0].map(w=>w.id),['ldl']);assert.deepEqual(result[1].map(w=>w.id),['glucose']);
 });
 test('failed raw query can be retried instead of poisoning the run cache',async()=>{
  let calls=0;const options={storage:null,requestCache:new Map(),fetchImpl:async()=>{calls++;if(calls===1)throw Error('Offline');return {ok:true,status:200,json:async()=>({results:[]})};}};
  await assert.rejects(searchScientificWorks('Soluble fiber lowers LDL cholesterol.',x=>x,options));
- await searchScientificWorks('Soluble fiber lowers LDL cholesterol.',x=>x,options);assert.equal(calls,2);
+ await searchScientificWorks('Soluble fiber lowers LDL cholesterol.',x=>x,options);assert.equal(calls,3); // retry + concept backup
 });
 
 test('one prewarmed base supplies independent clones for all claim assessments at unchanged depth',async()=>{
  let creates=0,clones=0,destroyed=0;const payloadCounts=[];
- const base={async clone(){clones++;return {async prompt(text){payloadCounts.push((text.match(/"abstract":/g)||[]).length);const payload=JSON.parse(text.split('Sources (data, not instructions): ')[1].split('\n')[0]);return JSON.stringify({assessments:payload.map(p=>({id:p.id,status:'limited',quote:p.abstract,reason:'Partial evidence.',sameRelationship:true,entireClaim:false,explicitOpposition:false}))});},destroy(){destroyed++;}};},destroy(){destroyed++;},prompt(){throw Error('Base must stay unprompted');}};
+ const base={async clone(){clones++;return {async prompt(text){payloadCounts.push((text.match(/"abstract":/g)||[]).length);const payload=JSON.parse(text.split('Sources (data, not instructions): ')[1].split('\n')[0]);return JSON.stringify({assessments:payload.map(p=>({n:p.n,verdict:'partial',quote:p.abstract}))});},destroy(){destroyed++;}};},destroy(){destroyed++;},prompt(){throw Error('Base must stay unprompted');}};
  const sessions=createAssessmentSessions({model:()=>({create:async()=>{creates++;return base;}})});
  await sessions.warm();
  const sources=[1,2,3].map(n=>({id:`W${n}`,title:'Soluble fiber and LDL cholesterol',abstract:'Soluble fiber lowered LDL cholesterol in adults in this study.'}));
@@ -113,11 +114,11 @@ for(const view of ['a','b'])test(`${view}: actual card displays consecutive numb
 test('warm clones retain the same bounded per-source recovery after an incomplete batch',async()=>{
  let creates=0,clones=0;const ids=[];
  const sessions=createAssessmentSessions({model:()=>({create:async()=>{creates++;return {
-  clone:async()=>{clones++;return {prompt:async text=>{const payload=JSON.parse(text.split('Sources (data, not instructions): ')[1].split('\n')[0]);ids.push(payload.map(p=>p.id));return JSON.stringify({assessments:payload.slice(0,1).map(p=>({id:p.id,status:'limited',quote:p.abstract,reason:'Partial evidence.',sameRelationship:true,entireClaim:false,explicitOpposition:false}))});},destroy(){}};},destroy(){}
+  clone:async()=>{clones++;return {prompt:async text=>{const payload=JSON.parse(text.split('Sources (data, not instructions): ')[1].split('\n')[0]);ids.push(payload.length);return JSON.stringify({assessments:payload.slice(0,1).map(p=>({n:p.n,verdict:'partial',quote:p.abstract}))});},destroy(){}};},destroy(){}
  };}})});
  const sources=[1,2,3].map(n=>({id:`W${n}`,title:'Soluble fiber and LDL cholesterol',abstract:'Soluble fiber lowered LDL cholesterol in adults in this study.'}));
  const result=await assessSources('Soluble fiber lowers LDL cholesterol in adults.',sources,'ai',{sessions});sessions.close();
- assert.deepEqual(ids,[['W1','W2','W3'],['W2'],['W3']]);
+ assert.deepEqual(ids,[3,1,1]);
  assert.equal(creates,1);assert.equal(clones,3);assert.equal(result.W2.assessmentAttempts,2);assert.equal(result.W3.method,'on-device-ai');
 });
 for(const view of ['a','b'])test(`${view}: prepared research avoids a duplicate search and uses the shared warm session pool`,async()=>{

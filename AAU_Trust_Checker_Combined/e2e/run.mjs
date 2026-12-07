@@ -58,11 +58,11 @@ const searchedB=[...new Set(requests.map(r=>r.search))];
 check('Verification Priority finishes its check',/Check finished/.test(textB),`${(tB/1000).toFixed(1)} s`);
 if(FAKE_AI){
   check('on-device AI chose the claims',/On-device AI chose these 3 claims/.test(textB));
-  check('exactly the 3 AI-chosen claims were searched',searchedB.length>=3&&searchedB.length<=6,`${searchedB.length} distinct searches`);
+  check('exactly the 3 AI-chosen claims were searched',searchedB.length>=3&&searchedB.length<=9,`${searchedB.length} distinct searches (claim + concept, AI terms when thin)`);
   check('primary search is the cleaned claim sentence',searchedB.some(s=>/early chronotype tend to have higher GPAs/.test(s)),searchedB[0]);
 }else{
   check('without on-device AI the rules choose up to 5 claims',/Claims chosen by rules/.test(textB));
-  check('at most 5 claims searched',searchedB.length>=1&&searchedB.length<=5,`${searchedB.length} searches`);
+  check('at most 5 claims searched (claim + concept search each)',searchedB.length>=1&&searchedB.length<=10,`${searchedB.length} searches`);
 }
 check(RERANK?'rerank is sent on every search':'rerank is off when the setting is off',requests.every(r=>(r.rerank==='true')===RERANK),requests.map(r=>r.rerank).join(','));
 const hl=await page.evaluate(()=>document.querySelectorAll('.aau-b-num').length);
@@ -80,7 +80,7 @@ const aCards=await panel.evaluate(()=>document.querySelectorAll('.evidence-list 
 check('Evidence Map shows a card per selected claim',FAKE_AI?aCards===3:aCards>=1,`${aCards} cards`);
 const paperCards=await panel.evaluate(()=>document.querySelectorAll('.source-preview').length);
 check('paper cards are shown in Evidence Map',paperCards>=1,`${paperCards} paper cards`);
-if(FAKE_AI)check('the AI backup search ran for the thin result',requests.some(r=>r.search.startsWith('"sleep deprivation"')),requests.map(r=>r.search.slice(0,30)).join(' | '));
+check('a short concept backup search ran for the thin result',requests.some(r=>r.search.split(' ').length<=4&&/sleep/.test(r.search)&&/deprivation/.test(r.search)),requests.map(r=>r.search.slice(0,40)).join(' | '));
 check('no page errors in the panel',errors.length===0,errors.join(' | '));
 fs.writeFileSync(OUT+TAG+'-result.json',JSON.stringify({results,requests,tB},null,1));
 await b2.close().catch(()=>{});await ctx.close();
