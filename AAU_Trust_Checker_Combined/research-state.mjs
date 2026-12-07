@@ -1,5 +1,5 @@
 // One cache namespace for A/B, invalidated when context/evidence rules change.
-export const RESEARCH_VERSION = 'ai-plan-rerank-v21';
+export const RESEARCH_VERSION = 'ai-plan-rerank-v23';
 export function researchStorageKey(url, answer, hash) {
   return `aau-trust-checker:shared:${RESEARCH_VERSION}:${new URL(url).pathname}:${hash(answer)}`;
 }

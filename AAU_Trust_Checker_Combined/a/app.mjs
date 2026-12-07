@@ -128,8 +128,10 @@ function render() {
   const claims=visibleClaims();
   const summary=el('div','evidence-summary');summary.setAttribute('aria-label','Claim evidence summary');
   for(const entry of evidenceSummary(claims.map(claimStatus)))summary.append(badge(`${entry.count} ${entry.label}`,entry.tone));
-  const help=el('details','panel-help');help.append(el('summary','','Summary & color guide'),summary);
-  appendColorLegend(help,el,badge,'a');intro.append(help);body.append(intro);
+  // The claim summary is always shown (as in Verification Priority); only the
+  // color explanation below it is collapsible.
+  const help=el('div','panel-help');help.append(summary);
+  const legend=appendColorLegend(help,el,badge,'a')||help;intro.append(help);body.append(intro);
   if(state.progress){const progress=el('p','evidence-message',state.progress);progress.setAttribute('role','status');body.append(progress);}
   if(!state.demo && state.answer)body.append(el('p','selection-summary',`${state.autoClaims.length} selected claims · ${state.claims.length} candidates. ${planSummary(state.plan)}`));
   if(state.message || (!state.demo && state.answer)){
@@ -145,7 +147,7 @@ function render() {
   }
   body.append(tools);
   body.append(el('h2','claims-heading','Claims and sources'));
-  if(!state.demo&&state.answer&&state.highlighted?.count) help.append(el('p','claim-highlight-hint','Only selected claims are highlighted automatically. Other candidates remain available below; Show in answer reveals an individual claim.'));
+  if(!state.demo&&state.answer&&state.highlighted?.count) legend.append(el('p','claim-highlight-hint','Only selected claims are highlighted automatically. Other candidates remain available below; Show in answer reveals an individual claim.'));
   const list=el('div','evidence-list');
   if(!visibleClaims().length) list.append(el('p','evidence-empty','No candidate claims detected; short or complex answers may be missed by this prototype.'));
   const other=el('details','other-candidates');
@@ -161,7 +163,8 @@ function render() {
   body.append(el('p','evidence-footer',state.demo
     ?'ⓘ DEMO ONLY: colors are illustrative. These are not real publications or verified findings.'
     :'Preliminary evidence only. Check the original sources.'));
-  help.append(el('p','how-text','Evidence colors describe preliminary assessments, not verified conclusions. Grey covers incomplete or unavailable evidence; read the claim’s exact status. A matching DOI does not prove support.'));
+  // Explanations stay inside the collapsible color guide.
+  legend.append(el('p','how-text','Evidence colors describe preliminary assessments, not verified conclusions. Grey covers incomplete or unavailable evidence; read the claim’s exact status. A matching DOI does not prove support.'));
   root.replaceChildren(panel);
 }
 function buildClaimCard(claim,index){

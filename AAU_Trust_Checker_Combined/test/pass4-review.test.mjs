@@ -64,7 +64,7 @@ test('M6: a rat study is not "Source found" for a claim about people',()=>{
   assert.notEqual(judge(c,'Long-term moderate exercise accelerates the recovery of stress-evoked cardiovascular responses',q,'supports',`Male Wistar rats were trained for 8 weeks. ${q}`).status,'found');
 });
 test('M7: research cache version bumped so pass-4 labels are not reused',()=>{
-  assert.equal(RESEARCH_VERSION,'ai-plan-rerank-v21');
+  assert.equal(RESEARCH_VERSION,'ai-plan-rerank-v23');
 });
 test('m3: two claims with the same research text are not both checked',async()=>{
   const texts=['Vaccines do not cause autism in children.','2025 WHO review: Vaccines do not cause autism in children.','Measles vaccination rates fell in several European countries last year.'];

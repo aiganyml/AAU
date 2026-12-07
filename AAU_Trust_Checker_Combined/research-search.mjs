@@ -1,6 +1,7 @@
 import {claimOutcomes, outcomeMatches, outcomeFamilyMatches, outcomeWords, stemOutcome, coreClaim} from './evidence-outcomes.mjs';
 import {openAlexHeaders} from './openalex-auth.mjs';
 import {rootOf} from './text-norm.mjs';
+import {citedYear} from './evidence-engine.mjs';
 import { subjectMatches, claimSubject, subjectTerms, populationCompatible, withoutLabel, topicHead, conceptWords } from './research-context.mjs';
 // Shared OpenAlex search for both evidence views.
 // Conservative topical retrieval only. A matching paper is NOT proof of a claim.
@@ -297,16 +298,28 @@ export async function searchScientificWorks(claim,normalizeWork,{
   // dropout). Results are merged: papers whose titles name the claim's terms
   // first, then the more cited, then search order.
   const concept=conceptQuery(claim,topic,context);
-  const [first,second]=await Promise.all([
+  // Pass 11: a claim that names its study ("a 1995 meta-analysis…", "Smith et
+  // al. (2014)") also searches for that study: the claim's concepts plus the
+  // study type, limited to the cited year ±1. Only that paper can show the
+  // claim's own source green (the green gate rejects other years).
+  const cited=citedStudy(original||claim);
+  // The year narrows the search, so the query is only the subject and study
+  // type ("sugar meta-analysis"): the cited paper's title often words the
+  // outcome differently from the answer (pass 11 sugar).
+  const citedHead=subjectTerms(claim).slice(-2).join(' ')||head||(concept||primary||'').split(' ')[0]||'';
+  const citedQuery=cited?`${citedHead||concept||primary} ${cited.kind}`.trim():'';
+  const [first,second,third]=await Promise.all([
     primary?searchOnce(claim,primary,options):Promise.resolve([]),
     concept&&concept!==primary?searchOnce(claim,concept,options).catch(error=>primary?[]:Promise.reject(error)):Promise.resolve([]),
+    citedQuery?searchOnce(claim,citedQuery,{...options,filter:`from_publication_date:${cited.year-1}-01-01,to_publication_date:${cited.year+1}-12-31`}).catch(()=>[]):Promise.resolve([]),
   ]);
   const terms=new Set(outcomeWords(withoutLabel(claim)));
   const titleHits=work=>Math.min(3,outcomeWords(work.title).filter(w=>terms.has(w)).length);
   const pool=[],seenIds=new Set(),seenTitles=new Set();
   const add=(work,order)=>{if(seenIds.has(work.id)||seenTitles.has(titleKey(work)))return;seenIds.add(work.id);seenTitles.add(titleKey(work));pool.push({work,order});};
-  first.forEach((w,i)=>add(w,i));second.forEach((w,i)=>add(w,i+0.5));
-  const score=({work,order})=>titleHits(work)*2+Math.log10((work.cited||0)+1)*0.6-order*0.15;
+  const citedIds=new Set(third.slice(0,2).map(w=>w.id));
+  third.slice(0,2).forEach((w,i)=>add(w,i));first.forEach((w,i)=>add(w,i));second.forEach((w,i)=>add(w,i+0.5));
+  const score=({work,order})=>titleHits(work)*2+Math.log10((work.cited||0)+1)*0.6-order*0.15+(citedIds.has(work.id)?2:0);
   const kept=pool.sort((a,b)=>score(b)-score(a)).map(x=>x.work).slice(0,limit);
   // The on-device AI's backup search runs only while fewer than two papers
   // were kept, or none of their titles names a claim outcome.
@@ -329,9 +342,16 @@ export async function searchScientificWorks(claim,normalizeWork,{
   return kept;
 }
 const titleKey=work=>String(work?.title||'').toLowerCase().replace(/['’`]/g,'').replace(/\W+/g,' ').trim().slice(0,50);
-async function searchOnce(claim,search,{fetchImpl,storage,now,timeoutMs,requestCache,useRerank,limit,normalizeWork,strict,topic='',context=''}){
+const STUDY_KIND=/\b(meta-analys[ie]s|systematic review|randomi[sz]ed (?:controlled )?trial|cohort study|review|trial)\b/i;
+export function citedStudy(text){
+  const year=citedYear(text);
+  if(!year)return null;
+  const kind=(String(text).match(STUDY_KIND)?.[1]||'').toLowerCase().replace(/meta-analyses/,'meta-analysis');
+  return {year,kind};
+}
+async function searchOnce(claim,search,{fetchImpl,storage,now,timeoutMs,requestCache,useRerank,limit,normalizeWork,strict,topic='',context='',filter=''}){
   // OpenAlex ranks by relevance; rerank re-sorts its top 100 with a model.
-  const params=new URLSearchParams({search,per_page:'10',filter:'has_abstract:true'});
+  const params=new URLSearchParams({search,per_page:'10',filter:'has_abstract:true'+(filter?','+filter:'')});
   if(useRerank)params.set('rerank','true');
   const cacheKey=params.toString();
   const retrieve=async()=>{

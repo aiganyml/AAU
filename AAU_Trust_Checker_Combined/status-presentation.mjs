@@ -28,4 +28,5 @@ export function appendColorLegend(parent,el,badge,view) {
     ?'Page highlights summarize the entire claim. Paper evidence badges describe one paper, so a grey partially assessed claim can contain a yellow or green paper. Neither a publication record nor a matching DOI proves support.'
     :'Page highlights and the numbered card header show priority. Claim evidence and Paper evidence badges separately show the shared evidence assessment. A yellow priority card can therefore contain grey, yellow or green evidence badges.'));
   parent.append(details);
+  return details;
 }

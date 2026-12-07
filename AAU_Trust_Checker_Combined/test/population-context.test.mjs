@@ -73,7 +73,7 @@ for(const view of ['a','b'])test(`${view}: main assessment passes the question p
  assert.deepEqual(state.claims,[claim]);assert.deepEqual(state.cache.sources[hashClaim(claim)].map(s=>s.id),['human']);
 });
 test('new population rules invalidate older saved source lists',()=>{
- assert.match(storageKeyForChat('https://chatgpt.com/c/test','answer'),/ai-plan-rerank-v21/);
+ assert.match(storageKeyForChat('https://chatgpt.com/c/test','answer'),/ai-plan-rerank-v23/);
 });
 
 test('unknown population cannot become green or red for an adult question',()=>{
