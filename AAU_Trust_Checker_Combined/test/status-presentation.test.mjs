@@ -50,16 +50,16 @@ test('both legends explain claim/paper levels using text as well as color',()=>{
   assert.match(allText(b),/Page highlights and the numbered card header show priority/);
   assert.equal(a.children[0].tag,'details');assert.equal(b.children[0].tag,'details');
 });
-test('actual Evidence Map renderer displays an evidence summary, not priority counters',()=>{
+test('Evidence Map shows the same summary counters and wording as Verification Priority',()=>{
   const code=readFileSync(new URL('../a/app.mjs',import.meta.url),'utf8');
   const section=code.slice(code.indexOf('function render()'),code.indexOf('function buildClaimCard('));
   const root=el('root'),state={answer:'answer',claims:['one','two'],autoClaims:['one'],demo:false,busy:false,message:'',progress:'',highlighted:null};
-  const statuses=[{label:'Partially assessed',tone:'neutral'},{label:'Limited evidence',tone:'warning'}];
-  const render=new Function('root','state','el','badge','visibleClaims','claimStatus','evidenceSummary','appendColorLegend','pendingResearch','hashClaim','analyzeAnswer','buildClaimCard','buildCitationSection','assessmentProgressText','sourceList','evaluation','retryableClaims','planSummary',section+'return render;');
-  render(root,state,el,badge,()=>state.claims,claim=>statuses[state.claims.indexOf(claim)],evidenceSummary,appendColorLegend,()=>[],()=>'',()=>{},()=>el('article'),()=>el('section'),()=>'',()=>[],()=>null,()=>[],planSummary)();
-  assert.match(allText(root),/1 Limited \/ mixed evidence/);
-  assert.match(allText(root),/1 Incomplete \/ unavailable evidence/);
-  assert.doesNotMatch(allText(root),/check first|consider checking/i);
+  const render=new Function('root','state','el','badge','visibleClaims','claimStatus','evidenceSummary','appendColorLegend','pendingResearch','hashClaim','analyzeAnswer','buildClaimCard','buildCitationSection','assessmentProgressText','sourceList','evaluation','retryableClaims','planSummary','rankClaims','tierCounts',section+'return render;');
+  render(root,state,el,badge,()=>state.claims,()=>({label:'Limited evidence',tone:'warning'}),evidenceSummary,appendColorLegend,()=>[],()=>'',()=>{},()=>el('article'),()=>el('section'),()=>'',()=>[],()=>null,()=>[],planSummary,()=>[],()=>({'check-first':1,consider:0,'source-found':0,pending:1}))();
+  for(const label of ['1 check first','0 consider','0 source found','1 not selected'])assert.match(allText(root),new RegExp(label));
+  // Verification Priority builds the identical badges.
+  const b=readFileSync(new URL('../b/app.mjs',import.meta.url),'utf8');
+  for(const label of ['check first','consider','source found','not selected'])assert.ok(b.includes(`} ${label}\``)&&code.includes(`} ${label}\``),label);
 });
 
 for(const view of ['a','b']){

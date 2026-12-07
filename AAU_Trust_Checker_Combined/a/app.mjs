@@ -10,7 +10,8 @@ import { searchScientificWorks, openAlexCooldown } from '../research-search.mjs'
 import { researchClaim, questionTopic } from '../research-context.mjs';
 import { choosePlan, savedPlan, rulePlan, planSummary, searchableClaim } from '../research-plan.mjs';
 import { pendingResearch } from '../research-state.mjs';
-import { evidenceSummary, appendColorLegend } from '../status-presentation.mjs';
+import { appendColorLegend } from '../status-presentation.mjs';
+import { rankClaims, tierCounts } from '../b/priority.mjs';
 import { pageHighlight, pageScrollTo, pageClear } from './highlighter.mjs';
 
 const RUN_BUDGET_MS = 70000;
@@ -126,8 +127,12 @@ function render() {
     :state.answer?'Research matched to claims. All assessments are preliminary, not fact checks.'
     :'Open a ChatGPT answer and click Analyze. Claims are sent to OpenAlex for search.'));
   const claims=visibleClaims();
-  const summary=el('div','evidence-summary');summary.setAttribute('aria-label','Claim evidence summary');
-  for(const entry of evidenceSummary(claims.map(claimStatus)))summary.append(badge(`${entry.count} ${entry.label}`,entry.tone));
+  // Same summary as Verification Priority (user request): the same ranking,
+  // the same four counters and wording in both views.
+  const counts=tierCounts(rankClaims({claims,question:state.demo?'':state.question,getSources:sourceList,getEvaluation:evaluation,aiRan:!state.demo&&state.aiMode==='ai'}));
+  const summary=el('div','evidence-summary priority-summary');summary.setAttribute('aria-label','Verification priority summary');
+  summary.append(badge(`${counts['check-first']} check first`,'danger'),badge(`${counts.consider} consider`,'warning'),badge(`${counts['source-found']} source found`,'success'));
+  if(counts.pending)summary.append(badge(`${counts.pending} not selected`,'neutral'));
   // The claim summary is always shown (as in Verification Priority); only the
   // color explanation below it is collapsible.
   const help=el('div','panel-help');help.append(summary);
